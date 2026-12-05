@@ -176,6 +176,10 @@ body.auth-locked>.top,body.auth-locked>#nav,body.auth-locked>#main,body.auth-loc
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .card{padding:11px;border-radius:13px;margin-bottom:9px}
  .btn{min-height:42px;padding:10px 12px;font-size:14px;touch-action:manipulation}
+ .sales-plan{padding:12px 0!important}
+ .sales-plan summary{min-height:42px;font-size:15px}
+ .sales-plan .grid{grid-template-columns:minmax(0,1fr)!important}
+ .sales-plan input{min-height:44px;font-size:16px;width:100%;box-sizing:border-box}
  .bar{gap:7px}
  .bar .btn{flex:1 1 auto}
  input,select,textarea{min-height:44px;font-size:16px;padding:10px 11px}
@@ -338,10 +342,26 @@ const EX={home:'الرئيسية',price:'التسعير',souq:'سوق الخرش
 const NV=()=>ORD.map(i=>[i,IC[i]+' '+(EX[i]||S.find(s=>s.id==i).n)]);
 function nv(){$('nav').innerHTML='<div class="brand"><img src="'+LOGO+'" alt="Sina Pure Foods"></div>'+NV().map(([i,n])=>`<a class="${cur==i?'on':''}" onclick="go('${i}')">${n}</a>`).join('')+'<div class="ft">Natural Quality … Better Life</div>'}
 function go(i){cur=i;pid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
-// تسعير المبيعات المستقل لكل صنف، ويُحتسب بأثر رجعي داخل الفترة المحددة.
-function salesScheduledPrice(type,date){const plan=db.salesPricePlans?.[type];if(!plan||plan.enabled!==true||!plan.start||!plan.end||!date||date<plan.start||date>plan.end)return null;return plan.price===undefined||plan.price===null||plan.price===''?null:Number(plan.price)}
-function saveSalesPricePlan(type){const price=$('salesPrice_'+type).value,start=$('salesStart_'+type).value,end=$('salesEnd_'+type).value;if(price===''||!start||!end||end<start){alert('اكتب سعر الصنف وحدد فترة صحيحة من تاريخ إلى تاريخ');return}db.salesPricePlans=db.salesPricePlans||{};db.salesPricePlans[type]={price:Number(price),start,end,enabled:true};db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'تسعير مبيعات: '+type,count:1});save();toast('تم حفظ تسعير '+type);R()}
-function stopSalesPricePlan(type){if(db.salesPricePlans?.[type])db.salesPricePlans[type].enabled=false;save();toast('تم إيقاف تسعير '+type);R()}
+// تسعير المبيعات: خطة مستقلة لكل صنف، وتُطبّق على كل عملية محفوظة
+// تاريخها داخل الفترة، لأن operationAmount يعيد قراءة هذا السعر عند كل حساب.
+function salesScheduledPrice(type,date){
+ const plan=db.salesPricePlans?.[type];
+ if(!plan||plan.enabled!==true||!plan.start||!plan.end||!date||date<plan.start||date>plan.end)return null;
+ if(plan.price===undefined||plan.price===null||plan.price==='')return null;
+ const price=Number(plan.price);
+ return Number.isFinite(price)&&price>=0?price:null;
+}
+function saveSalesPricePlan(type){
+ const priceText=$('salesPrice_'+type).value,start=$('salesStart_'+type).value,end=$('salesEnd_'+type).value;
+ const price=Number(priceText);
+ if(priceText===''||!Number.isFinite(price)||price<0||!start||!end||end<start){alert('اكتب سعرًا صحيحًا للصنف وحدد فترة صحيحة من تاريخ إلى تاريخ');return}
+ db.salesPricePlans=db.salesPricePlans||{};
+ db.salesPricePlans[type]={price,start,end,enabled:true};
+ db.priceHistory=db.priceHistory||[];
+ db.priceHistory.push({date:today(),mode:'تسعير مبيعات: '+type,count:1,start,end,price});
+ save();toast('تم حفظ تسعير '+type+' وتطبيقه على العمليات داخل الفترة');R();
+}
+function stopSalesPricePlan(type){if(db.salesPricePlans?.[type])db.salesPricePlans[type].enabled=false;save();toast('تم إيقاف فترة تسعير '+type);R()}
 function modal(title,fields,ok,btn,preview){
  const m=document.createElement('div');m.className='md';
  m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${today()}">`+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${f.o.map(o=>`<option ${String(f.v??'')===String(o)?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">الإجمالي المحسوب تلقائيًا</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
@@ -463,7 +483,7 @@ function price(){
  const modeTabs=[['weekly','أسبوعي'],['daily','يومي'],['seasonal','موسمي']];
  return `<h1>التسعير 🏷️</h1>
  <div class="card"><b>تسعير الجلابة بفترة محددة</b><p style="font-size:13px;color:var(--m)">حدد سعر الكوز البلدي والفرنساوي كلٌّ على حدة، واختر فترة سريان السعر. بعد تاريخ النهاية يتوقف السعر المحدد تلقائيًا ولا يعود السعر القديم تلقائيًا.</p><div class="grid"><label>سعر الكوز البلدي<input id="jalLocalPrice" type="number" min="0" step="any" value="${esc(db.jalPricePlan?.local??'')}" placeholder="السعر"></label><label>سعر الكوز الفرنساوي<input id="jalFrenchPrice" type="number" min="0" step="any" value="${esc(db.jalPricePlan?.french??'')}" placeholder="السعر"></label><label>من تاريخ<input id="jalPriceStart" type="date" value="${esc(db.jalPricePlan?.start??today())}"></label><label>إلى تاريخ<input id="jalPriceEnd" type="date" value="${esc(db.jalPricePlan?.end??today())}"></label></div><p style="font-size:12px;color:var(--m)">${db.jalPricePlan?.enabled?'الفترة محفوظة ومفعّلة':'لا توجد فترة تسعير جلابة مفعّلة حاليًا'}</p><div class="bar"><button class="btn" onclick="saveJalPricePlan()">حفظ فترة تسعير الجلابة</button><button class="btn au" onclick="stopJalPricePlan()">إيقاف التسعير المحدد</button></div></div>
- <div class="card"><b>تسعير المبيعات — سعر مستقل لكل صنف</b><p style="font-size:13px;color:var(--m)">كل صنف له سعر وفترة مستقلة. السعر يُطبّق على المبيعات المسجلة والجديدة داخل الفترة المحددة، ويُوقف خارجها دون الرجوع لسعر قديم تلقائيًا.</p>${TY.map(type=>{const p=db.salesPricePlans?.[type]||{};return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer">${type} ${p.enabled?'— مفعّل':''}</summary><div class="grid"><label>سعر الوحدة<input id="salesPrice_${type}" type="number" min="0" step="any" value="${esc(p.price??'')}" placeholder="السعر"></label><label>من تاريخ<input id="salesStart_${type}" type="date" value="${esc(p.start??today())}"></label><label>إلى تاريخ<input id="salesEnd_${type}" type="date" value="${esc(p.end??today())}"></label></div><div class="bar"><button class="btn" onclick="saveSalesPricePlan('${type}')">حفظ تسعير ${type}</button><button class="btn au" onclick="stopSalesPricePlan('${type}')">إيقاف التسعير</button></div></details>`}).join('')}</div>
+ <div class="card"><b>تسعير المبيعات — سعر مستقل لكل صنف</b><p style="font-size:13px;color:var(--m)">حدد سعرًا وفترة لكل صنف على حدة. عند الحفظ يُعاد حساب كل عمليات هذا الصنف، القديمة والجديدة، التي يقع تاريخها من تاريخ البداية إلى تاريخ النهاية شاملًا اليومين. العمليات خارج الفترة تحتفظ بسعرها المحفوظ.</p>${TY.map(type=>{const p=db.salesPricePlans?.[type]||{};return `<details class="sales-plan" style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${type}</span><small style="color:${p.enabled?'var(--g)':'var(--m)'}">${p.enabled?'فترة مفعّلة':p.start&&p.end?'موقوفة':'لم تُحدد فترة'}</small></summary><div class="grid"><label>سعر الوحدة<input id="salesPrice_${type}" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.price??'')}" placeholder="السعر"></label><label>من تاريخ<input id="salesStart_${type}" type="date" value="${esc(p.start??today())}"></label><label>إلى تاريخ<input id="salesEnd_${type}" type="date" value="${esc(p.end??today())}"></label></div><div class="bar"><button class="btn" onclick="saveSalesPricePlan('${type}')">حفظ تسعير ${type}</button><button class="btn au" onclick="stopSalesPricePlan('${type}')">إيقاف التسعير</button></div></details>`}).join('')}</div>
  <div class="bar" style="justify-content:flex-start">${modeTabs.map(([k,v])=>`<button class="btn ${priceMode===k?'':'au'}" onclick="priceMode='${k}';R()">${v}</button>`).join('')}</div>
  <div class="card"><b>◂ إزاي الأسعار بتتطبق؟</b><p style="font-size:13px;color:var(--m)">الأسعار المقترحة هنا لا تُطبّق على العمليات السابقة. احفظ الأسعار بعد مراجعتها، وتُستخدم كقيمة افتراضية عند تسجيل المعاملات الجديدة.</p>
  ${priceMode==='weekly'?`<div class="bar"><button class="btn au" onclick="shiftPriceWeek(-7)">‹ الأسبوع السابق</button><b>أسبوع ${esc(priceWeekStart||today())}</b><button class="btn au" onclick="shiftPriceWeek(7)">الأسبوع التالي ›</button></div><label>تاريخ الأسبوع</label><input type="date" value="${esc(priceWeekStart||today())}" onchange="priceWeekStart=this.value;R()">`:
