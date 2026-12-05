@@ -157,6 +157,49 @@ nav a:hover{transform:translateX(-4px)}
 body.auth-locked #authGate{display:flex}
 body.auth-locked>.top,body.auth-locked>#nav,body.auth-locked>#main,body.auth-locked>#splash{display:none!important}
 @media(prefers-color-scheme:dark){#authGate{background:#101a14;color:#e8efe9}#authGate .auth-card{background:#18271e;border-color:#2a3d31}#authGate h1{color:#9fd3b0}#authGate p{color:#9bb0a2}}
+
+/* واجهة الهاتف: تخطيط موبايل حقيقي مستقل عن تخطيط الكمبيوتر */
+@media(max-width:700px){
+ html,body{width:100%;min-width:0;overflow-x:hidden;-webkit-text-size-adjust:100%}
+ body{min-height:100dvh;background:var(--bg);background-attachment:scroll}
+ .top{min-height:54px;padding:9px 12px;gap:9px;position:sticky;top:env(safe-area-inset-top,0px)}
+ .top b{font-size:14px;white-space:nowrap}
+ .top span{display:none}
+ .top .menu{display:inline-flex!important;align-items:center;justify-content:center;min-width:40px;min-height:38px;font-size:21px}
+ nav{top:0;bottom:0;right:0;left:auto;width:min(84vw,310px);max-width:310px;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(105%);box-shadow:-8px 0 24px rgba(0,0,0,.25);z-index:30}
+ nav.o{transform:translateX(0)}
+ main{display:block;width:100%!important;max-width:none!important;margin:0!important;padding:12px 12px calc(22px + env(safe-area-inset-bottom,0px))!important}
+ h1{font-size:21px;margin:5px 0 12px}
+ .hero{gap:10px;padding:10px 12px;border-radius:13px}
+ .hero img{height:48px;max-width:38%}
+ .hero b{font-size:16px}.hero span{font-size:12px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .card{padding:11px;border-radius:13px;margin-bottom:9px}
+ .btn{min-height:42px;padding:10px 12px;font-size:14px;touch-action:manipulation}
+ .bar{gap:7px}
+ .bar .btn{flex:1 1 auto}
+ input,select,textarea{min-height:44px;font-size:16px;padding:10px 11px}
+ label{font-size:13px;margin:8px 0 4px}
+ .row{gap:7px;align-items:center;flex-wrap:wrap;font-size:13px}
+ .person-layout{display:flex;flex-direction:column;gap:10px}
+ .person-layout>section,.person-layout>.person-side{width:100%;min-width:0}
+ .person-profile{width:100%;margin:8px 0;padding:18px 14px 14px;border-radius:18px}
+ .person-head{min-height:112px;padding:6px 2px 14px;gap:12px}
+ .person-avatar{width:72px;height:72px;font-size:29px;border-width:4px}
+ .person-identity{gap:6px}.person-identity small,.person-identity span{font-size:13px}.person-identity b{font-size:21px}
+ .person-metrics{gap:8px;margin-bottom:10px}
+ .person-metric{min-height:94px;padding:10px;gap:9px;border-radius:13px}
+ .person-metric small{font-size:13px}.person-metric b{font-size:19px}
+ .person-balance{min-height:105px;gap:8px;margin-top:10px;padding:12px;border-radius:14px}
+ .person-balance small{font-size:15px}.person-balance b{font-size:24px}
+ .person-side{display:flex;flex-direction:column;align-items:stretch!important;width:100%}
+ .person-actions{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px!important}
+ .person-actions .btn{min-height:52px;font-size:14px;padding:9px 6px}
+ .person-history{width:100%;margin:0!important;text-align:right}
+ .md{align-items:flex-end;padding:0}
+ .md>div{width:100%;max-width:none;max-height:92dvh;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto}
+}
+@media(max-width:360px){main{padding-right:9px!important;padding-left:9px!important}.grid{gap:6px}.person-metric b{font-size:17px}.top b{font-size:12px}}
 </style></head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em><button id="installApp" class="install-app" style="font-size:12px;line-height:1.3" hidden>＋ تثبيت التطبيق</button></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
@@ -187,11 +230,22 @@ const P=s=>(db.d[s.id]=db.d[s.id]||(s.solo?[{id:1,name:s.p,e:[]}]:[]));
 // المعادلات الحسابية الموحدة: قيمة العملية = الكمية × سعر الوحدة بعد الخصم.
 const numVal=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:0};
 const moneyVal=v=>Math.round((Number(v)||0)*100)/100;
+// السعر المعتمد حسب فترة التسعير يُحسب عند عرض أي عملية، بما فيها العمليات القديمة المحفوظة.
+const effectiveOperationPrice=(s,e)=>{
+ if(s.id==='jal'){
+  const scheduled=jalScheduledPrice(e.type,e.date);
+  if(scheduled!==null)return scheduled;
+ }
+ if(s.id==='sales'){
+  const scheduled=salesScheduledPrice(e.type,e.date);
+  if(scheduled!==null)return scheduled;
+ }
+ return e.price;
+};
 const operationAmount=(s,e)=>{
  if(s.calc)return moneyVal(s.calc(e));
  const qty=e.qty!==undefined&&e.qty!==''?numVal(e.qty):1;
- const scheduled=s.id==='sales'?salesScheduledPrice(e.type,e.date):null;
- const price=numVal(scheduled===null?e.price:scheduled);
+ const price=numVal(effectiveOperationPrice(s,e));
  const discount=Math.min(100,Math.max(0,Number(e.disc)||0));
  return moneyVal(qty*price*(1-discount/100));
 };
@@ -243,7 +297,8 @@ function stmt(sid,pi,mode='share'){
     ? `<b>${esc(s.pay||'دفعة')}</b>${e.note?`<div>ملاحظة: ${esc(e.note)}</div>`:''}`
     : s.f.map(f=>({f,v:e[f.k]})).filter(x=>x.v!==undefined&&x.v!==null&&String(x.v).trim()!==''&& !['qty','price','disc'].includes(x.f.k)).map(x=>`<div><b>${esc(x.f.l)}:</b> ${esc(x.v)}</div>`).join('') || `<b>${esc(s.op)}</b>`;
    const qty=!isPay&&e.qty!==undefined&&e.qty!==''?fm(+e.qty||0):'—';
-   const price=!isPay&&e.price!==undefined&&e.price!==''?fm(+e.price||0):'—';
+   const appliedPrice=effectiveOperationPrice(s,e);
+   const price=!isPay&&appliedPrice!==undefined&&appliedPrice!==''?fm(+appliedPrice||0):'—';
    const disc=!isPay&&e.disc!==undefined&&e.disc!==''?`${fm(+e.disc||0)}%`:'—';
    return `<tr><td>${esc(dayDate(e.date))}</td><td>${details}</td><td>${qty}</td><td>${price}</td><td>${disc}</td><td style="font-weight:bold">${isPay?'−':''}${fm(amount)}</td></tr>`;
   }).join('');
@@ -314,7 +369,7 @@ function addOp(s,p){
 function addPay(s,p){modal(s.pay+' — '+p.name,[num('amount','المبلغ',1),txt('note','ملاحظة')],v=>p.e.push({k:'pay',id:Date.now(),...v}),'حفظ',v=>numVal(v.amount))}
 function editE(sid,pi,id){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi),e=p?.e.find(x=>x.id==id);if(!s||!p||!e)return;
- const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:s.f.map(f=>({...f,v:f.k==='price'&&sid==='sales'?(salesScheduledPrice(e.type,e.date)??e[f.k]??''):(e[f.k]??'')}));
+ const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:s.f.map(f=>({...f,v:f.k==='price'&&sid==='sales'?(salesScheduledPrice(e.type,e.date)??e[f.k]??''):f.k==='price'&&sid==='jal'?(jalScheduledPrice(e.type,e.date)??e[f.k]??''):(e[f.k]??'')}));
  modal('تعديل '+(e.k==='pay'?(s.pay||'دفعة'):(s.op||'العملية'))+' — '+p.name,fields,v=>{
   const updated={...e,...v,id:e.id,k:e.k};
   if(e.k!=='pay'&&s.id==='nafar')updated.price=updated.type==='حضور'?(+priceValue('nafar','اليومية')||0):0;
@@ -388,7 +443,7 @@ function home(){
  const pay=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
  return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+stats([['إجمالي المبيعات',sl.t],['لك عند العملاء',sl.t-sl.pd],['إجمالي التكاليف',costs],['عليك للموردين والعمالة',pay,'bad'],['صافي الربح',moneyVal(sl.t-costs),sl.t-costs<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // تسعير الجلابة بفترة مستقلة للبلدي والفرنساوي
-function jalScheduledPrice(type,date){const plan=db.jalPricePlan;if(!plan||plan.enabled!==true||!plan.start||!plan.end||date<plan.start||date>plan.end)return null;const key=type==='بلدي'?'local':'french';const value=plan[key];return value===undefined||value===null||value===''?null:Number(value)}
+function jalScheduledPrice(type,date){const plan=db.jalPricePlan;if(!plan||plan.enabled!==true||!plan.start||!plan.end||!date||date<plan.start||date>plan.end)return null;if(type!=='بلدي'&&type!=='فرنساوي')return null;const key=type==='بلدي'?'local':'french';const value=plan[key];return value===undefined||value===null||value===''?null:Number(value)}
 function saveJalPricePlan(){const local=$('jalLocalPrice').value,french=$('jalFrenchPrice').value,start=$('jalPriceStart').value,end=$('jalPriceEnd').value;if(!start||!end||end<start||local===''||french===''){alert('اكتب السعرين وحدد فترة صحيحة من تاريخ إلى تاريخ');return}db.jalPricePlan={local:Number(local),french:Number(french),start,end,enabled:true};db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'فترة تسعير الجلابة',count:2});save();toast('تم حفظ فترة تسعير الجلابة');R()}
 function stopJalPricePlan(){if(db.jalPricePlan)db.jalPricePlan.enabled=false;save();toast('تم إيقاف التسعير المحدد');R()}
 let priceMode='weekly',priceDate=today(),priceWeekStart='';
