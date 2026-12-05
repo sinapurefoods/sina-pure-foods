@@ -137,7 +137,11 @@ nav a:hover{transform:translateX(-4px)}
 @media(min-width:1100px){
  .person-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:18px;align-items:start;direction:rtl}
  .person-layout .person-profile{margin:18px 0 14px;min-width:0}
+ .person-layout .person-side{min-width:0;direction:rtl}
  .person-layout .person-actions{margin:18px 0;min-width:0}
+ .person-side{display:flex;flex-direction:column;align-items:flex-start}
+ .person-side .person-actions{width:100%}
+ .person-side .person-history{margin:0;justify-self:start;width:100%;align-self:flex-start;text-align:right}
 }
 .person-history{margin-top:18px}
 .person-history h3{margin:4px 0 12px;color:var(--g)}
@@ -186,7 +190,8 @@ const moneyVal=v=>Math.round((Number(v)||0)*100)/100;
 const operationAmount=(s,e)=>{
  if(s.calc)return moneyVal(s.calc(e));
  const qty=e.qty!==undefined&&e.qty!==''?numVal(e.qty):1;
- const price=numVal(e.price);
+ const scheduled=s.id==='sales'?salesScheduledPrice(e.type,e.date):null;
+ const price=numVal(scheduled===null?e.price:scheduled);
  const discount=Math.min(100,Math.max(0,Number(e.disc)||0));
  return moneyVal(qty*price*(1-discount/100));
 };
@@ -278,16 +283,22 @@ const EX={home:'الرئيسية',price:'التسعير',souq:'سوق الخرش
 const NV=()=>ORD.map(i=>[i,IC[i]+' '+(EX[i]||S.find(s=>s.id==i).n)]);
 function nv(){$('nav').innerHTML='<div class="brand"><img src="'+LOGO+'" alt="Sina Pure Foods"></div>'+NV().map(([i,n])=>`<a class="${cur==i?'on':''}" onclick="go('${i}')">${n}</a>`).join('')+'<div class="ft">Natural Quality … Better Life</div>'}
 function go(i){cur=i;pid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
+// تسعير المبيعات المستقل لكل صنف، ويُحتسب بأثر رجعي داخل الفترة المحددة.
+function salesScheduledPrice(type,date){const plan=db.salesPricePlans?.[type];if(!plan||plan.enabled!==true||!plan.start||!plan.end||!date||date<plan.start||date>plan.end)return null;return plan.price===undefined||plan.price===null||plan.price===''?null:Number(plan.price)}
+function saveSalesPricePlan(type){const price=$('salesPrice_'+type).value,start=$('salesStart_'+type).value,end=$('salesEnd_'+type).value;if(price===''||!start||!end||end<start){alert('اكتب سعر الصنف وحدد فترة صحيحة من تاريخ إلى تاريخ');return}db.salesPricePlans=db.salesPricePlans||{};db.salesPricePlans[type]={price:Number(price),start,end,enabled:true};db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'تسعير مبيعات: '+type,count:1});save();toast('تم حفظ تسعير '+type);R()}
+function stopSalesPricePlan(type){if(db.salesPricePlans?.[type])db.salesPricePlans[type].enabled=false;save();toast('تم إيقاف تسعير '+type);R()}
 function modal(title,fields,ok,btn,preview){
  const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${today()}">`+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${f.o.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">الإجمالي المحسوب تلقائيًا</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
+ m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${today()}">`+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${f.o.map(o=>`<option ${String(f.v??'')===String(o)?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">الإجمالي المحسوب تلقائيًا</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
  document.body.appendChild(m);const g=n=>m.querySelector(`[name=${n}]`);
  const read=()=>Object.fromEntries(fields.map(f=>[f.k,g(f.k)?.value??'']));
  const updatePreview=()=>{if(!preview)return;const value=moneyVal(preview(read()));m.querySelector('#calcPreviewValue').textContent=fm(value)};
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
  const applyJalPrice=()=>{if(cur!=='jal')return;const p=g('price'),t=g('type'),d=g('date');if(!p||!t||!d)return;const v=jalScheduledPrice(t.value,d.value);p.value=v===null?'':v;updatePreview()};
- if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price');if(cur==='jal')applyJalPrice();else if(p&&!p.value&&db.pr[cur+':'+g('type').value])p.value=db.pr[cur+':'+g('type').value];updatePreview()};
+ const applySalesPrice=()=>{if(cur!=='sales')return;const p=g('price'),t=g('type'),d=g('date');if(!p||!t||!d)return;const v=salesScheduledPrice(t.value,d.value);if(v!==null)p.value=v;updatePreview()};
+ if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price');if(cur==='jal')applyJalPrice();else if(cur==='sales')applySalesPrice();else if(p&&!p.value&&db.pr[cur+':'+g('type').value])p.value=db.pr[cur+':'+g('type').value];updatePreview()};
  if(cur==='jal'){g('date')?.addEventListener('change',applyJalPrice);applyJalPrice()}
+ if(cur==='sales'){g('date')?.addEventListener('change',applySalesPrice);applySalesPrice()}
  updatePreview();
  m.querySelector('#no').onclick=()=>m.remove();
  m.querySelector('#ok').onclick=()=>{const v={date:g('date').value};
@@ -301,6 +312,15 @@ function addOp(s,p){
  modal(s.op+' — '+p.name,fields,v=>{if(s.id==='nafar')v.price=v.type==='حضور'?(+priceValue('nafar','اليومية')||0):0;p.e.push({k:'op',id:Date.now(),...v})},'حفظ',preview)
 }
 function addPay(s,p){modal(s.pay+' — '+p.name,[num('amount','المبلغ',1),txt('note','ملاحظة')],v=>p.e.push({k:'pay',id:Date.now(),...v}),'حفظ',v=>numVal(v.amount))}
+function editE(sid,pi,id){
+ const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi),e=p?.e.find(x=>x.id==id);if(!s||!p||!e)return;
+ const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:s.f.map(f=>({...f,v:f.k==='price'&&sid==='sales'?(salesScheduledPrice(e.type,e.date)??e[f.k]??''):(e[f.k]??'')}));
+ modal('تعديل '+(e.k==='pay'?(s.pay||'دفعة'):(s.op||'العملية'))+' — '+p.name,fields,v=>{
+  const updated={...e,...v,id:e.id,k:e.k};
+  if(e.k!=='pay'&&s.id==='nafar')updated.price=updated.type==='حضور'?(+priceValue('nafar','اليومية')||0):0;
+  Object.assign(e,updated);
+ },'حفظ',e.k==='pay'?v=>numVal(v.amount):v=>s.calc?s.calc(v):(v.qty!==undefined&&v.qty!==''?numVal(v.qty):1)*numVal(v.price)*(1-(Math.min(100,Math.max(0,Number(v.disc)||0))/100)));
+}
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
 const stats=(a)=>`<div class="grid">${a.map(([l,v,c])=>`<div class="st"><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b></div>`).join('')}</div>`;
@@ -329,14 +349,16 @@ function detail(s,p){
    </div>
    ${s.pay?`<div class="person-balance"><small>الحساب المتبقي</small><b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b></div>`:''}
  </section>
- <div class="person-actions">
-  <button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>
-  <button class="btn" onclick="addOp(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">+ ${s.op}</button>
-  <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
-  <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
+ <div class="person-side">
+  <div class="person-actions">
+   <button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>
+   <button class="btn" onclick="addOp(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">+ ${s.op}</button>
+   <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
+   <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
+  </div>
+  <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${fm(amt(s,e))}</b> <button class="btn" onclick="editE('${s.id}',${p.id},${e.id})">تعديل</button> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
  </div>
 </div>
- <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${fm(amt(s,e))}</b> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
  ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}`;
 }
 function sec(s){
@@ -374,7 +396,6 @@ const PRICE_GROUPS=[
  {id:'jal',title:'الجلابة',items:['سعر الكوز']},
  {id:'nawala',title:'النوالات (سعر ثابت للموسم)',items:['هارت','كاسات','حشو']},
  {id:'khar',title:'التخريط (لكل برميل)',items:['قطع','قرص','شرائح','حشو']},
- {id:'sales',title:'المبيعات',items:['شروه','قطع','قرص','حشو','كسات','شرائح']},
  {id:'buy',title:'المشتريات (الرصيف)',items:['شروه','قطع','قرص','حشو','كسات','شرائح']},
  {id:'nafar',title:'أنفار النوالة',items:['اليومية']}
 ];
@@ -387,6 +408,7 @@ function price(){
  const modeTabs=[['weekly','أسبوعي'],['daily','يومي'],['seasonal','موسمي']];
  return `<h1>التسعير 🏷️</h1>
  <div class="card"><b>تسعير الجلابة بفترة محددة</b><p style="font-size:13px;color:var(--m)">حدد سعر الكوز البلدي والفرنساوي كلٌّ على حدة، واختر فترة سريان السعر. بعد تاريخ النهاية يتوقف السعر المحدد تلقائيًا ولا يعود السعر القديم تلقائيًا.</p><div class="grid"><label>سعر الكوز البلدي<input id="jalLocalPrice" type="number" min="0" step="any" value="${esc(db.jalPricePlan?.local??'')}" placeholder="السعر"></label><label>سعر الكوز الفرنساوي<input id="jalFrenchPrice" type="number" min="0" step="any" value="${esc(db.jalPricePlan?.french??'')}" placeholder="السعر"></label><label>من تاريخ<input id="jalPriceStart" type="date" value="${esc(db.jalPricePlan?.start??today())}"></label><label>إلى تاريخ<input id="jalPriceEnd" type="date" value="${esc(db.jalPricePlan?.end??today())}"></label></div><p style="font-size:12px;color:var(--m)">${db.jalPricePlan?.enabled?'الفترة محفوظة ومفعّلة':'لا توجد فترة تسعير جلابة مفعّلة حاليًا'}</p><div class="bar"><button class="btn" onclick="saveJalPricePlan()">حفظ فترة تسعير الجلابة</button><button class="btn au" onclick="stopJalPricePlan()">إيقاف التسعير المحدد</button></div></div>
+ <div class="card"><b>تسعير المبيعات — سعر مستقل لكل صنف</b><p style="font-size:13px;color:var(--m)">كل صنف له سعر وفترة مستقلة. السعر يُطبّق على المبيعات المسجلة والجديدة داخل الفترة المحددة، ويُوقف خارجها دون الرجوع لسعر قديم تلقائيًا.</p>${TY.map(type=>{const p=db.salesPricePlans?.[type]||{};return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer">${type} ${p.enabled?'— مفعّل':''}</summary><div class="grid"><label>سعر الوحدة<input id="salesPrice_${type}" type="number" min="0" step="any" value="${esc(p.price??'')}" placeholder="السعر"></label><label>من تاريخ<input id="salesStart_${type}" type="date" value="${esc(p.start??today())}"></label><label>إلى تاريخ<input id="salesEnd_${type}" type="date" value="${esc(p.end??today())}"></label></div><div class="bar"><button class="btn" onclick="saveSalesPricePlan('${type}')">حفظ تسعير ${type}</button><button class="btn au" onclick="stopSalesPricePlan('${type}')">إيقاف التسعير</button></div></details>`}).join('')}</div>
  <div class="bar" style="justify-content:flex-start">${modeTabs.map(([k,v])=>`<button class="btn ${priceMode===k?'':'au'}" onclick="priceMode='${k}';R()">${v}</button>`).join('')}</div>
  <div class="card"><b>◂ إزاي الأسعار بتتطبق؟</b><p style="font-size:13px;color:var(--m)">الأسعار المقترحة هنا لا تُطبّق على العمليات السابقة. احفظ الأسعار بعد مراجعتها، وتُستخدم كقيمة افتراضية عند تسجيل المعاملات الجديدة.</p>
  ${priceMode==='weekly'?`<div class="bar"><button class="btn au" onclick="shiftPriceWeek(-7)">‹ الأسبوع السابق</button><b>أسبوع ${esc(priceWeekStart||today())}</b><button class="btn au" onclick="shiftPriceWeek(7)">الأسبوع التالي ›</button></div><label>تاريخ الأسبوع</label><input type="date" value="${esc(priceWeekStart||today())}" onchange="priceWeekStart=this.value;R()">`:
