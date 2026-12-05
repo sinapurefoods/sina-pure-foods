@@ -14,7 +14,12 @@ nav.o{transform:none}nav h2{margin:4px 8px 14px;font-size:20px}
 nav a{display:block;padding:9px 12px;border-radius:8px;color:#dfeee4;font-size:14px;cursor:pointer;margin-bottom:2px}
 nav a.on{background:#fff;color:var(--g);font-weight:700}
 main{padding:14px;max-width:760px;margin:0 auto}
-@media(min-width:600px){nav{transform:none}main{margin-right:250px;margin-left:auto}.menu{display:none}}
+@media(min-width:600px){
+ nav{transform:none}
+ main{width:calc(100% - 250px);max-width:none;margin:0 250px 0 0;padding:24px clamp(22px,3vw,48px);}
+ .menu{display:none}
+}
+@media(min-width:1500px){main{padding-right:clamp(40px,4vw,76px);padding-left:clamp(40px,4vw,76px)}}
 h1{font-size:22px;margin:6px 0 12px;color:var(--g)}@media(prefers-color-scheme:dark){h1{color:#9fd3b0}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
 .st{background:var(--c);border-radius:10px;padding:10px;text-align:center;border:1px solid var(--b)}
@@ -180,19 +185,29 @@ function stmt(sid,pi,mode='share'){
   let total=0,paid=0;
   entries.forEach(e=>e.k==='pay'?paid+=amt(s,e):total+=amt(s,e));
   const net=total-paid;
-  const rows=entries.map(e=>`<tr><td>${esc(dayDate(e.date))}</td><td>${esc(desc(s,e)||s.op)}</td><td>${e.k==='pay'?'دفعة':'عملية'}</td><td>${e.k==='pay'?'−':''}${fm(amt(s,e))}</td></tr>`).join('');
+  const rows=entries.map(e=>{
+   const isPay=e.k==='pay',amount=amt(s,e);
+   const details=isPay
+    ? `<b>${esc(s.pay||'دفعة')}</b>${e.note?`<div>ملاحظة: ${esc(e.note)}</div>`:''}`
+    : s.f.map(f=>({f,v:e[f.k]})).filter(x=>x.v!==undefined&&x.v!==null&&String(x.v).trim()!==''&& !['qty','price','disc'].includes(x.f.k)).map(x=>`<div><b>${esc(x.f.l)}:</b> ${esc(x.v)}</div>`).join('') || `<b>${esc(s.op)}</b>`;
+   const qty=!isPay&&e.qty!==undefined&&e.qty!==''?fm(+e.qty||0):'—';
+   const price=!isPay&&e.price!==undefined&&e.price!==''?fm(+e.price||0):'—';
+   const disc=!isPay&&e.disc!==undefined&&e.disc!==''?`${fm(+e.disc||0)}%`:'—';
+   return `<tr><td>${esc(dayDate(e.date))}</td><td>${details}</td><td>${qty}</td><td>${price}</td><td>${disc}</td><td style="font-weight:bold">${isPay?'−':''}${fm(amount)}</td></tr>`;
+  }).join('');
   const report=document.createElement('div');
-  report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px';
-  report.innerHTML=`<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><h2 style="margin:0;color:#0E3B24">SINA PURE FOODS</h2><h3>كشف حساب: ${esc(p.name)}</h3><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
-  <div style="display:flex;gap:12px;margin:18px 0"><div style="border:1px solid #ddd;padding:12px;flex:1">الإجمالي<br><b>${fm(total)}</b></div><div style="border:1px solid #ddd;padding:12px;flex:1">المدفوع<br><b>${fm(paid)}</b></div><div style="border:1px solid #ddd;padding:12px;flex:1">الصافي / الباقي<br><b>${fm(net)}</b></div></div>
-  <table style="width:100%;border-collapse:collapse"><thead><tr style="background:#0E3B24;color:#fff"><th style="padding:9px">التاريخ</th><th>البيان</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>${rows||'<tr><td colspan="4" style="padding:16px;text-align:center">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table>
-  <p style="margin-top:24px;font-size:12px;color:#777">تم استخراج الكشف من دفتر حسابات Sina Pure Foods</p>`;
-  report.querySelectorAll('td,th').forEach(el=>el.style.border='1px solid #ddd');
+  report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px;max-width:100%;font-size:12px;line-height:1.6';
+  report.innerHTML=`<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h2 style="margin:0;color:#0E3B24">SINA PURE FOODS</h2><h3>كشف حساب تفصيلي: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
+  <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العمليات<br><b>${fm(total)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المدفوع<br><b>${fm(paid)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">المتبقي<br><b>${fm(net)}</b></div></div>
+  <h3 style="color:#0E3B24;margin:18px 0 8px">تفاصيل جميع الحركات</h3>
+  <table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr style="background:#0E3B24;color:#fff"><th style="padding:8px;width:17%">التاريخ</th><th style="padding:8px;width:34%">تفاصيل العملية / الصنف</th><th style="padding:8px;width:10%">الكمية</th><th style="padding:8px;width:12%">سعر الوحدة</th><th style="padding:8px;width:9%">الخصم</th><th style="padding:8px;width:18%">الإجمالي</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="padding:16px;text-align:center">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table>
+  <p style="margin-top:24px;font-size:12px;color:#777">تم استخراج الكشف من دفتر حسابات Sina Pure Foods — جميع التفاصيل المعروضة مأخوذة من البيانات المسجلة.</p>`;
+  report.querySelectorAll('td,th').forEach(el=>{el.style.border='1px solid #ddd';el.style.padding='7px 6px';el.style.verticalAlign='top';el.style.wordBreak='break-word'});report.querySelectorAll('tbody tr:nth-child(even)').forEach(el=>el.style.background='#f6f8f5');
   const filename=`كشف-${p.name}-${from}-${to}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
   try{
    if(mode==='print'){
     printWindow.document.open();
-    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff} @page{size:A4;margin:12mm} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
+    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff} @page{size:A4;margin:12mm} table{page-break-inside:auto} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
     printWindow.document.close();
    }else if(window.html2pdf){
     const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(report).outputPdf('blob');
@@ -311,7 +326,7 @@ function savePrices(){
 function addFixedTrip(){const from=$('tripFrom').value.trim(),to=$('tripTo').value.trim(),price=+$('tripPrice').value;if(!from||!to||price<0||!$('tripPrice').value){alert('اكتب مكان البداية والنهاية والسعر');return}db.fixedTrips=db.fixedTrips||[];db.fixedTrips.push({from,to,price});save();R()}
 function removeFixedTrip(i){db.fixedTrips.splice(i,1);save();R()}
 function setp(){return`<h1>الإعدادات والنسخ الاحتياطي</h1><div class="card"><b>☁️ المزامنة بحساب Google</b><p style="font-size:14px;color:var(--m)">سجّل الدخول بنفس حساب Google على كل أجهزتك لمزامنة دفتر الحسابات تلقائيًا.</p><div class="bar"><button class="btn" id="googleLogin" onclick="googleLogin()">الدخول باستخدام Google</button><button class="btn au" id="googleLogout" style="display:none" onclick="googleLogout()">تسجيل الخروج</button></div><p id="googleStatus" style="font-size:13px;color:var(--m)">جارٍ التحقق من إعدادات Google…</p></div><div class="card"><b>انسخ البيانات واحفظها في مكان آمن</b><textarea id="bk" readonly>${esc(JSON.stringify(db))}</textarea><div class="bar" style="margin-top:8px"><button class="btn" onclick="bk.select();document.execCommand('copy')">نسخ</button></div></div>
-<div class="card"><b>استرجاع من نسخة</b><textarea id="rs" placeholder="الصق النسخة هنا"></textarea><div class="bar" style="margin-top:8px"><button class="btn au" onclick="try{db=JSON.parse(rs.value);save();R();alert('تم الاسترجاع')}catch(e){alert('النسخة غير صالحة')}">استرجاع</button><button class="btn l" onclick="if(confirm('مسح كل البيانات؟')){db={d:{},pr:{}};save();R()}">مسح كل البيانات</button></div></div>`}
+<div class="card"><b>استرجاع من نسخة</b><textarea id="rs" placeholder="الصق النسخة هنا"></textarea><div class="bar" style="margin-top:8px"><button class="btn au" onclick="try{db=JSON.parse(rs.value);save();R();alert('تم الاسترجاع')}catch(e){alert('النسخة غير صالحة')}">استرجاع</button></div></div>`}
 const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كمية وسعر ودفعة، ومتأجلش الكتابة لبكرة.'],['الميزان الوافي','وزّن بالعدل وخد حقك بالعدل، والثقة هي رأس مالك الحقيقي.'],['تجارة عن تراضٍ','اتفق على السعر والخصم قبل التسليم، عشان محدش يزعل بعدين.'],['أحلّ الله البيع','اكسب من البيع الحلال، وابعد عن الغش والتلاعب في الدرجة أو الوزن.'],['أمهل المتعسّر','لو حد متأخر في الدفع، اديله مهلة معقولة وسجّلها في الملاحظات.'],['الكلمة عهد','التزم بمواعيد التوريد والدفع، وسمعتك في السوق أهم من أي صفقة.'],['القوي الأمين','اختار العمال والجلابة الأقوياء الأمناء، وراجع الأنفار كل يوم.'],['اشكر ربنا','ادّي من الربح للمحتاجين، والبركة هتفضل في شغلك.'],['وزّع المخاطرة','متعتمدش على مصنع واحد أو جلاب واحد، نوّع عملاءك وموردينك.'],['راجع كل أسبوع','اقفل حساب الأسبوع، وقارن الأسعار والمصاريف عشان تعرف ربحك الفعلي.']];
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
 function souq(){return `<h1>سوق الخرشوف</h1><div class="card"><b>📣 اعرض خرشوفك أو اطلب سعر</b><p style="color:var(--m);font-size:14px">اكتب رقم واتساب ورسالتك وابعتها بضغطة واحدة.</p><label>رقم واتساب (بكود الدولة)</label><input id="wp" inputmode="tel" placeholder="20100xxxxxxx" oninput="wl()"><label>الرسالة</label><textarea id="wm" style="height:90px;font:inherit" oninput="wl()">عندي خرشوف متاح، مين محتاج؟</textarea><div class="bar" style="margin-top:10px"><a class="btn" id="wa" target="_blank" rel="noopener" style="text-decoration:none">ابعت على واتساب</a></div></div>`}
