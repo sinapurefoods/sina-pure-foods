@@ -245,6 +245,43 @@ body.auth-locked>.top,body.auth-locked>#nav,body.auth-locked>#main,body.auth-loc
 .android-device .md>div{width:100%!important;max-width:none!important;max-height:92dvh!important;border-radius:18px 18px 0 0!important}
 @media(max-width:380px){.android-device .grid{grid-template-columns:1fr!important}.android-device main,#main{padding-right:9px!important;padding-left:9px!important}}
 
+
+/* Larger, clearer Android phone presentation */
+html.android-device, body.android-device{font-size:18px!important;-webkit-text-size-adjust:100%!important}
+.android-device #main{font-size:18px!important;line-height:1.55!important;padding:16px 14px calc(28px + env(safe-area-inset-bottom,0px))!important}
+.android-device #main h1{font-size:25px!important;line-height:1.35!important;margin:8px 0 16px!important}
+.android-device #main h2,.android-device #main h3{font-size:21px!important;line-height:1.4!important}
+.android-device #main .hero{padding:14px!important;gap:12px!important}
+.android-device #main .hero b{font-size:19px!important}
+.android-device #main .hero span{font-size:15px!important}
+.android-device #main .grid{gap:11px!important}
+.android-device #main .card{padding:15px!important;border-radius:16px!important;margin-bottom:12px!important}
+.android-device #main .card b,.android-device #main .card strong{font-size:18px!important}
+.android-device #main .btn,.android-device #main button{min-height:52px!important;padding:12px 14px!important;font-size:17px!important;line-height:1.35!important;border-radius:12px!important}
+.android-device #main input,.android-device #main select,.android-device #main textarea{min-height:52px!important;padding:12px 13px!important;font-size:18px!important;line-height:1.4!important;border-radius:10px!important}
+.android-device #main label{font-size:16px!important;margin:11px 0 6px!important;line-height:1.4!important}
+.android-device #main .row{font-size:16px!important;gap:9px!important}
+.android-device #main table{font-size:15px!important;line-height:1.5!important}
+.android-device #main th,.android-device #main td{padding:10px 9px!important}
+.android-device #nav{font-size:18px!important;padding:20px 14px!important}
+.android-device #nav button,.android-device #nav a{min-height:50px!important;font-size:17px!important;padding:12px!important}
+.android-device .top{min-height:62px!important;padding:10px 13px!important}
+.android-device .top b{font-size:17px!important}
+.android-device .top .menu{min-width:48px!important;min-height:46px!important;font-size:25px!important}
+.android-device .person-profile{padding:20px 16px!important}
+.android-device .person-identity b{font-size:24px!important}
+.android-device .person-metric{min-height:108px!important;padding:13px!important}
+.android-device .person-metric small{font-size:15px!important}
+.android-device .person-metric b{font-size:22px!important}
+.android-device .person-balance{min-height:120px!important;padding:15px!important}
+.android-device .person-balance b{font-size:28px!important}
+@media(max-width:380px){
+ .android-device #main{padding-right:11px!important;padding-left:11px!important}
+ .android-device #main .grid{gap:9px!important}
+ .android-device #main .card{padding:13px!important}
+ .android-device #main .btn,.android-device #main button{font-size:16px!important;padding:11px 10px!important}
+}
+
 </style><script>
 /* Detect Android even when an installed WebView reports a desktop-like viewport. */
 (function(){if(/Android/i.test(navigator.userAgent)){document.documentElement.classList.add("android-device");document.addEventListener("DOMContentLoaded",function(){document.body.classList.add("android-device")},{once:true});}})();
