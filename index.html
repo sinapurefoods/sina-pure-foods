@@ -285,7 +285,9 @@ function modal(title,fields,ok,btn,preview){
  const read=()=>Object.fromEntries(fields.map(f=>[f.k,g(f.k)?.value??'']));
  const updatePreview=()=>{if(!preview)return;const value=moneyVal(preview(read()));m.querySelector('#calcPreviewValue').textContent=fm(value)};
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
- if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price');if(p&&!p.value&&db.pr[cur+':'+g('type').value])p.value=db.pr[cur+':'+g('type').value];updatePreview()};
+ const applyJalPrice=()=>{if(cur!=='jal')return;const p=g('price'),t=g('type'),d=g('date');if(!p||!t||!d)return;const v=jalScheduledPrice(t.value,d.value);p.value=v===null?'':v;updatePreview()};
+ if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price');if(cur==='jal')applyJalPrice();else if(p&&!p.value&&db.pr[cur+':'+g('type').value])p.value=db.pr[cur+':'+g('type').value];updatePreview()};
+ if(cur==='jal'){g('date')?.addEventListener('change',applyJalPrice);applyJalPrice()}
  updatePreview();
  m.querySelector('#no').onclick=()=>m.remove();
  m.querySelector('#ok').onclick=()=>{const v={date:g('date').value};
@@ -294,7 +296,7 @@ function modal(title,fields,ok,btn,preview){
   m.remove();ok(v);save();R();toast('تم الحفظ ✓')}}
 function addParty(s){modal('إضافة '+s.p,[{k:'name',l:'الاسم',t:'txt',req:1}],v=>P(s).push({id:Date.now(),name:v.name,e:[]}),'إضافة')}
 function addOp(s,p){
- const fields=s.f.map(f=>f.k=='price'&&f.l!='اليومية'&&f.l!='المبلغ'&&db.pr[s.id+':'+(s.f[0].o||[])[0]]?{...f,v:db.pr[s.id+':'+s.f[0].o[0]]}:f);
+ const fields=s.f.map(f=>f.k==='price'&&s.id==='jal'?{...f,v:(()=>{const t=s.f.find(x=>x.k==='type')?.o?.[0]||'بلدي';const v=jalScheduledPrice(t,today());return v===null?'':v})()}:f.k=='price'&&f.l!='اليومية'&&f.l!='المبلغ'&&db.pr[s.id+':'+(s.f[0].o||[])[0]]?{...f,v:db.pr[s.id+':'+s.f[0].o[0]]}:f);
  const preview=v=>{if(s.id==='nafar')return v.type==='حضور'?(+priceValue('nafar','اليومية')||0):0;if(s.calc)return s.calc(v);const q=v.qty!==undefined&&v.qty!==''?numVal(v.qty):1;const d=Math.min(100,Math.max(0,Number(v.disc)||0));return q*numVal(v.price)*(1-d/100)};
  modal(s.op+' — '+p.name,fields,v=>{if(s.id==='nafar')v.price=v.type==='حضور'?(+priceValue('nafar','اليومية')||0):0;p.e.push({k:'op',id:Date.now(),...v})},'حفظ',preview)
 }
@@ -363,6 +365,10 @@ function home(){
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const pay=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
  return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+stats([['إجمالي المبيعات',sl.t],['لك عند العملاء',sl.t-sl.pd],['إجمالي التكاليف',costs],['عليك للموردين والعمالة',pay,'bad'],['صافي الربح',moneyVal(sl.t-costs),sl.t-costs<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+// تسعير الجلابة بفترة مستقلة للبلدي والفرنساوي
+function jalScheduledPrice(type,date){const plan=db.jalPricePlan;if(!plan||plan.enabled!==true||!plan.start||!plan.end||date<plan.start||date>plan.end)return null;const key=type==='بلدي'?'local':'french';const value=plan[key];return value===undefined||value===null||value===''?null:Number(value)}
+function saveJalPricePlan(){const local=$('jalLocalPrice').value,french=$('jalFrenchPrice').value,start=$('jalPriceStart').value,end=$('jalPriceEnd').value;if(!start||!end||end<start||local===''||french===''){alert('اكتب السعرين وحدد فترة صحيحة من تاريخ إلى تاريخ');return}db.jalPricePlan={local:Number(local),french:Number(french),start,end,enabled:true};db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'فترة تسعير الجلابة',count:2});save();toast('تم حفظ فترة تسعير الجلابة');R()}
+function stopJalPricePlan(){if(db.jalPricePlan)db.jalPricePlan.enabled=false;save();toast('تم إيقاف التسعير المحدد');R()}
 let priceMode='weekly',priceDate=today(),priceWeekStart='';
 const PRICE_GROUPS=[
  {id:'jal',title:'الجلابة',items:['سعر الكوز']},
@@ -380,6 +386,7 @@ function priceValue(group,item){
 function price(){
  const modeTabs=[['weekly','أسبوعي'],['daily','يومي'],['seasonal','موسمي']];
  return `<h1>التسعير 🏷️</h1>
+ <div class="card"><b>تسعير الجلابة بفترة محددة</b><p style="font-size:13px;color:var(--m)">حدد سعر الكوز البلدي والفرنساوي كلٌّ على حدة، واختر فترة سريان السعر. بعد تاريخ النهاية يتوقف السعر المحدد تلقائيًا ولا يعود السعر القديم تلقائيًا.</p><div class="grid"><label>سعر الكوز البلدي<input id="jalLocalPrice" type="number" min="0" step="any" value="${esc(db.jalPricePlan?.local??'')}" placeholder="السعر"></label><label>سعر الكوز الفرنساوي<input id="jalFrenchPrice" type="number" min="0" step="any" value="${esc(db.jalPricePlan?.french??'')}" placeholder="السعر"></label><label>من تاريخ<input id="jalPriceStart" type="date" value="${esc(db.jalPricePlan?.start??today())}"></label><label>إلى تاريخ<input id="jalPriceEnd" type="date" value="${esc(db.jalPricePlan?.end??today())}"></label></div><p style="font-size:12px;color:var(--m)">${db.jalPricePlan?.enabled?'الفترة محفوظة ومفعّلة':'لا توجد فترة تسعير جلابة مفعّلة حاليًا'}</p><div class="bar"><button class="btn" onclick="saveJalPricePlan()">حفظ فترة تسعير الجلابة</button><button class="btn au" onclick="stopJalPricePlan()">إيقاف التسعير المحدد</button></div></div>
  <div class="bar" style="justify-content:flex-start">${modeTabs.map(([k,v])=>`<button class="btn ${priceMode===k?'':'au'}" onclick="priceMode='${k}';R()">${v}</button>`).join('')}</div>
  <div class="card"><b>◂ إزاي الأسعار بتتطبق؟</b><p style="font-size:13px;color:var(--m)">الأسعار المقترحة هنا لا تُطبّق على العمليات السابقة. احفظ الأسعار بعد مراجعتها، وتُستخدم كقيمة افتراضية عند تسجيل المعاملات الجديدة.</p>
  ${priceMode==='weekly'?`<div class="bar"><button class="btn au" onclick="shiftPriceWeek(-7)">‹ الأسبوع السابق</button><b>أسبوع ${esc(priceWeekStart||today())}</b><button class="btn au" onclick="shiftPriceWeek(7)">الأسبوع التالي ›</button></div><label>تاريخ الأسبوع</label><input type="date" value="${esc(priceWeekStart||today())}" onchange="priceWeekStart=this.value;R()">`:
