@@ -125,6 +125,11 @@ nav a:hover{transform:translateX(-4px)}
 .person-balance b{font-size:30px;color:#8c6b1e}
 .person-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
 .person-actions .btn{min-height:76px;font-size:18px;padding:12px 8px}
+@media(min-width:1100px){
+ .person-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:18px;align-items:start;direction:rtl}
+ .person-layout .person-profile{margin:18px 0 14px;min-width:0}
+ .person-layout .person-actions{margin:18px 0;min-width:0}
+}
 .person-history{margin-top:18px}
 .person-history h3{margin:4px 0 12px;color:var(--g)}
 @media(max-width:420px){.person-profile{padding:24px 16px 18px}.person-head{min-height:170px;gap:12px}.person-avatar{width:92px;height:92px;font-size:36px}.person-identity b{font-size:25px}.person-metric{min-height:125px}.person-metric small{font-size:15px}.person-actions .btn{font-size:16px;min-height:68px}}
@@ -194,11 +199,12 @@ function stmt(sid,pi,mode='share'){
   const printWindow=mode==='print'?window.open('','_blank'):null;
   if(mode==='print'&&!printWindow){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
   const entries=p.e.filter(e=>e.date>=from&&e.date<=to).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
-  let total=0,paid=0;
-  entries.forEach(e=>e.k==='pay'?paid+=amt(s,e):total+=amt(s,e));
+  let total=0,paid=0,quantityTotal=0,hasQuantity=false;
+  entries.forEach(e=>{
+   if(e.k==='pay') paid+=amt(s,e);
+   else { total+=amt(s,e); if(e.qty!==undefined&&e.qty!==null&&e.qty!==''){ quantityTotal+=(+e.qty||0); hasQuantity=true; } }
+  });
   const net=total-paid;
-  // إجمالي أيام الحضور يظهر في كشف أنفار النوالة فقط.
-  const attendanceDays=sid==='nafar'?entries.filter(e=>e.k!=='pay'&&e.type==='حضور').length:null;
   const rows=entries.map(e=>{
    const isPay=e.k==='pay',amount=amt(s,e);
    const details=isPay
@@ -212,7 +218,7 @@ function stmt(sid,pi,mode='share'){
   const report=document.createElement('div');
   report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px;max-width:100%;font-size:12px;line-height:1.6';
   report.innerHTML=`<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h2 style="margin:0;color:#0E3B24">SINA PURE FOODS</h2><h3>كشف حساب تفصيلي: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
-  <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العمليات<br><b>${fm(total)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المدفوع<br><b>${fm(paid)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">المتبقي<br><b>${fm(net)}</b></div>${attendanceDays!==null?`<div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي أيام الحضور<br><b>${fm(attendanceDays)} يوم</b></div>`:''}</div>
+  <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العمليات<br><b>${fm(total)}</b></div>${s.id==='nafar'?`<div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي أيام الحضور<br><b>${fm(entries.filter(e=>e.k!=='pay'&&e.type==='حضور').length)}</b></div>`:''}${hasQuantity?`<div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي الكمية<br><b>${fm(quantityTotal)}</b></div>`:''}<div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المدفوع<br><b>${fm(paid)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">المتبقي<br><b>${fm(net)}</b></div></div>
   <h3 style="color:#0E3B24;margin:18px 0 8px">تفاصيل جميع الحركات</h3>
   <table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr style="background:#0E3B24;color:#fff"><th style="padding:8px;width:17%">التاريخ</th><th style="padding:8px;width:34%">تفاصيل العملية / الصنف</th><th style="padding:8px;width:10%">الكمية</th><th style="padding:8px;width:12%">سعر الوحدة</th><th style="padding:8px;width:9%">الخصم</th><th style="padding:8px;width:18%">الإجمالي</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="padding:16px;text-align:center">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table>
   <p style="margin-top:24px;font-size:12px;color:#777">تم استخراج الكشف من دفتر حسابات Sina Pure Foods — جميع التفاصيل المعروضة مأخوذة من البيانات المسجلة.</p>`;
@@ -240,37 +246,6 @@ function stmt(sid,pi,mode='share'){
   m.remove();
  };
 }
-function globalStmt(){
- const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">كشف شامل لكل الأقسام والحسابات خلال الفترة المحددة.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${today()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><div class="bar" style="margin-top:14px"><button class="btn" id="globalMake">إنشاء PDF والطباعة</button><button class="btn au" id="globalCancel">إلغاء</button></div></div>`;
- document.body.appendChild(m);m.querySelector('#globalCancel').onclick=()=>m.remove();
- m.querySelector('#globalMake').onclick=async()=>{
-  const from=m.querySelector('#globalFrom').value,to=m.querySelector('#globalTo').value;
-  if(!from||!to||from>to){alert('راجع تاريخ البداية والنهاية');return}
-  const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
-  const sections=S;
-  let grandTotal=0,grandPaid=0,bodyRows='';
-  sections.forEach(sec=>{
-   const people=P(sec);let st=0,sp=0;
-   people.forEach(person=>{
-    const es=person.e.filter(e=>e.date>=from&&e.date<=to).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
-    if(!es.length)return;
-    let pt=0,pp=0;
-    es.forEach(e=>e.k==='pay'?pp+=amt(sec,e):pt+=amt(sec,e));
-    st+=pt;sp+=pp;
-    es.forEach(e=>{
-     const isPay=e.k==='pay';
-     const detail=isPay?(sec.pay||'دفعة')+(e.note?' — '+esc(e.note):''):(desc(sec,e)||sec.op);
-     bodyRows+=`<tr><td>${esc(sec.n)}</td><td>${esc(person.name)}</td><td>${esc(dayDate(e.date))}</td><td>${esc(detail)}</td><td>${isPay?'دفعة':'عملية'}</td><td>${fm(amt(sec,e))}</td></tr>`;
-    });
-   });
-   grandTotal+=st;grandPaid+=sp;
-   if(st||sp)bodyRows+=`<tr class="subtotal"><td colspan="4">إجمالي ${esc(sec.n)}</td><td>الحساب / المدفوع</td><td>${fm(st)} / ${fm(sp)}</td></tr>`;
-  });
-  const report=`<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:24px;font-size:12px;line-height:1.6"><header style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:12px"><img src="${LOGO}" style="width:180px;max-height:75px;object-fit:contain"><h2 style="margin:5px;color:#0E3B24">SINA PURE FOODS</h2><h3>التصفية الكلية</h3><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></header><div style="display:flex;gap:10px;margin:16px 0"><div style="border:1px solid #ddd;padding:10px;flex:1">إجمالي الحسابات<br><b>${fm(grandTotal)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1">إجمالي المدفوع<br><b>${fm(grandPaid)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1">صافي التصفية<br><b>${fm(grandTotal-grandPaid)}</b></div></div><table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr style="background:#0E3B24;color:white"><th>القسم</th><th>الاسم</th><th>التاريخ</th><th>تفاصيل الحركة</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>${bodyRows||'<tr><td colspan="6" style="text-align:center;padding:20px">لا توجد حركات في الفترة المحددة</td></tr>'}</tbody></table><p style="margin-top:20px;color:#777">تم استخراج التصفية من دفتر حسابات Sina Pure Foods.</p></div>`;
-  w.document.open();w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التصفية الكلية</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff}@page{size:A4 landscape;margin:10mm}table{page-break-inside:auto}tr{page-break-inside:avoid}thead{display:table-header-group}th,td{border:1px solid #ddd;padding:7px 5px;text-align:right;vertical-align:top;word-break:break-word}.subtotal{background:#f1f5f1;font-weight:bold}</style></head><body>'+report+'<script>window.onload=()=>setTimeout(()=>window.print(),350)<\\/script></body></html>');w.document.close();m.remove();
- };
-}
 const EX={home:'الرئيسية',price:'التسعير',souq:'سوق الخرشوف',mab:'مبادئ تجارتي',set:'الإعدادات والنسخ الاحتياطي'},ORD=['home','sales','jal','buy','nawala','khar','nafar','exp','gear','price','debt','souq','mab','set'],IC={home:'▦',sales:'🧾',jal:'🚚',buy:'🚛',nawala:'🌿',khar:'🔨',nafar:'👤',exp:'💳',gear:'📦',price:'🏷️',debt:'🙍',souq:'📣',mab:'📖',set:'⚙️'};
 const NV=()=>ORD.map(i=>[i,IC[i]+' '+(EX[i]||S.find(s=>s.id==i).n)]);
 function nv(){$('nav').innerHTML='<div class="brand"><img src="'+LOGO+'" alt="Sina Pure Foods"></div>'+NV().map(([i,n])=>`<a class="${cur==i?'on':''}" onclick="go('${i}')">${n}</a>`).join('')+'<div class="ft">Natural Quality … Better Life</div>'}
@@ -294,7 +269,8 @@ function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  return (s.solo?'':`<div class="bar"><button class="btn au" onclick="pid=null;R()">← رجوع لقائمة الأسماء</button></div>`)+
- `<section class="person-profile">
+ `<div class="person-layout">
+ <section class="person-profile">
    <div class="person-head">
     <div class="person-avatar">${esc(p.name).trim().slice(0,1)||'؟'}</div>
     <div class="person-identity"><small>${esc(s.p||s.n)}</small><b>${esc(p.name)}</b><span>ملف الحساب الشخصي</span></div>
@@ -320,6 +296,7 @@ function detail(s,p){
   <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
   <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
  </div>
+</div>
  <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${fm(amt(s,e))}</b> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
  ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}`;
 }
@@ -329,10 +306,26 @@ function sec(s){
  const a=sum(s);
  return`<h1>${s.n}</h1>`+stats([['الإجمالي',a.t],...(s.pay?[['المدفوع',a.pd],['الباقي',a.t-a.pd,'bad']]:[])])+`<div class="bar"><button class="btn" onclick="addParty(S.find(x=>x.id=='${s.id}'))">+ إضافة ${s.p}</button><input placeholder="🔍 بحث بالاسم" oninput="fq(this.value)" style="flex:1;min-width:140px"></div>`+
  (ps.length?ps.map(p=>{const x=tot(s,p);return`<div class="card pc" onclick="pid=${p.id};R()"><span class="av">${esc(p.name).slice(0,1)}</span><b style="flex:1;margin:0 10px">${esc(p.name)}</b><span>${s.pay?`الباقي <b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b>`:`<b>${fm(x.t)}</b>`}</span></div>`}).join(''):'<div class="card empty">لسه مفيش حسابات — اضغط «إضافة»</div>')}
+function globalStmt(){
+ const m=document.createElement('div');m.className='md';
+ m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في التصفية الكلية PDF.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${(()=>{const ds=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>ds.push(e.date))));return ds.length?ds.sort()[0]:today()})()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><div class="bar" style="margin-top:14px"><button class="btn" id="globalMake">طباعة التصفية PDF</button><button class="btn au" id="globalCancel">إلغاء</button></div></div>`;
+ document.body.appendChild(m);m.querySelector('#globalCancel').onclick=()=>m.remove();
+ m.querySelector('#globalMake').onclick=()=>{
+  const from=m.querySelector('#globalFrom').value,to=m.querySelector('#globalTo').value;
+  if(!from||!to||from>to){alert('راجع تاريخ البداية والنهاية');return}
+  const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
+  const all=[];let grandTotal=0,grandPaid=0;
+  S.forEach(s=>P(s).forEach(person=>person.e.filter(e=>e.date>=from&&e.date<=to).forEach(e=>{const amount=amt(s,e);if(e.k==='pay')grandPaid+=amount;else grandTotal+=amount;all.push({s,person,e,amount})} )));
+  all.sort((a,b)=>a.e.date.localeCompare(b.e.date)||a.e.id-b.e.id);
+  const rows=all.map(({s,person,e,amount})=>`<tr><td>${esc(dayDate(e.date))}</td><td>${esc(s.n)}</td><td>${esc(person.name)}</td><td>${esc(desc(s,e)||s.op)}</td><td>${e.k==='pay'?'دفعة':'عملية'}</td><td>${e.k==='pay'?'−':''}${fm(amount)}</td></tr>`).join('');
+  const report=`<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;color:#183b29;padding:20px"><header style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:12px"><img src="${LOGO}" style="width:170px;max-height:75px;object-fit:contain"><h2 style="margin:6px">SINA PURE FOODS</h2><h3>التصفية الكلية</h3><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></header><div style="display:flex;gap:10px;margin:16px 0;flex-wrap:wrap"><div style="border:1px solid #ddd;padding:10px;flex:1">إجمالي العمليات<br><b>${fm(grandTotal)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1">إجمالي الدفعات<br><b>${fm(grandPaid)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1">الصافي<br><b>${fm(grandTotal-grandPaid)}</b></div></div><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#0E3B24;color:#fff"><th>التاريخ</th><th>القسم</th><th>الاسم</th><th>التفاصيل</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center;padding:16px">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table></div>`;
+  w.document.open();w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التصفية الكلية</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff}@page{size:A4 landscape;margin:12mm}table{page-break-inside:auto}tr{page-break-inside:avoid;page-break-after:auto}thead{display:table-header-group}td,th{border:1px solid #ddd;padding:7px 6px;text-align:right;vertical-align:top}tbody tr:nth-child(even){background:#f6f8f5}</style></head><body>'+report+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>');w.document.close();m.remove();
+ };
+}
 function home(){
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const pay=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
- return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div><div class="bar"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+stats([['إجمالي المبيعات',sl.t],['لك عند العملاء',sl.t-sl.pd],['إجمالي التكاليف',costs],['عليك للموردين والعمالة',pay,'bad'],['صافي الربح',sl.t-costs,sl.t-costs<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad']])+chart()+recent()}
+ return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+stats([['إجمالي المبيعات',sl.t],['لك عند العملاء',sl.t-sl.pd],['إجمالي التكاليف',costs],['عليك للموردين والعمالة',pay,'bad'],['صافي الربح',sl.t-costs,sl.t-costs<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 let priceMode='weekly',priceDate=today(),priceWeekStart='';
 const PRICE_GROUPS=[
  {id:'jal',title:'الجلابة',items:['سعر الكوز']},
