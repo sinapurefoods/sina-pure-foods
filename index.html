@@ -205,6 +205,14 @@ function stmt(sid,pi,mode='share'){
    else { total+=amt(s,e); if(e.qty!==undefined&&e.qty!==null&&e.qty!==''){ quantityTotal+=(+e.qty||0); hasQuantity=true; } }
   });
   const net=total-paid;
+  // ملخص إجمالي العدد لكل نوع على حدة داخل كشف الطباعة/PDF فقط
+  const typeTotals={};
+  entries.forEach(e=>{
+   if(e.k!=='pay'&&e.type&&e.qty!==undefined&&e.qty!==null&&e.qty!==''){
+    typeTotals[e.type]=(typeTotals[e.type]||0)+(+e.qty||0);
+   }
+  });
+  const typeTotalsHtml=Object.keys(typeTotals).length?`<div style="border:1px solid #ddd;padding:12px;margin:0 0 18px"><b style="display:block;margin-bottom:8px;color:#0E3B24">إجمالي العدد حسب النوع</b><div style="display:flex;gap:10px;flex-wrap:wrap">${Object.entries(typeTotals).map(([type,count])=>`<div style="border:1px solid #ddd;padding:9px 12px;min-width:105px;flex:1">${esc(type)}<br><b>${fm(count)}</b></div>`).join('')}</div></div>`:'';
   const rows=entries.map(e=>{
    const isPay=e.k==='pay',amount=amt(s,e);
    const details=isPay
@@ -219,6 +227,7 @@ function stmt(sid,pi,mode='share'){
   report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px;max-width:100%;font-size:12px;line-height:1.6';
   report.innerHTML=`<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h2 style="margin:0;color:#0E3B24">SINA PURE FOODS</h2><h3>كشف حساب تفصيلي: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
   <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العمليات<br><b>${fm(total)}</b></div>${s.id==='nafar'?`<div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي أيام الحضور<br><b>${fm(entries.filter(e=>e.k!=='pay'&&e.type==='حضور').length)}</b></div>`:''}${hasQuantity?`<div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي الكمية<br><b>${fm(quantityTotal)}</b></div>`:''}<div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المدفوع<br><b>${fm(paid)}</b></div><div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">المتبقي<br><b>${fm(net)}</b></div></div>
+  ${typeTotalsHtml}
   <h3 style="color:#0E3B24;margin:18px 0 8px">تفاصيل جميع الحركات</h3>
   <table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr style="background:#0E3B24;color:#fff"><th style="padding:8px;width:17%">التاريخ</th><th style="padding:8px;width:34%">تفاصيل العملية / الصنف</th><th style="padding:8px;width:10%">الكمية</th><th style="padding:8px;width:12%">سعر الوحدة</th><th style="padding:8px;width:9%">الخصم</th><th style="padding:8px;width:18%">الإجمالي</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="padding:16px;text-align:center">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table>
   <p style="margin-top:24px;font-size:12px;color:#777">تم استخراج الكشف من دفتر حسابات Sina Pure Foods — جميع التفاصيل المعروضة مأخوذة من البيانات المسجلة.</p>`;
