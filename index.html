@@ -316,7 +316,7 @@ const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كم
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
 function souq(){return `<h1>سوق الخرشوف</h1><div class="card"><b>📣 اعرض خرشوفك أو اطلب سعر</b><p style="color:var(--m);font-size:14px">اكتب رقم واتساب ورسالتك وابعتها بضغطة واحدة.</p><label>رقم واتساب (بكود الدولة)</label><input id="wp" inputmode="tel" placeholder="20100xxxxxxx" oninput="wl()"><label>الرسالة</label><textarea id="wm" style="height:90px;font:inherit" oninput="wl()">عندي خرشوف متاح، مين محتاج؟</textarea><div class="bar" style="margin-top:10px"><a class="btn" id="wa" target="_blank" rel="noopener" style="text-decoration:none">ابعت على واتساب</a></div></div>`}
 function wl(){wa.href='https://wa.me/'+wp.value.replace(/\D/g,'')+'?text='+encodeURIComponent(wm.value)}
-function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));if(cur=='souq')wl();if(cur=='set')insInit()}
+function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));if(cur=='souq')wl();if(cur=='set'){insInit();if(window.refreshGoogleUI)window.refreshGoogleUI()}}
 R();
 const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pg(){const m=$('main');m.classList.remove('pre','an');void m.offsetWidth;m.classList.add('an');if(rm)return;m.querySelectorAll('[data-v]').forEach(el=>{const v=+el.dataset.v,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1800),e=1-Math.pow(1-k,3);el.textContent=fm(v*e);if(k<1)requestAnimationFrame(f)})(t0)})}
@@ -336,7 +336,7 @@ window.googleLogout=()=>window.firebaseLogout&&window.firebaseLogout();
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -349,22 +349,35 @@ const firebaseConfig = {
   measurementId: 'G-K22JYXERS7'
 };
 
-let auth, cloud, stopWatch=null, saveTimer=null, applyingRemote=false, currentUid=null;
+let auth, cloud, stopWatch=null, saveTimer=null, applyingRemote=false, currentUid=null, authUser=null;
 const status=(msg)=>{const e=document.getElementById('googleStatus');if(e)e.textContent=msg};
 const buttons=(user)=>{
+ authUser=user||null;
  const a=document.getElementById('googleLogin'),b=document.getElementById('googleLogout');
  if(a)a.style.display=user?'none':'inline-block';
  if(b)b.style.display=user?'inline-block':'none';
  if(user)status('تم تسجيل الدخول: '+(user.email||'حساب Google'));
  else status('لم يتم تسجيل الدخول. اضغط «الدخول باستخدام Google».');
 };
+window.refreshGoogleUI=()=>buttons(authUser);
 try {
  const app=initializeApp(firebaseConfig);
  auth=getAuth(app); cloud=getFirestore(app);
  await setPersistence(auth,browserLocalPersistence);
+ // Complete a Google redirect sign-in when the browser returns to this page.
+ try { await getRedirectResult(auth); } catch(e) { console.error('Google redirect result:',e); status('تعذر إكمال تسجيل الدخول: '+(e.code||e.message)); }
  window.firebaseLogin=async()=>{
-   try { const provider=new GoogleAuthProvider(); provider.setCustomParameters({prompt:'select_account'}); await signInWithPopup(auth,provider); }
-   catch(e){console.error(e);alert('تعذر تسجيل الدخول: '+(e.code||e.message));}
+   const provider=new GoogleAuthProvider(); provider.setCustomParameters({prompt:'select_account'});
+   try { await signInWithPopup(auth,provider); }
+   catch(e){
+     console.error('Google popup sign-in:',e);
+     const redirectFallback=['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'];
+     if(redirectFallback.includes(e.code)){
+       try { status('سيتم تحويلك إلى Google لإكمال تسجيل الدخول…'); await signInWithRedirect(auth,provider); return; }
+       catch(re){ console.error('Google redirect sign-in:',re); alert('تعذر بدء تسجيل الدخول: '+(re.code||re.message)); return; }
+     }
+     alert('تعذر تسجيل الدخول: '+(e.code||e.message));
+   }
  };
  window.firebaseLogout=async()=>{try{await signOut(auth)}catch(e){alert('تعذر تسجيل الخروج: '+e.message)}};
  window.firebaseSave=()=>{
