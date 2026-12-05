@@ -125,6 +125,11 @@ nav a:hover{transform:translateX(-4px)}
 .person-balance b{font-size:30px;color:#8c6b1e}
 .person-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
 .person-actions .btn{min-height:76px;font-size:18px;padding:12px 8px}
+@media(min-width:1100px){
+ .person-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:18px;align-items:start;direction:rtl}
+ .person-layout .person-profile{margin:18px 0 14px;min-width:0}
+ .person-layout .person-actions{margin:18px 0;min-width:0}
+}
 .person-history{margin-top:18px}
 .person-history h3{margin:4px 0 12px;color:var(--g)}
 @media(max-width:420px){.person-profile{padding:24px 16px 18px}.person-head{min-height:170px;gap:12px}.person-avatar{width:92px;height:92px;font-size:36px}.person-identity b{font-size:25px}.person-metric{min-height:125px}.person-metric small{font-size:15px}.person-actions .btn{font-size:16px;min-height:68px}}
@@ -261,7 +266,8 @@ function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  return (s.solo?'':`<div class="bar"><button class="btn au" onclick="pid=null;R()">← رجوع لقائمة الأسماء</button></div>`)+
- `<section class="person-profile">
+ `<div class="person-layout">
+ <section class="person-profile">
    <div class="person-head">
     <div class="person-avatar">${esc(p.name).trim().slice(0,1)||'؟'}</div>
     <div class="person-identity"><small>${esc(s.p||s.n)}</small><b>${esc(p.name)}</b><span>ملف الحساب الشخصي</span></div>
@@ -287,6 +293,7 @@ function detail(s,p){
   <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
   <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
  </div>
+</div>
  <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${fm(amt(s,e))}</b> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
  ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}`;
 }
