@@ -128,9 +128,19 @@ nav a:hover{transform:translateX(-4px)}
 .person-history{margin-top:18px}
 .person-history h3{margin:4px 0 12px;color:var(--g)}
 @media(max-width:420px){.person-profile{padding:24px 16px 18px}.person-head{min-height:170px;gap:12px}.person-avatar{width:92px;height:92px;font-size:36px}.person-identity b{font-size:25px}.person-metric{min-height:125px}.person-metric small{font-size:15px}.person-actions .btn{font-size:16px;min-height:68px}}
-/* عرض الحساب في عمودين على شاشات الكمبيوتر فقط */
-@media(min-width:1000px){.person-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:20px;align-items:start;direction:rtl}.person-profile{margin-top:18px}.person-side{min-width:0}.person-actions{margin:18px 0 14px}.person-history{margin-top:0}.person-side .person-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#authGate{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 500px at 80% 0%,rgba(196,154,58,.2),transparent 60%),#f3f5ef;color:#1d2a22}
+#authGate .auth-card{width:min(100%,430px);background:#fff;border:1px solid #d9e1d3;border-top:5px solid #C49A3A;border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.2)}
+#authGate img{width:min(220px,65%);max-height:100px;object-fit:contain;margin-bottom:12px}
+#authGate h1{font-size:22px;margin:8px 0;color:#0E3B24}
+#authGate p{color:#66756b;font-size:14px;line-height:1.8}
+#authGate .auth-action{width:100%;margin-top:14px;padding:13px;border:0;border-radius:9px;background:linear-gradient(180deg,#17603a,#0E3B24);color:#fff;font:700 15px Cairo, sans-serif;cursor:pointer}
+#authGate .auth-status{min-height:24px;margin-top:14px;font-size:13px;color:#6b7a70;overflow-wrap:anywhere}
+body.auth-locked #authGate{display:flex}
+body.auth-locked>.top,body.auth-locked>#nav,body.auth-locked>#main,body.auth-locked>#splash{display:none!important}
+@media(prefers-color-scheme:dark){#authGate{background:#101a14;color:#e8efe9}#authGate .auth-card{background:#18271e;border-color:#2a3d31}#authGate h1{color:#9fd3b0}#authGate p{color:#9bb0a2}}
 </style></head><body>
+<div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <div id="splash"><img alt="Sina Pure Foods"><i></i><p>Natural Quality … Better Life</p></div><nav id="nav"></nav><main id="main" class="pre"></main>
 <script>
@@ -148,9 +158,9 @@ const S=[
 {id:'gear',n:'العدة',p:'صنف',op:'إضافة عدة',f:[txt('note','الوصف'),num('qty','العدد',1),num('price','سعر الوحدة')]},
 {id:'debt',n:'المديونات',p:'شخص',op:'مديونية جديدة',pay:'سداد',f:[txt('note','ملاحظة'),num('price','المبلغ',1)],calc:e=>+e.price||0}
 ];
+document.body.classList.add('auth-locked');
 let db={d:{},pr:{}},cur='home',pid=null,tab=0;
-try{db=JSON.parse(localStorage.getItem('khr'))||db}catch(e){}
-const save=()=>{try{localStorage.setItem('khr',JSON.stringify(db))}catch(e){}if(window.sched)sched()};
+const save=()=>{if(window.sched)sched()};
 const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fm=n=>(Math.round(n*100)/100).toLocaleString('ar-EG');
@@ -251,7 +261,7 @@ function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  return (s.solo?'':`<div class="bar"><button class="btn au" onclick="pid=null;R()">← رجوع لقائمة الأسماء</button></div>`)+
- `<div class="person-layout"><section class="person-profile">
+ `<section class="person-profile">
    <div class="person-head">
     <div class="person-avatar">${esc(p.name).trim().slice(0,1)||'؟'}</div>
     <div class="person-identity"><small>${esc(s.p||s.n)}</small><b>${esc(p.name)}</b><span>ملف الحساب الشخصي</span></div>
@@ -271,14 +281,14 @@ function detail(s,p){
    </div>
    ${s.pay?`<div class="person-balance"><small>الحساب المتبقي</small><b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b></div>`:''}
  </section>
- <div class="person-side"><div class="person-actions">
+ <div class="person-actions">
   <button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>
   <button class="btn" onclick="addOp(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">+ ${s.op}</button>
   <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
   <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
  </div>
  <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${fm(amt(s,e))}</b> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
- ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}</div></div>`;
+ ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}`;
 }
 function sec(s){
  const ps=P(s);if(s.solo)return`<h1>${s.n}</h1>`+stats([['الإجمالي',tot(s,ps[0]).t]])+detail(s,ps[0]);
@@ -340,12 +350,13 @@ function pg(){const m=$('main');m.classList.remove('pre','an');void m.offsetWidt
 const sty=document.createElement('style');sty.textContent=Array.from({length:16},(_,i)=>`nav.in a:nth-child(${i+2}){animation-delay:${1.0+i*.08}s}`).join('')+Array.from({length:8},(_,i)=>`main.an>*:nth-child(${i+1}){animation-delay:${i*.15}s}main.an .grid>*:nth-child(${i+1}){animation-delay:${.2+i*.13}s}`).join('');document.head.appendChild(sty);
 $('nav').classList.add('in');setTimeout(()=>$('nav').classList.remove('in'),3600);
 splash.querySelector('img').src=LOGO;
+const authLogo=document.getElementById('authLogo');if(authLogo)authLogo.src=LOGO;
 const hs=()=>{if(!splash.isConnected||splash.classList.contains('out'))return;splash.classList.add('out');pg();setTimeout(()=>splash.remove(),1400)};
 splash.onclick=hs;setTimeout(hs,rm?0:3000);
 
 // Firebase + Google sign-in and per-user Firestore sync.
 window.getKhrData=()=>db;
-window.setKhrData=(v)=>{db=v||{d:{},pr:{}};try{localStorage.setItem('khr',JSON.stringify(db))}catch(e){}R()};
+window.setKhrData=(v)=>{db=v||{d:{},pr:{}};R()};
 function sst(k){const e=$('sy');if(e)e.textContent={ok:'☁️ متزامن',sv:'⏳ جاري الحفظ…',off:'📴 محلي فقط',er:'⚠️ تعذّرت المزامنة'}[k]||'📴 محلي فقط'}
 window.sched=()=>{if(window.firebaseSave)window.firebaseSave()};
 window.googleLogin=()=>window.firebaseLogin&&window.firebaseLogin();
@@ -372,24 +383,41 @@ const firebaseConfig = {
   measurementId: 'G-K22JYXERS7'
 };
 
+const ALLOWED_EMAILS = new Set([
+  'mahehoud012@gmail.com',
+  'hawaryfresh10@gmail.com',
+  'm27046790@gmail.com',
+  'sinapurefoods@gmail.com'
+]);
 let auth, cloud, stopWatch = null, saveTimer = null;
 let applyingRemote = false, currentUid = null, authGeneration = 0;
-let lastUser = null;
-let authStateSeen = false;
-
-const status = msg => {
-  const el = document.getElementById('googleStatus');
-  if (el) el.textContent = msg;
+let lastUser = null, isAuthorized = false;
+const emptyBook = () => ({ d: {}, pr: {} });
+const gateStatus = msg => {
+  const a = document.getElementById('gateStatus');
+  const b = document.getElementById('googleStatus');
+  if (a) a.textContent = msg;
+  if (b) b.textContent = msg;
 };
+const lockSite = message => {
+  isAuthorized = false;
+  document.body.classList.add('auth-locked');
+  gateStatus(message || 'سجّل الدخول بحساب Google معتمد للمتابعة.');
+};
+const unlockSite = user => {
+  isAuthorized = true;
+  document.body.classList.remove('auth-locked');
+  const label = user?.email || 'حساب Google';
+  gateStatus('تم التحقق من الحساب: ' + label);
+};
+const status = msg => gateStatus(msg);
 const buttons = user => {
   lastUser = user || null;
   const login = document.getElementById('googleLogin');
   const logout = document.getElementById('googleLogout');
-  if (login) login.style.display = user ? 'none' : 'inline-block';
-  if (logout) logout.style.display = user ? 'inline-block' : 'none';
-  status(user
-    ? 'تم تسجيل الدخول: ' + (user.email || 'حساب Google')
-    : 'لم يتم تسجيل الدخول. اضغط «الدخول باستخدام Google».');
+  if (login) login.style.display = user && isAuthorized ? 'none' : 'inline-block';
+  if (logout) logout.style.display = user && isAuthorized ? 'inline-block' : 'none';
+  if (user && isAuthorized) status('تم تسجيل الدخول: ' + (user.email || 'حساب Google'));
 };
 const stopSync = () => {
   if (stopWatch) { stopWatch(); stopWatch = null; }
@@ -402,32 +430,31 @@ try {
   cloud = getFirestore(app);
   await setPersistence(auth, browserLocalPersistence);
 
+  const rejectUser = async (user, reason) => {
+    stopSync();
+    currentUid = null;
+    db = emptyBook();
+    R();
+    lockSite(reason);
+    try { await signOut(auth); } catch (e) { console.error('Rejected account sign-out:', e); }
+  };
+
   window.firebaseLogin = async () => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     status('جارٍ فتح حسابات Google…');
     try {
-      // Popup is preferred on Chrome (including Android) to avoid cross-domain
-      // redirect storage restrictions when the site is hosted outside authDomain.
       await signInWithPopup(auth, provider);
     } catch (err) {
       console.error('Google popup sign-in:', err);
-      const redirectFallbackCodes = [
-        'auth/popup-blocked',
-        'auth/operation-not-supported-in-this-environment',
-        'auth/web-storage-unsupported',
-        'auth/operation-not-supported'
-      ];
-      if (redirectFallbackCodes.includes(err.code)) {
+      const fallback = ['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported','auth/operation-not-supported'];
+      if (fallback.includes(err.code)) {
         try {
           const redirectProvider = new GoogleAuthProvider();
           redirectProvider.setCustomParameters({ prompt: 'select_account' });
           await signInWithRedirect(auth, redirectProvider);
           return;
-        } catch (redirectErr) {
-          console.error('Google redirect sign-in:', redirectErr);
-          err = redirectErr;
-        }
+        } catch (redirectErr) { err = redirectErr; }
       }
       status('تعذر تسجيل الدخول: ' + (err.code || err.message));
       alert('تعذر تسجيل الدخول: ' + (err.code || err.message));
@@ -435,21 +462,16 @@ try {
   };
 
   window.refreshGoogleUI = () => buttons(lastUser);
-
-  // Complete a pending redirect, if the browser previously needed the fallback.
-  try {
-    const redirectResult = await getRedirectResult(auth);
-    if (redirectResult?.user) buttons(redirectResult.user);
-  } catch (err) {
-    console.error('Google redirect result:', err);
-    status('تعذر إكمال تسجيل الدخول: ' + (err.code || err.message));
-  }
+  try { await getRedirectResult(auth); }
+  catch (err) { console.error('Google redirect result:', err); status('تعذر إكمال تسجيل الدخول: ' + (err.code || err.message)); }
 
   window.firebaseLogout = async () => {
     try {
       stopSync();
+      db = emptyBook();
+      R();
+      lockSite('تم تسجيل الخروج. بيانات الحساب محفوظة في قاعدة البيانات.');
       await signOut(auth);
-      status('تم تسجيل الخروج. بيانات الحساب محفوظة على السحابة.');
     } catch (err) {
       console.error('Firebase sign-out:', err);
       alert('تعذر تسجيل الخروج: ' + (err.code || err.message));
@@ -458,24 +480,25 @@ try {
 
   window.firebaseSave = () => {
     const user = auth?.currentUser;
-    if (applyingRemote || !user || !cloud) return;
+    if (!isAuthorized || !user || !cloud || applyingRemote) return;
     const uid = user.uid;
     const dataToSave = window.getKhrData();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
-      if (applyingRemote || auth.currentUser?.uid !== uid) return;
+      if (!isAuthorized || applyingRemote || auth.currentUser?.uid !== uid) return;
       try {
         sst('sv');
         await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
           data: dataToSave,
-          updatedAt: Date.now()
+          updatedAt: Date.now(),
+          ownerEmail: user.email
         });
-        if (auth.currentUser?.uid === uid) sst('ok');
+        if (auth.currentUser?.uid === uid && isAuthorized) sst('ok');
       } catch (err) {
         console.error('Firestore save:', err);
         if (auth.currentUser?.uid === uid) {
           sst('er');
-          status('تعذر حفظ البيانات: ' + (err.code || err.message));
+          status('تعذر حفظ البيانات. راجع قواعد أمان Firebase: ' + (err.code || err.message));
         }
       }
     }, 650);
@@ -483,89 +506,79 @@ try {
 
   onAuthStateChanged(auth, async user => {
     const generation = ++authGeneration;
-    const previousUid = currentUid;
     stopSync();
-
-    // Remember which account was just signed out, so a brand-new second
-    // account is never initialized with the previous account's local data.
-    if (authStateSeen && !user && previousUid) {
-      try { localStorage.setItem('khr_last_account_uid', previousUid); } catch (_) {}
-    }
-    authStateSeen = true;
-    currentUid = user?.uid || null;
-    buttons(user);
+    currentUid = null;
+    isAuthorized = false;
+    db = emptyBook();
+    R();
+    lockSite('جارٍ التحقق من الحساب…');
 
     if (!user) {
+      buttons(null);
       sst('off');
+      lockSite('سجّل الدخول بحساب Google معتمد للمتابعة.');
+      return;
+    }
+
+    const email = (user.email || '').toLowerCase().trim();
+    if (!user.emailVerified || !ALLOWED_EMAILS.has(email)) {
+      buttons(null);
+      await rejectUser(user, 'هذا الحساب غير مصرح له بالدخول. استخدم أحد حسابات Google المعتمدة للشركة.');
       return;
     }
 
     const uid = user.uid;
+    currentUid = uid;
+    // Keep the application locked until this user's own Firestore book is loaded.
+    isAuthorized = false;
     const ref = doc(cloud, 'users', uid, 'account', 'main');
     try {
       const snap = await getDoc(ref);
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
-
       if (!snap.exists()) {
-        let initialData = window.getKhrData();
-        let lastAccountUid = '';
-        try { lastAccountUid = localStorage.getItem('khr_last_account_uid') || ''; } catch (_) {}
-
-        // First-ever Google connection may adopt the existing local notebook.
-        // A different account starts empty instead of inheriting the old user's data.
-        if (lastAccountUid && lastAccountUid !== uid) {
-          initialData = { d: {}, pr: {} };
-        }
-        await setDoc(ref, { data: initialData, updatedAt: Date.now() });
+        // New account starts with a completely empty notebook; no local data is imported.
+        await setDoc(ref, { data: emptyBook(), updatedAt: Date.now(), ownerEmail: email });
+        db = emptyBook();
+        R();
       } else {
-        // Keep a recoverable local copy before replacing it with this user's cloud data.
-        try {
-          localStorage.setItem('khr_before_google_sync', localStorage.getItem('khr') || '');
-        } catch (_) {}
-        applyingRemote = true;
-        window.setKhrData(snap.data().data || { d: {}, pr: {} });
-        applyingRemote = false;
+        const remote = snap.data().data;
+        db = remote && typeof remote === 'object' ? remote : emptyBook();
+        R();
       }
-
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
-      try { localStorage.setItem('khr_last_account_uid', uid); } catch (_) {}
-
+      isAuthorized = true;
+      buttons(user);
+      unlockSite(user);
       stopWatch = onSnapshot(ref, snapshot => {
-        if (
-          generation !== authGeneration ||
-          !snapshot.exists() ||
-          snapshot.metadata.hasPendingWrites ||
-          applyingRemote ||
-          auth.currentUser?.uid !== uid
-        ) return;
+        if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || auth.currentUser?.uid !== uid || !isAuthorized) return;
         const remote = snapshot.data().data;
         if (remote) {
           applyingRemote = true;
-          window.setKhrData(remote);
-          applyingRemote = false;
+          try { window.setKhrData(remote); }
+          finally { applyingRemote = false; }
           sst('ok');
         }
       }, err => {
         console.error('Firestore listener:', err);
         if (generation === authGeneration) {
           sst('er');
-          status('تعذرت المزامنة: ' + (err.code || err.message));
+          status('تعذرت المزامنة. راجع قواعد أمان Firebase: ' + (err.code || err.message));
         }
       });
       sst('ok');
-      status('تم تسجيل الدخول والمزامنة: ' + (user.email || 'حساب Google'));
+      status('تم تسجيل الدخول والمزامنة: ' + email);
     } catch (err) {
       applyingRemote = false;
       console.error('Account sync:', err);
       if (generation === authGeneration) {
+        await rejectUser(user, 'تعذر تحميل دفتر الحسابات. تأكد من نشر قواعد أمان Firestore: ' + (err.code || err.message));
         sst('er');
-        status('فشل تحميل البيانات: ' + (err.code || err.message));
       }
     }
   });
 } catch (err) {
   console.error('Firebase initialization:', err);
   sst('er');
-  status('خطأ في تهيئة Firebase: ' + (err.code || err.message));
+  lockSite('خطأ في تهيئة تسجيل الدخول: ' + (err.code || err.message));
 }
 </script></body></html>
