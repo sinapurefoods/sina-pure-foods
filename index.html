@@ -325,6 +325,10 @@ const effectiveOperationPrice=(s,e)=>{
   const daily=nafarScheduledPrice(e.date);
   if(daily!==null)return daily;
  }
+ if(s.id==='buy'){
+  const purchase=purchaseScheduledPrice(e.type,e.date);
+  if(purchase!==null)return purchase;
+ }
  const seasonal=seasonScheduledPrice(s.id,e.type,e.date);
  if(seasonal!==null)return seasonal;
  if(s.id==='sales'){
