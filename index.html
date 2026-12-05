@@ -128,6 +128,8 @@ nav a:hover{transform:translateX(-4px)}
 .person-history{margin-top:18px}
 .person-history h3{margin:4px 0 12px;color:var(--g)}
 @media(max-width:420px){.person-profile{padding:24px 16px 18px}.person-head{min-height:170px;gap:12px}.person-avatar{width:92px;height:92px;font-size:36px}.person-identity b{font-size:25px}.person-metric{min-height:125px}.person-metric small{font-size:15px}.person-actions .btn{font-size:16px;min-height:68px}}
+/* عرض الحساب في عمودين على شاشات الكمبيوتر فقط */
+@media(min-width:1000px){.person-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:20px;align-items:start;direction:rtl}.person-profile{margin-top:18px}.person-side{min-width:0}.person-actions{margin:18px 0 14px}.person-history{margin-top:0}.person-side .person-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <div id="splash"><img alt="Sina Pure Foods"><i></i><p>Natural Quality … Better Life</p></div><nav id="nav"></nav><main id="main" class="pre"></main>
@@ -249,7 +251,7 @@ function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  return (s.solo?'':`<div class="bar"><button class="btn au" onclick="pid=null;R()">← رجوع لقائمة الأسماء</button></div>`)+
- `<section class="person-profile">
+ `<div class="person-layout"><section class="person-profile">
    <div class="person-head">
     <div class="person-avatar">${esc(p.name).trim().slice(0,1)||'؟'}</div>
     <div class="person-identity"><small>${esc(s.p||s.n)}</small><b>${esc(p.name)}</b><span>ملف الحساب الشخصي</span></div>
@@ -269,14 +271,14 @@ function detail(s,p){
    </div>
    ${s.pay?`<div class="person-balance"><small>الحساب المتبقي</small><b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b></div>`:''}
  </section>
- <div class="person-actions">
+ <div class="person-side"><div class="person-actions">
   <button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>
   <button class="btn" onclick="addOp(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">+ ${s.op}</button>
   <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
   <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
  </div>
  <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${fm(amt(s,e))}</b> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
- ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}`;
+ ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}</div></div>`;
 }
 function sec(s){
  const ps=P(s);if(s.solo)return`<h1>${s.n}</h1>`+stats([['الإجمالي',tot(s,ps[0]).t]])+detail(s,ps[0]);
