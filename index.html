@@ -336,8 +336,14 @@ window.googleLogout=()=>window.firebaseLogout&&window.firebaseLogout();
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+  getRedirectResult, onAuthStateChanged, signOut, setPersistence,
+  browserLocalPersistence
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, onSnapshot
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDHLmLZGqSloGIkHtofYuAqdX_AdzZW6jA',
@@ -349,69 +355,200 @@ const firebaseConfig = {
   measurementId: 'G-K22JYXERS7'
 };
 
-let auth, cloud, stopWatch=null, saveTimer=null, applyingRemote=false, currentUid=null;
-const status=(msg)=>{const e=document.getElementById('googleStatus');if(e)e.textContent=msg};
-let lastUser=null;
-const buttons=(user=lastUser)=>{
- lastUser=user;
- const a=document.getElementById('googleLogin'),b=document.getElementById('googleLogout');
- if(a)a.style.display=user?'none':'inline-block';
- if(b)b.style.display=user?'inline-block':'none';
- if(user)status('تم تسجيل الدخول: '+(user.email||'حساب Google'));
- else status('لم يتم تسجيل الدخول. اضغط «الدخول باستخدام Google».');
+let auth, cloud, stopWatch = null, saveTimer = null;
+let applyingRemote = false, currentUid = null, authGeneration = 0;
+let lastUser = null;
+let authStateSeen = false;
+
+const status = msg => {
+  const el = document.getElementById('googleStatus');
+  if (el) el.textContent = msg;
 };
+const buttons = user => {
+  lastUser = user || null;
+  const login = document.getElementById('googleLogin');
+  const logout = document.getElementById('googleLogout');
+  if (login) login.style.display = user ? 'none' : 'inline-block';
+  if (logout) logout.style.display = user ? 'inline-block' : 'none';
+  status(user
+    ? 'تم تسجيل الدخول: ' + (user.email || 'حساب Google')
+    : 'لم يتم تسجيل الدخول. اضغط «الدخول باستخدام Google».');
+};
+const stopSync = () => {
+  if (stopWatch) { stopWatch(); stopWatch = null; }
+  clearTimeout(saveTimer);
+};
+
 try {
- const app=initializeApp(firebaseConfig);
- auth=getAuth(app); cloud=getFirestore(app);
- await setPersistence(auth,browserLocalPersistence);
- window.firebaseLogin=async()=>{
-   try {
-     const provider=new GoogleAuthProvider(); provider.setCustomParameters({prompt:'select_account'});
-     // Mobile browsers are more reliable with a full-page redirect.
-     if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){await signInWithRedirect(auth,provider);return;}
-     await signInWithPopup(auth,provider);
-   } catch(e){
-     console.error(e);
-     if(['auth/popup-blocked','auth/popup-closed-by-user','auth/operation-not-supported-in-this-environment'].includes(e.code)){
-       try{await signInWithRedirect(auth,new GoogleAuthProvider());return;}catch(redirectError){e=redirectError;console.error(redirectError);}
-     }
-     status('تعذر تسجيل الدخول: '+(e.code||e.message));alert('تعذر تسجيل الدخول: '+(e.code||e.message));
-   }
- };
- window.refreshGoogleUI=()=>buttons(lastUser);
- try{await getRedirectResult(auth);}catch(e){console.error(e);status('تعذر إكمال تسجيل الدخول: '+(e.code||e.message));}
- window.firebaseLogout=async()=>{try{await signOut(auth)}catch(e){alert('تعذر تسجيل الخروج: '+e.message)}};
- window.firebaseSave=()=>{
-   if(applyingRemote||!auth?.currentUser||!cloud)return;
-   clearTimeout(saveTimer);
-   saveTimer=setTimeout(async()=>{
-     try { sst('sv'); await setDoc(doc(cloud,'users',auth.currentUser.uid,'account','main'),{data:window.getKhrData(),updatedAt:Date.now()}); sst('ok'); }
-     catch(e){console.error(e);sst('er');status('تعذر حفظ البيانات: '+(e.code||e.message));}
-   },650);
- };
- onAuthStateChanged(auth,async user=>{
-   if(stopWatch){stopWatch();stopWatch=null;}
-   currentUid=user?.uid||null;
-   buttons(user);
-   if(!user){sst('off');return;}
-   const ref=doc(cloud,'users',user.uid,'account','main');
-   try {
-     const snap=await getDoc(ref);
-     if(!snap.exists()){
-       // First sign-in: migrate the current local notebook to this Google account.
-       await setDoc(ref,{data:window.getKhrData(),updatedAt:Date.now()});
-     } else {
-       // Keep a local safety copy before loading this account's cloud data.
-       try{localStorage.setItem('khr_before_google_sync',localStorage.getItem('khr')||'')}catch(e){}
-       applyingRemote=true;window.setKhrData(snap.data().data||{d:{},pr:{}});applyingRemote=false;
-     }
-     stopWatch=onSnapshot(ref,s=>{
-       if(!s.exists()||s.metadata.hasPendingWrites||applyingRemote||auth.currentUser?.uid!==user.uid)return;
-       const remote=s.data().data;
-       if(remote){applyingRemote=true;window.setKhrData(remote);applyingRemote=false;sst('ok');}
-     },err=>{console.error(err);sst('er');status('تعذرت المزامنة: '+(err.code||err.message));});
-     sst('ok');
-   } catch(e){applyingRemote=false;console.error(e);sst('er');status('فشل تحميل البيانات: '+(e.code||e.message));}
- });
-} catch(e){console.error(e);sst('er');status('خطأ في تهيئة Firebase: '+e.message);}
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  cloud = getFirestore(app);
+  await setPersistence(auth, browserLocalPersistence);
+
+  window.firebaseLogin = async () => {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    status('جارٍ فتح حسابات Google…');
+    try {
+      // Popup is preferred on Chrome (including Android) to avoid cross-domain
+      // redirect storage restrictions when the site is hosted outside authDomain.
+      await signInWithPopup(auth, provider);
+    } catch (err) {
+      console.error('Google popup sign-in:', err);
+      const redirectFallbackCodes = [
+        'auth/popup-blocked',
+        'auth/operation-not-supported-in-this-environment',
+        'auth/web-storage-unsupported',
+        'auth/operation-not-supported'
+      ];
+      if (redirectFallbackCodes.includes(err.code)) {
+        try {
+          const redirectProvider = new GoogleAuthProvider();
+          redirectProvider.setCustomParameters({ prompt: 'select_account' });
+          await signInWithRedirect(auth, redirectProvider);
+          return;
+        } catch (redirectErr) {
+          console.error('Google redirect sign-in:', redirectErr);
+          err = redirectErr;
+        }
+      }
+      status('تعذر تسجيل الدخول: ' + (err.code || err.message));
+      alert('تعذر تسجيل الدخول: ' + (err.code || err.message));
+    }
+  };
+
+  window.refreshGoogleUI = () => buttons(lastUser);
+
+  // Complete a pending redirect, if the browser previously needed the fallback.
+  try {
+    const redirectResult = await getRedirectResult(auth);
+    if (redirectResult?.user) buttons(redirectResult.user);
+  } catch (err) {
+    console.error('Google redirect result:', err);
+    status('تعذر إكمال تسجيل الدخول: ' + (err.code || err.message));
+  }
+
+  window.firebaseLogout = async () => {
+    try {
+      stopSync();
+      await signOut(auth);
+      status('تم تسجيل الخروج. بيانات الحساب محفوظة على السحابة.');
+    } catch (err) {
+      console.error('Firebase sign-out:', err);
+      alert('تعذر تسجيل الخروج: ' + (err.code || err.message));
+    }
+  };
+
+  window.firebaseSave = () => {
+    const user = auth?.currentUser;
+    if (applyingRemote || !user || !cloud) return;
+    const uid = user.uid;
+    const dataToSave = window.getKhrData();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      if (applyingRemote || auth.currentUser?.uid !== uid) return;
+      try {
+        sst('sv');
+        await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
+          data: dataToSave,
+          updatedAt: Date.now()
+        });
+        if (auth.currentUser?.uid === uid) sst('ok');
+      } catch (err) {
+        console.error('Firestore save:', err);
+        if (auth.currentUser?.uid === uid) {
+          sst('er');
+          status('تعذر حفظ البيانات: ' + (err.code || err.message));
+        }
+      }
+    }, 650);
+  };
+
+  onAuthStateChanged(auth, async user => {
+    const generation = ++authGeneration;
+    const previousUid = currentUid;
+    stopSync();
+
+    // Remember which account was just signed out, so a brand-new second
+    // account is never initialized with the previous account's local data.
+    if (authStateSeen && !user && previousUid) {
+      try { localStorage.setItem('khr_last_account_uid', previousUid); } catch (_) {}
+    }
+    authStateSeen = true;
+    currentUid = user?.uid || null;
+    buttons(user);
+
+    if (!user) {
+      sst('off');
+      return;
+    }
+
+    const uid = user.uid;
+    const ref = doc(cloud, 'users', uid, 'account', 'main');
+    try {
+      const snap = await getDoc(ref);
+      if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
+
+      if (!snap.exists()) {
+        let initialData = window.getKhrData();
+        let lastAccountUid = '';
+        try { lastAccountUid = localStorage.getItem('khr_last_account_uid') || ''; } catch (_) {}
+
+        // First-ever Google connection may adopt the existing local notebook.
+        // A different account starts empty instead of inheriting the old user's data.
+        if (lastAccountUid && lastAccountUid !== uid) {
+          initialData = { d: {}, pr: {} };
+        }
+        await setDoc(ref, { data: initialData, updatedAt: Date.now() });
+      } else {
+        // Keep a recoverable local copy before replacing it with this user's cloud data.
+        try {
+          localStorage.setItem('khr_before_google_sync', localStorage.getItem('khr') || '');
+        } catch (_) {}
+        applyingRemote = true;
+        window.setKhrData(snap.data().data || { d: {}, pr: {} });
+        applyingRemote = false;
+      }
+
+      if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
+      try { localStorage.setItem('khr_last_account_uid', uid); } catch (_) {}
+
+      stopWatch = onSnapshot(ref, snapshot => {
+        if (
+          generation !== authGeneration ||
+          !snapshot.exists() ||
+          snapshot.metadata.hasPendingWrites ||
+          applyingRemote ||
+          auth.currentUser?.uid !== uid
+        ) return;
+        const remote = snapshot.data().data;
+        if (remote) {
+          applyingRemote = true;
+          window.setKhrData(remote);
+          applyingRemote = false;
+          sst('ok');
+        }
+      }, err => {
+        console.error('Firestore listener:', err);
+        if (generation === authGeneration) {
+          sst('er');
+          status('تعذرت المزامنة: ' + (err.code || err.message));
+        }
+      });
+      sst('ok');
+      status('تم تسجيل الدخول والمزامنة: ' + (user.email || 'حساب Google'));
+    } catch (err) {
+      applyingRemote = false;
+      console.error('Account sync:', err);
+      if (generation === authGeneration) {
+        sst('er');
+        status('فشل تحميل البيانات: ' + (err.code || err.message));
+      }
+    }
+  });
+} catch (err) {
+  console.error('Firebase initialization:', err);
+  sst('er');
+  status('خطأ في تهيئة Firebase: ' + (err.code || err.message));
+}
 </script></body></html>
