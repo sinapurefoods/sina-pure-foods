@@ -299,7 +299,7 @@ const S=[
 {id:'buy',n:'المشتريات',p:'بائع',op:'كارتة مشتريات',pay:'دفعت',f:[sel('type','النوع',TY),sel('grade','الدرجة',GR),num('qty','الكمية (كيلو)',1),num('price','سعر صافي'),num('disc','نسبة الخصم %')]},
 {id:'nawala',n:'النوالات',p:'عاملة',op:'تقشير جديد',pay:'دفعت',f:[sel('type','الصنف',['هارت','كاسات','حشو']),num('qty','عدد القطع',1),num('price','سعر القطعة')]},
 {id:'khar',n:'التخريط',p:'مخرّط',op:'تخريط جديد',pay:'دفعت',f:[sel('type','شكل التخريط',['قطع','قرص','شرائح','جنوة']),num('qty','عدد البراميل',1),num('price','سعر البرميل')]},
-{id:'nafar',n:'أنفار النوالة',p:'نفر',op:'تسجيل يوم',pay:'دفعت',f:[sel('type','الحضور والغياب',['حضور','غياب']),txt('note','ملاحظة')],calc:e=>e.type==='حضور'?(+((seasonScheduledPrice('nafar','اليومية',e.date)??e.price)||0)):0},
+{id:'nafar',n:'أنفار النوالة',p:'نفر',op:'تسجيل يوم',pay:'دفعت',f:[sel('type','الحضور والغياب',['حضور','غياب']),txt('note','ملاحظة')],calc:e=>e.type==='حضور'?(+((nafarScheduledPrice(e.date)??seasonScheduledPrice('nafar','اليومية',e.date)??e.price)||0)):0},
 {id:'exp',n:'المصاريف والعربيات',solo:1,p:'مصروفات',op:'مصروف جديد',f:[sel('type','النوع',['أكل','بنزين','عربية','سجاير','سكاكين','أخرى']),txt('note','وصف'),num('price','المبلغ',1)],calc:e=>+e.price||0},
 {id:'gear',n:'العدة',p:'صنف',op:'إضافة عدة',f:[txt('note','الوصف'),num('qty','العدد',1),num('price','سعر الوحدة')]},
 {id:'debt',n:'المديونات',p:'شخص',op:'مديونية جديدة',pay:'سداد',f:[txt('note','ملاحظة'),num('price','المبلغ',1)],calc:e=>+e.price||0}
@@ -320,6 +320,10 @@ const effectiveOperationPrice=(s,e)=>{
  if(s.id==='jal'){
   const jalaba=jalScheduledPrice(e.type,e.date);
   if(jalaba!==null)return jalaba;
+ }
+ if(s.id==='nafar'){
+  const daily=nafarScheduledPrice(e.date);
+  if(daily!==null)return daily;
  }
  const seasonal=seasonScheduledPrice(s.id,e.type,e.date);
  if(seasonal!==null)return seasonal;
@@ -466,8 +470,8 @@ function modal(title,fields,ok,btn,preview){
 function addParty(s){modal('إضافة '+s.p,[{k:'name',l:'الاسم',t:'txt',req:1}],v=>P(s).push({id:Date.now(),name:v.name,e:[]}),'إضافة')}
 function addOp(s,p){
  const fields=s.f.map(f=>f.k==='price'&&['jal','nawala','khar','buy'].includes(s.id)?{...f,v:(()=>{const t=s.f.find(x=>x.k==='type')?.o?.[0]||'';const v=s.id==='jal'?(jalScheduledPrice(t,today())??seasonScheduledPrice(s.id,t,today())):seasonScheduledPrice(s.id,t,today());return v===null?(db.pr[s.id+':'+t]??''):v})()}:f.k=='price'&&f.l!='اليومية'&&f.l!='المبلغ'&&db.pr[s.id+':'+(s.f[0].o||[])[0]]?{...f,v:db.pr[s.id+':'+s.f[0].o[0]]}:f);
- const preview=v=>{if(s.id==='nafar')return v.type==='حضور'?(+(seasonScheduledPrice('nafar','اليومية',v.date||today())??priceValue('nafar','اليومية'))||0):0;if(s.calc)return s.calc(v);const q=v.qty!==undefined&&v.qty!==''?numVal(v.qty):1;const d=Math.min(100,Math.max(0,Number(v.disc)||0));return q*numVal(v.price)*(1-d/100)};
- modal(s.op+' — '+p.name,fields,v=>{if(s.id==='nafar')v.price=v.type==='حضور'?(+(seasonScheduledPrice('nafar','اليومية',v.date||today())??priceValue('nafar','اليومية'))||0):0;p.e.push({k:'op',id:Date.now(),...v})},'حفظ',preview)
+ const preview=v=>{if(s.id==='nafar')return v.type==='حضور'?(+(nafarScheduledPrice(v.date||today())??seasonScheduledPrice('nafar','اليومية',v.date||today())??priceValue('nafar','اليومية'))||0):0;if(s.calc)return s.calc(v);const q=v.qty!==undefined&&v.qty!==''?numVal(v.qty):1;const d=Math.min(100,Math.max(0,Number(v.disc)||0));return q*numVal(v.price)*(1-d/100)};
+ modal(s.op+' — '+p.name,fields,v=>{if(s.id==='nafar')v.price=v.type==='حضور'?(+(nafarScheduledPrice(v.date||today())??seasonScheduledPrice('nafar','اليومية',v.date||today())??priceValue('nafar','اليومية'))||0):0;p.e.push({k:'op',id:Date.now(),...v})},'حفظ',preview)
 }
 function addPay(s,p){modal(s.pay+' — '+p.name,[num('amount','المبلغ',1),txt('note','ملاحظة')],v=>p.e.push({k:'pay',id:Date.now(),...v}),'حفظ',v=>numVal(v.amount))}
 function editE(sid,pi,id){
@@ -475,7 +479,7 @@ function editE(sid,pi,id){
  const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:s.f.map(f=>({...f,v:f.k==='price'&&sid==='sales'?(salesScheduledPrice(e.type,e.date)??e[f.k]??''):f.k==='price'?(sid==='jal'?(jalScheduledPrice(e.type,e.date)??e[f.k]??''):(seasonScheduledPrice(sid,e.type,e.date)??e[f.k]??'')):(e[f.k]??'')}));
  modal('تعديل '+(e.k==='pay'?(s.pay||'دفعة'):(s.op||'العملية'))+' — '+p.name,fields,v=>{
   const updated={...e,...v,id:e.id,k:e.k};
-  if(e.k!=='pay'&&s.id==='nafar')updated.price=updated.type==='حضور'?(+(seasonScheduledPrice('nafar','اليومية',updated.date||today())??priceValue('nafar','اليومية'))||0):0;
+  if(e.k!=='pay'&&s.id==='nafar')updated.price=updated.type==='حضور'?(+(nafarScheduledPrice(updated.date||today())??seasonScheduledPrice('nafar','اليومية',updated.date||today())??priceValue('nafar','اليومية'))||0):0;
   Object.assign(e,updated);
  },'حفظ',e.k==='pay'?v=>numVal(v.amount):v=>s.calc?s.calc(v):(v.qty!==undefined&&v.qty!==''?numVal(v.qty):1)*numVal(v.price)*(1-(Math.min(100,Math.max(0,Number(v.disc)||0))/100)));
 }
@@ -556,6 +560,39 @@ function seasonScheduledPrice(section,type,date){
  const value=plan.prices?.[seasonPriceKey(group,item)];
  return value===undefined||value===null||value===''?null:Number(value);
 }
+// تسعير المشتريات (الرصيف): فترة مستقلة لكل صنف، ويُعاد احتساب العمليات القديمة داخلها.
+function purchaseScheduledPrice(type,date){
+ const plans=db.purchasePricePlans?.[type]||[];
+ const matches=plans.filter(p=>p.enabled!==false&&p.start&&p.end&&date&&date>=p.start&&date<=p.end).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ if(matches.length)return Number(matches[0].price);
+ return null;
+}
+function savePurchasePricePlan(type){
+ const priceText=$('purchasePrice_'+type).value,start=$('purchaseStart_'+type).value,end=$('purchaseEnd_'+type).value,price=Number(priceText);
+ if(priceText===''||!Number.isFinite(price)||price<0||!start||!end||end<start){alert('اكتب سعرًا صحيحًا للصنف وحدد تاريخ بداية ونهاية صحيحين');return}
+ db.purchasePricePlans=db.purchasePricePlans||{};
+ db.purchasePricePlans[type]=db.purchasePricePlans[type]||[];
+ db.purchasePricePlans[type].push({price,start,end,enabled:true,createdAt:new Date().toISOString()});
+ db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'تسعير مشتريات الرصيف: '+type,count:1,start,end,price});
+ save();toast('تم حفظ سعر '+type+' وإعادة حساب المشتريات داخل الفترة');R();
+}
+function stopPurchasePricePlan(type,index){
+ const p=db.purchasePricePlans?.[type]?.[index];if(p)p.enabled=false;
+ save();toast('تم إيقاف فترة تسعير '+type);R();
+}
+// أنفار النوالة: سعر يومية مستقل بفترات، ويحسب أيام الحضور فقط.
+function nafarScheduledPrice(date){
+ const plans=(db.nafarPricePlans||[]).filter(p=>p.enabled!==false&&p.start&&p.end&&date&&date>=p.start&&date<=p.end).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ return plans.length?Number(plans[0].price):null;
+}
+function saveNafarPricePlan(){
+ const priceText=$('nafarDailyPrice').value,start=$('nafarPriceStart').value,end=$('nafarPriceEnd').value,price=Number(priceText);
+ if(priceText===''||!Number.isFinite(price)||price<0||!start||!end||end<start){alert('اكتب سعر اليومية وحدد تاريخ بداية ونهاية صحيحين');return}
+ db.nafarPricePlans=db.nafarPricePlans||[];db.nafarPricePlans.push({price,start,end,enabled:true,createdAt:new Date().toISOString()});
+ db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'تسعير أنفار النوالة',count:1,start,end,price});
+ save();toast('تم حفظ سعر اليومية وإعادة حساب أيام الحضور داخل الفترة');R();
+}
+function stopNafarPricePlan(i){if(db.nafarPricePlans?.[i])db.nafarPricePlans[i].enabled=false;save();toast('تم إيقاف فترة تسعير أنفار النوالة');R()}
 // تسعير الجلابة القديم محفوظ للتوافق مع بيانات النسخ الاحتياطية فقط.
 function jalScheduledPrice(type,date){const plan=db.jalPricePlan;if(!plan||plan.enabled!==true||!plan.start||!plan.end||!date||date<plan.start||date>plan.end)return null;if(type!=='بلدي'&&type!=='فرنساوي')return null;const key=type==='بلدي'?'local':'french';const value=plan[key];return value===undefined||value===null||value===''?null:Number(value)}
 function saveJalPricePlan(){const local=$('jalLocalPrice').value,french=$('jalFrenchPrice').value,start=$('jalPriceStart').value,end=$('jalPriceEnd').value;if(!start||!end||end<start||local===''||french===''){alert('اكتب السعرين وحدد فترة صحيحة من تاريخ إلى تاريخ');return}db.jalPricePlan={local:Number(local),french:Number(french),start,end,enabled:true};db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'فترة تسعير الجلابة',count:2});save();toast('تم حفظ فترة تسعير الجلابة');R()}
@@ -578,7 +615,8 @@ function price(){
  <div class="card"><b>تسعير الجلابة — البلدي والفرنساوي بشكل منفصل</b><p style="font-size:13px;color:var(--m)">حدد سعر الكوز البلدي وسعر الكوز الفرنساوي كلٌّ على حدة، وحدد تاريخ بداية ونهاية سريان السعر. هذا التسعير مستقل عن أسعار الموسم وعن تسعير المبيعات.</p><div class="grid"><label>سعر الكوز البلدي<input id="jalLocalPrice" type="number" min="0" step="any" inputmode="decimal" value="${esc(db.jalPricePlan?.local??'')}" placeholder="سعر البلدي"></label><label>سعر الكوز الفرنساوي<input id="jalFrenchPrice" type="number" min="0" step="any" inputmode="decimal" value="${esc(db.jalPricePlan?.french??'')}" placeholder="سعر الفرنساوي"></label><label>تاريخ بداية التسعير<input id="jalPriceStart" type="date" value="${esc(db.jalPricePlan?.start??today())}"></label><label>تاريخ نهاية التسعير<input id="jalPriceEnd" type="date" value="${esc(db.jalPricePlan?.end??today())}"></label></div><p style="font-size:12px;color:var(--m)">${db.jalPricePlan?.enabled?'تسعير الجلابة محفوظ ومفعّل':'لا توجد فترة تسعير جلابة مفعّلة حاليًا'}</p><div class="bar"><button class="btn" onclick="saveJalPricePlan()">حفظ تسعير الجلابة</button><button class="btn au" onclick="stopJalPricePlan()">إيقاف تسعير الجلابة</button></div></div>
  <div class="card"><b>تسعير الموسم بالكامل</b><p style="font-size:13px;color:var(--m)">حدد بداية الموسم ونهايته، ثم أدخل أسعار الأصناف. عند الحفظ سيُعاد حساب كل العمليات المسجلة داخل الموسم من أول يوم لآخر يوم، حتى العمليات القديمة، وتتحدث الإجماليات وكشوف الحساب تلقائيًا. الأسعار خارج الموسم لا تتغير.</p><div class="grid"><label>بداية الموسم<input id="seasonStart" type="date" value="${esc(plan.start??today())}"></label><label>نهاية الموسم<input id="seasonEnd" type="date" value="${esc(plan.end??today())}"></label></div><p style="font-size:12px;color:var(--m)">${plan.enabled?'يوجد تسعير موسم محفوظ ومفعّل':'لم يتم حفظ تسعير موسم بعد'}</p></div>
  <div class="card"><b>تسعير المبيعات — سعر مستقل لكل صنف</b><p style="font-size:13px;color:var(--m)">إعدادات تسعير المبيعات مستقلة كما هي، ولا تتأثر بتسعير الموسم.</p>${TY.map(type=>{const p=db.salesPricePlans?.[type]||{};return `<details class="sales-plan" style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${type}</span><small style="color:${p.enabled?'var(--g)':'var(--m)'}">${p.enabled?'فترة مفعّلة':p.start&&p.end?'موقوفة':'لم تُحدد فترة'}</small></summary><div class="grid"><label>سعر الوحدة<input id="salesPrice_${type}" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.price??'')}" placeholder="السعر"></label><label>من تاريخ<input id="salesStart_${type}" type="date" value="${esc(p.start??today())}"></label><label>إلى تاريخ<input id="salesEnd_${type}" type="date" value="${esc(p.end??today())}"></label></div><div class="bar"><button class="btn" onclick="saveSalesPricePlan('${type}')">حفظ تسعير ${type}</button><button class="btn au" onclick="stopSalesPricePlan('${type}')">إيقاف التسعير</button></div></details>`}).join('')}</div>
- <div class="card"><b>الأسعار المرجعية للموسم</b><p style="font-size:13px;color:var(--m)">اكتب السعر المعتمد لكل صنف. السعر يتطبق على كل العمليات المطابقة للصنف داخل تاريخ الموسم المحدد.</p>${PRICE_GROUPS.filter(g=>g.id!=='jal').map(g=>`<details class="card" open><summary style="font-weight:700;color:var(--g);cursor:pointer">${g.title}</summary><div class="grid" style="margin-top:12px">${g.items.map(item=>`<label><small>${item}</small><input type="number" min="0" step="any" inputmode="decimal" data-price-group="${g.id}" data-price-item="${item}" value="${esc(priceValue(g.id,item))}" placeholder="اكتب السعر"></label>`).join('')}</div></details>`).join('')}</div>
+ <div class="card"><b>تسعير المشتريات (الرصيف) — سعر مستقل لكل صنف</b><p style="font-size:13px;color:var(--m)">نفس نظام التسعير المستقل: حدد سعر كل صنف وفترة سريانه. عند الحفظ يعاد حساب المشتريات القديمة داخل الفترة فقط، وتتحدث الحسابات وكشوف الحساب تلقائيًا. يمكنك إضافة فترات متعددة للصنف الواحد.</p>${TY.map(type=>{const plans=db.purchasePricePlans?.[type]||[];const p=plans.filter(x=>x.enabled!==false).slice(-1)[0]||{};return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer;display:flex;justify-content:space-between"><span>${type}</span><small style="color:${p.start?'var(--g)':'var(--m)'}">${p.start?'فترة محفوظة':'لم يُحدد سعر'}</small></summary><div class="grid"><label>سعر الصنف<input id="purchasePrice_${type}" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.price??'')}" placeholder="السعر"></label><label>تاريخ البداية<input id="purchaseStart_${type}" type="date" value="${esc(p.start??today())}"></label><label>تاريخ النهاية<input id="purchaseEnd_${type}" type="date" value="${esc(p.end??today())}"></label></div><div class="bar"><button class="btn" onclick="savePurchasePricePlan('${type}')">حفظ سعر ${type}</button></div>${plans.map((x,i)=>`<div class="row"><span>${fm(x.price)} · ${esc(x.start)} إلى ${esc(x.end)} · ${x.enabled===false?'موقوف':'مفعّل'}</span>${x.enabled===false?'':`<button class="btn au" onclick="stopPurchasePricePlan('${type}',${i})">إيقاف</button>`}</div>`).join('')}</details>`}).join('')}</div>
+ <div class="card"><b>الأسعار المرجعية للموسم</b><p style="font-size:13px;color:var(--m)">اكتب السعر المعتمد لكل صنف. السعر يتطبق على كل العمليات المطابقة للصنف داخل تاريخ الموسم المحدد.</p><details class="card" open><summary style="font-weight:700;color:var(--g);cursor:pointer">أنفار النوالة — سعر اليومية بفترات مستقلة</summary><p style="font-size:13px;color:var(--m)">أدخل سعر اليومية وحدد بداية ونهاية سريانه. يعاد حساب أيام الحضور المسجلة داخل الفترة فقط، ولا تُحسب أيام الغياب. يمكنك تغيير السعر بإضافة فترة جديدة.</p><div class="grid"><label>سعر اليومية<input id="nafarDailyPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="سعر اليومية"></label><label>بداية السعر<input id="nafarPriceStart" type="date" value="${today()}"></label><label>نهاية السعر<input id="nafarPriceEnd" type="date" value="${today()}"></label></div><button class="btn" onclick="saveNafarPricePlan()">حفظ سعر أنفار النوالة</button>${(db.nafarPricePlans||[]).map((x,i)=>`<div class="row"><span>${fm(x.price)} لليومية · ${esc(x.start)} إلى ${esc(x.end)} · ${x.enabled===false?'موقوف':'مفعّل'}</span>${x.enabled===false?'':`<button class="btn au" onclick="stopNafarPricePlan(${i})">إيقاف</button>`}</div>`).join('')}</details>${PRICE_GROUPS.filter(g=>g.id!=='jal').map(g=>`<details class="card" open><summary style="font-weight:700;color:var(--g);cursor:pointer">${g.title}</summary><div class="grid" style="margin-top:12px">${g.items.map(item=>`<label><small>${item}</small><input type="number" min="0" step="any" inputmode="decimal" data-price-group="${g.id}" data-price-item="${item}" value="${esc(priceValue(g.id,item))}" placeholder="اكتب السعر"></label>`).join('')}</div></details>`).join('')}</div>
  <div class="card"><b>◂ إزاي الأسعار بتتطبق؟</b><p style="font-size:13px;color:var(--m)">مثال: لو الموسم من 1 أكتوبر إلى 30 نوفمبر، وبعد نهاية الموسم أدخلت السعر النهائي وحفظته، التطبيق يرجع لكل عمليات الصنف داخل التاريخين ويحسبها بالسعر المرجعي الجديد تلقائيًا. تقدر تعدّل أسعار الموسم لاحقًا وسيُعاد الحساب بنفس الطريقة.</p></div>
  <div class="card"><b>مشاوير العربيات الثابتة (0)</b><p style="font-size:12px;color:var(--m)">سعر ثابت لكل مشوار من مكان إلى مكان</p><div class="grid"><label>من<input id="tripFrom" placeholder="مثال: النوالة"></label><label>إلى<input id="tripTo" placeholder="مثال: مصنع الدلتا"></label><label>السعر<input id="tripPrice" type="number" inputmode="decimal" placeholder="السعر"></label></div><button class="btn" onclick="addFixedTrip()">+ ضيف مشوار</button><div id="fixedTrips">${(db.fixedTrips||[]).map((t,i)=>`<div class="row"><span>${esc(t.from)} ← ${esc(t.to)}</span><b>${fm(t.price)}</b><button class="btn l" onclick="removeFixedTrip(${i})">حذف</button></div>`).join('')}</div></div>
  <div class="bar"><button class="btn" onclick="savePrices()">✓ حفظ أسعار الموسم وإعادة الحساب</button><button class="btn au" onclick="stopSeasonPricePlan()">إيقاف تسعير الموسم</button></div>
