@@ -345,8 +345,9 @@ const numVal=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:0};
 const moneyVal=v=>Math.round((Number(v)||0)*100)/100;
 // السعر المعتمد حسب فترة التسعير يُحسب عند عرض أي عملية، بما فيها العمليات القديمة المحفوظة.
 const effectiveOperationPrice=(s,e)=>{
- // أي سعر محفوظ بالفعل (يدوي أو قديم) له الأولوية؛ التسعير الدوري يملأ الخانات الفارغة فقط.
- if(e&&e.price!==undefined&&e.price!==null&&String(e.price).trim()!=='')return e.price;
+ // Legacy operations created before the manualPrice flag: any saved non-empty price is treated as manual.
+ // Only explicitly auto-priced records (manualPrice:false) or blank prices may follow scheduled pricing.
+ if(e&&(e.manualPrice===true||(e.manualPrice===undefined&&e.price!==undefined&&e.price!==null&&String(e.price).trim()!=='')))return e.price;
  if(s.id==='jal'){
   const p=jalScheduledPrice(e.type,e.date);if(p!==null)return p;
  }
@@ -561,13 +562,17 @@ function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPric
  const read=()=>Object.fromEntries(fields.map(f=>[f.k,g(f.k)?.value??'']));
  const updatePreview=()=>{if(!preview)return;const value=moneyVal(preview(read()));m.querySelector('#calcPreviewValue').textContent=fm(value)};
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
- const applyScheduledPrice=()=>{const p=g('price'),t=g('type'),d=g('date');if(!p||!d||p.dataset.manualEdited==='1')return;const section=S.find(x=>x.id===cur);if(!section)return;const base=p.dataset.basePrice??'';const v=effectiveOperationPrice(section,{type:t?.value||'',date:d.value,price:base});p.value=v===null||v===undefined?base:v;p.dataset.autoPrice=v!==null&&v!==undefined?'1':'0';updatePreview()};
+ const applyScheduledPrice=()=>{const p=g('price'),t=g('type'),d=g('date');if(!p||!d||p.dataset.manualEdited==='1')return;const section=S.find(x=>x.id===cur);if(!section)return;const base=p.dataset.basePrice??'';const v=effectiveOperationPrice(section,{type:t?.value||'',grade:g('grade')?.value||'',date:d.value,price:base,manualPrice:false});p.value=v===null||v===undefined?base:v;p.dataset.autoPrice=v!==null&&v!==undefined?'1':'0';updatePreview()};
  if(g('price'))g('price').addEventListener('input',()=>{g('price').dataset.manualEdited='1';g('price').dataset.autoPrice='0';updatePreview()});
  if(g('price')){g('price').dataset.basePrice=fields.find(f=>f.k==='price')?.v??'';g('price').dataset.manualEdited=initialManualPrice?'1':'0';}
  if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price'),type=g('type').value;
   if(cur==='sales'){const grade=g('grade');if(grade){const choices=type==='فريش (صادر)'?['بلدي','فرنساوي']:GR;const previous=grade.value;grade.innerHTML=choices.map(x=>`<option>${x}</option>`).join('');if(choices.includes(previous))grade.value=previous;}}
   if(['jal','nawala','khar','buy','sales'].includes(cur)){if(p){const key=cur+':'+type,legacyKey=cur+':'+(type==='كاسات'?'كسات':type);if(db.pr[key]!==undefined)p.dataset.basePrice=db.pr[key];else if(db.pr[legacyKey]!==undefined)p.dataset.basePrice=db.pr[legacyKey];p.dataset.manualEdited='0'}applyScheduledPrice()}else if(p&&!p.value&&db.pr[cur+':'+type])p.value=db.pr[cur+':'+type];updatePreview()};
- if(cur==='sales'&&g('type')?.value==='فريش (صادر)')g('type').onchange();
+ if(cur==='sales'){
+  if(g('type')?.value==='فريش (صادر)')g('type').onchange();
+  // Grade is part of the sales price key; changing it must refresh the scheduled price.
+  g('grade')?.addEventListener('change',applyScheduledPrice);
+ }
  if(['jal','nawala','khar','buy','sales'].includes(cur)){g('date')?.addEventListener('change',applyScheduledPrice);applyScheduledPrice()}
  if(cur==='nafar')g('date')?.addEventListener('change',updatePreview);
  updatePreview();
@@ -656,11 +661,11 @@ function globalStmt(){
  document.body.appendChild(m);m.querySelector('#globalCancel').onclick=()=>m.remove();
  const buildReport=(from,to)=>{
   const all=[];let grandTotal=0,grandPaid=0,gearTotal=0,gearPaid=0,gearReceivedTotal=0;
-  let salesTotal=0,salesCollected=0,payableOperations=0,payablePaid=0,grandExpense=0,debtTotal=0,debtPaid=0;
-  S.forEach(s=>P(s).forEach(person=>person.e.filter(e=>e.date>=from&&e.date<=to).forEach(e=>{const amount=amt(s,e);if(s.id==='gear'){if(e.k==='gear_paid')gearPaid+=amount;else if(e.k==='gear_received')gearReceivedTotal+=amount;else gearTotal+=amount}else{if(e.k==='pay')grandPaid+=amount;else grandTotal+=amount;if(s.id==='sales'){if(e.k==='pay')salesCollected+=amount;else salesTotal+=amount}if(['jal','buy','nawala','khar','nafar'].includes(s.id)){if(e.k==='pay')payablePaid+=amount;else payableOperations+=amount}if(s.id==='debt'){if(e.k==='pay')debtPaid+=amount;else debtTotal+=amount}if(s.id==='exp'&&e.k!=='pay')grandExpense+=amount}all.push({s,person,e,amount})} )));
+  let salesTotal=0,salesCollected=0,payableOperations=0,payablePaid=0,grandExpense=0;
+  S.forEach(s=>P(s).forEach(person=>person.e.filter(e=>e.date>=from&&e.date<=to).forEach(e=>{const amount=amt(s,e);if(s.id==='gear'){if(e.k==='gear_paid')gearPaid+=amount;else if(e.k==='gear_received')gearReceivedTotal+=amount;else gearTotal+=amount}else{if(e.k==='pay')grandPaid+=amount;else grandTotal+=amount;if(s.id==='sales'){if(e.k==='pay')salesCollected+=amount;else salesTotal+=amount}if(['jal','buy','nawala','khar','nafar'].includes(s.id)){if(e.k==='pay')payablePaid+=amount;else payableOperations+=amount}if(s.id==='exp'&&e.k!=='pay')grandExpense+=amount}all.push({s,person,e,amount})} )));
   all.sort((a,b)=>a.e.date.localeCompare(b.e.date)||a.e.id-b.e.id);
   const rows=all.map(({s,person,e,amount})=>`<tr><td>${esc(dayDate(e.date))}</td><td>${esc(s.n)}</td><td>${esc(person.name)}</td><td>${esc(desc(s,e)||s.op)}</td><td>${s.id==='gear'?(e.k==='gear_paid'?'مدفوع':e.k==='gear_received'?'مستلم':'إضافة عدد'):e.k==='pay'?'دفعة':'عملية'}</td><td>${e.k==='pay'?'−':''}${fm(amount)}${s.id==='gear'?' عدد':''}</td></tr>`).join('');
-  const report=`<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;color:#183b29;padding:20px"><header style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:12px"><img src="${LOGO}" style="width:170px;max-height:75px;object-fit:contain"><h2 style="margin:6px">SINA PURE FOODS</h2><h3>التصفية الكلية</h3><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></header><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0"><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المبلغ<br><b>${fm(grandTotal)}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المديونية التشغيلية<br><b>${fm(Math.max(0,payableOperations-payablePaid))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المديونية المسجلة<br><b>${fm(Math.max(0,debtTotal-debtPaid))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المدفوع<br><b>${fm(grandPaid)}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي الباقي (المبالغ المستحقة لي عند العملاء)<br><b>${fm(Math.max(0,salesTotal-salesCollected))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">صافي التصفية بعد المديونية<br><b>${fm(salesTotal-(payableOperations+grandExpense)-Math.max(0,debtTotal-debtPaid))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المصروف<br><b>${fm(grandExpense)}</b></div></div><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#0E3B24;color:#fff"><th>التاريخ</th><th>القسم</th><th>الاسم</th><th>التفاصيل</th><th>النوع</th><th>المبلغ / العدد</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center;padding:16px">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table></div>`;
+  const report=`<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;color:#183b29;padding:20px"><header style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:12px"><img src="${LOGO}" style="width:170px;max-height:75px;object-fit:contain"><h2 style="margin:6px">SINA PURE FOODS</h2><h3>التصفية الكلية</h3><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></header><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0"><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المبلغ<br><b>${fm(grandTotal)}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المديونية (المستحق عليَّ)<br><b>${fm(Math.max(0,payableOperations-payablePaid))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المدفوع<br><b>${fm(grandPaid)}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي الباقي (المبالغ المستحقة لي عند العملاء)<br><b>${fm(Math.max(0,salesTotal-salesCollected))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي الربح / صافي الربح<br><b>${fm(salesTotal-(payableOperations+grandExpense))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المصروف<br><b>${fm(grandExpense)}</b></div></div><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#0E3B24;color:#fff"><th>التاريخ</th><th>القسم</th><th>الاسم</th><th>التفاصيل</th><th>النوع</th><th>المبلغ / العدد</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center;padding:16px">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table></div>`;
   return report;
  };
  const runGlobal=async(mode)=>{
@@ -688,7 +693,7 @@ function globalStmt(){
 function home(){
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const pay=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
- return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+stats([['إجمالي المبيعات',sl.t],['لك عند العملاء',sl.t-sl.pd],['إجمالي التكاليف',costs],['عليك للموردين والعمالة',pay,'bad'],['صافي التصفية بعد المديونية',moneyVal(sl.t-costs-Math.max(0,d.t-d.pd)),sl.t-costs-Math.max(0,d.t-d.pd)<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+ return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+stats([['إجمالي المبيعات',sl.t],['لك عند العملاء',sl.t-sl.pd],['إجمالي التكاليف',costs],['عليك للموردين والعمالة',pay,'bad'],['صافي الربح',moneyVal(sl.t-costs),sl.t-costs<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
 function seasonPriceKey(group,item){return `${group}:${item}`}
 function seasonScheduledPrice(section,type,date){
