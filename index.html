@@ -518,10 +518,45 @@ function salesPricingEditor(type,variants){
  const label=type==='فريش (صادر)'?'فريش (صادر)':type;
  return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer">${label}</summary>${variants.map(grade=>{const list=pricingList('sales',priceTypeKey(`${type}:${grade}`)),priceId=salesPriceFieldId(type,grade,'Price'),startId=salesPriceFieldId(type,grade,'Start'),endId=salesPriceFieldId(type,grade,'End');return `<div style="border-top:1px dashed var(--b);padding:10px 0"><b>${grade}</b><small style="display:block;color:var(--m)">${list.filter(x=>x.enabled!==false).length} فترة مفعّلة</small><div class="grid"><label>السعر<input id="${priceId}" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر"></label><label>من تاريخ<input id="${startId}" type="date" value="${today()}"></label><label>إلى تاريخ<input id="${endId}" type="date" value="${today()}"></label></div><button class="btn" onclick="saveSalesPricePlan('${type}','${grade}')">إضافة فترة سعر ${label} — ${grade}</button>${planRows(list,`stopSalesPricePlan('${type}','${grade}',INDEX)`)}</div>`}).join('')}</details>`;
 }
+let salesOcrWorkerPromise=null;
+function loadSalesOcr(){
+ if(window.Tesseract)return Promise.resolve(window.Tesseract);
+ if(!salesOcrWorkerPromise){salesOcrWorkerPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=()=>resolve(window.Tesseract);script.onerror=()=>{salesOcrWorkerPromise=null;reject(new Error('تعذر تحميل محرك قراءة الصور. اتصل بالإنترنت وحاول مرة أخرى.'))};document.head.appendChild(script)})}
+ return salesOcrWorkerPromise;
+}
+function normalizeOcrDigits(text){return String(text||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬،]/g,',').replace(/[٫]/g,'.')}
+function ocrFindNumber(text,labels,unitPattern=''){const lines=text.split(/\n+/);for(const line of lines){if(labels.some(x=>line.includes(x))){const m=normalizeOcrDigits(line).match(/(?:\d+[,.]?\d*)/);if(m)return m[0].replace(',','.')}}if(unitPattern){const m=normalizeOcrDigits(text).match(unitPattern);if(m)return m[1]}return null}
+async function readSalesCardImage(file,modalEl){
+ const status=modalEl.querySelector('#salesOcrStatus'),out=modalEl.querySelector('#salesOcrText'),btn=modalEl.querySelector('#scanSalesCardBtn');
+ btn.disabled=true;status.textContent='جارٍ تجهيز محرك قراءة الكارتة…';
+ try{
+  const T=await loadSalesOcr();
+  status.textContent='جارٍ قراءة الصورة باللغة العربية والإنجليزية…';
+  const worker=await T.createWorker('ara+eng',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='جارٍ قراءة الكارتة: '+Math.round((m.progress||0)*100)+'%'}});
+  const result=await worker.recognize(file);await worker.terminate();
+  const raw=result?.data?.text||'';out.style.display='block';out.textContent='النص المقروء من الصورة:\n'+(raw||'لم يتم التعرف على نص واضح');
+  const norm=normalizeOcrDigits(raw),set=(name,value)=>{const el=modalEl.querySelector(`[name="${name}"]`);if(el&&value!==null&&value!==undefined&&String(value).trim()!=='')el.value=String(value).trim()};
+  let found=[];
+  const typeMap=[['فريش (صادر)',['فريش','صادر']],['قطع',['قطع']],['قرص',['قرص']],['حشو',['حشو','حشو']],['كاسات',['كاسات','كاس']],['شرائح',['شرائح','شرايح']]];
+  for(const [type,keys] of typeMap){if(keys.some(k=>raw.includes(k))){set('type',type);found.push('النوع: '+type);const typeEl=modalEl.querySelector('[name="type"]');if(typeEl)typeEl.dispatchEvent(new Event('change'));break}}
+  const grade=raw.includes('فرنساوي')?'فرنساوي':raw.includes('بلدي')?'بلدي':raw.includes('درجة ثانية')?'درجة ثانية':raw.includes('درجة اولى')||raw.includes('درجة أولى')?'درجة أولى':null;
+  if(grade){set('grade',grade);found.push('الدرجة/المنشأ: '+grade)}
+  const qty=ocrFindNumber(norm,['الكمية','كمية','وزن','كيلو','كجم'],/(\d+(?:\.\d+)?)\s*(?:كجم|كيلو|kg)/i);
+  const price=ocrFindNumber(norm,['السعر','سعر','قيمة','جنيه'],/(?:سعر|جنيه)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);
+  if(qty){set('qty',qty);found.push('الكمية: '+qty)}
+  if(price){set('price',price);const priceEl=modalEl.querySelector('[name="price"]');if(priceEl){priceEl.dataset.manualEdited='1';priceEl.dataset.autoPrice='0'}found.push('السعر: '+price)}
+  const dateMatch=norm.match(/(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})/);
+  if(dateMatch){let y,mo,d;if(dateMatch[1])[,y,mo,d]=dateMatch;else[,d,mo,y]=dateMatch;const iso=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;set('date',iso);found.push('التاريخ: '+iso)}
+  status.textContent=found.length?'تم ملء البيانات التي أمكن قراءتها: '+found.join(' — ')+'. راجع كل خانة قبل الحفظ.':'تمت قراءة الصورة، لكن لم أستطع استخراج حقول مؤكدة. راجع النص المقروء وأدخل البيانات يدويًا.';
+  const preview=modalEl.querySelector('#calcPreviewValue');if(preview)preview.textContent=preview.textContent;
+ }catch(err){status.textContent=err.message||'حدث خطأ أثناء قراءة الصورة. يمكنك إدخال البيانات يدويًا.'}
+ finally{btn.disabled=false}
+}
 function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPrice=false){
  const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${esc(initialDate||today())}">`+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${[...f.o,...(f.v!==undefined&&!f.o.includes(f.v)?[f.v]:[])].map(o=>`<option ${String(f.v??'')===String(o)?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">${cur==='gear'?'إجمالي العدد':'الإجمالي المحسوب تلقائيًا'}</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
+ m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${esc(initialDate||today())}">`+(cur==='sales'?`<div class="card" style="margin:10px 0;padding:10px"><button type="button" class="btn au" id="scanSalesCardBtn" style="width:100%">📷 تصوير كارتة المبيعات وقراءة البيانات</button><input id="salesCardImage" type="file" accept="image/*" capture="environment" style="display:none"><small id="salesOcrStatus" style="display:block;margin-top:7px;color:var(--m)">صوّر الكارتة بوضوح، وسيتم ملء الخانات المقروءة للمراجعة قبل الحفظ.</small><div id="salesOcrText" style="display:none;white-space:pre-wrap;max-height:110px;overflow:auto;font-size:12px;margin-top:8px;border-top:1px solid var(--b);padding-top:8px"></div></div>`:'')+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${[...f.o,...(f.v!==undefined&&!f.o.includes(f.v)?[f.v]:[])].map(o=>`<option ${String(f.v??'')===String(o)?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">${cur==='gear'?'إجمالي العدد':'الإجمالي المحسوب تلقائيًا'}</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
  document.body.appendChild(m);const g=n=>m.querySelector(`[name=${n}]`);
+ if(cur==='sales'){const scanBtn=m.querySelector('#scanSalesCardBtn'),fileInput=m.querySelector('#salesCardImage');scanBtn.onclick=()=>fileInput.click();fileInput.onchange=async()=>{const file=fileInput.files?.[0];if(file)await readSalesCardImage(file,m)};}
  const read=()=>Object.fromEntries(fields.map(f=>[f.k,g(f.k)?.value??'']));
  const updatePreview=()=>{if(!preview)return;const value=moneyVal(preview(read()));m.querySelector('#calcPreviewValue').textContent=fm(value)};
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
