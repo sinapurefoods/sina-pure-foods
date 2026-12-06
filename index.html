@@ -563,7 +563,26 @@ function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPric
  const read=()=>Object.fromEntries(fields.map(f=>[f.k,g(f.k)?.value??'']));
  const updatePreview=()=>{if(!preview)return;const value=moneyVal(preview(read()));m.querySelector('#calcPreviewValue').textContent=fm(value)};
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
- const applyScheduledPrice=()=>{const p=g('price'),t=g('type'),d=g('date');if(!p||!d||p.dataset.manualEdited==='1')return;const section=S.find(x=>x.id===cur);if(!section)return;const base=p.dataset.basePrice??'';const v=effectiveOperationPrice(section,{type:t?.value||'',date:d.value,price:base,manualPrice:false});p.value=v===null||v===undefined?base:v;p.dataset.autoPrice=v!==null&&v!==undefined?'1':'0';updatePreview()};
+ const applyScheduledPrice=()=>{
+  const p=g('price'),t=g('type'),d=g('date');
+  if(!p||!d||p.dataset.manualEdited==='1')return;
+  const type=t?.value||'',date=d.value,base=p.dataset.basePrice??'';
+  let scheduled=null;
+  if(cur==='sales'){
+   // Sales pricing is keyed by BOTH product type and grade.
+   scheduled=salesScheduledPrice(type,g('grade')?.value||'',date);
+  }else if(cur==='khar'){
+   // Prefer the date-bounded season price; retain legacy saved base prices as fallback.
+   scheduled=seasonScheduledPrice('khar',type,date);
+  }else{
+   const section=S.find(x=>x.id===cur);
+   if(section)scheduled=effectiveOperationPrice(section,{type,date,price:base,manualPrice:false});
+  }
+  const v=scheduled!==null&&scheduled!==undefined?scheduled:base;
+  p.value=v===null||v===undefined?'':v;
+  p.dataset.autoPrice=scheduled!==null&&scheduled!==undefined?'1':'0';
+  updatePreview();
+ };
  if(g('price'))g('price').addEventListener('input',()=>{g('price').dataset.manualEdited='1';g('price').dataset.autoPrice='0';updatePreview()});
  if(g('price')){g('price').dataset.basePrice=fields.find(f=>f.k==='price')?.v??'';g('price').dataset.manualEdited=initialManualPrice?'1':'0';}
  if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price'),type=g('type').value;
@@ -571,7 +590,7 @@ function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPric
   if(['jal','nawala','khar','buy','sales'].includes(cur)){if(p&&p.dataset.manualEdited!=='1'){const key=cur+':'+type,legacyKey=cur+':'+(type==='كاسات'?'كسات':type);p.dataset.basePrice=db.pr[key]!==undefined?db.pr[key]:db.pr[legacyKey]!==undefined?db.pr[legacyKey]:'';}applyScheduledPrice()}else if(p&&!p.value&&db.pr[cur+':'+type])p.value=db.pr[cur+':'+type];updatePreview()};
  if(cur==='sales'&&g('type')?.value==='فريش (صادر)')g('type').onchange();
  // إعادة جلب سعر المبيعات فور تغيير الدرجة، وليس بعد إدخال الكمية.
- if(cur==='sales'&&g('grade'))g('grade').addEventListener('change',applyScheduledPrice);
+ if(cur==='sales'&&g('grade')){g('grade').addEventListener('change',applyScheduledPrice);g('grade').addEventListener('input',applyScheduledPrice);}
  // التخريط يستخدم فترة السعر المحددة في تسعير الموسم؛ يحدّث السعر فور تغيير النوع أو التاريخ.
  if(['jal','nawala','khar','buy','sales'].includes(cur)){g('date')?.addEventListener('change',applyScheduledPrice);applyScheduledPrice()}
  if(cur==='nafar')g('date')?.addEventListener('change',updatePreview);
