@@ -345,7 +345,10 @@ const numVal=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:0};
 const moneyVal=v=>Math.round((Number(v)||0)*100)/100;
 // السعر المعتمد حسب فترة التسعير يُحسب عند عرض أي عملية، بما فيها العمليات القديمة المحفوظة.
 const effectiveOperationPrice=(s,e)=>{
- if(e&&e.manualPrice===true)return e.price;
+ // السعر اليدوي المحفوظ لا يُستبدل. العمليات القديمة التي لا تحمل علامة
+ // manualPrice تُعامل كسعر يدوي إذا كانت خانة السعر ممتلئة؛ أما السعر التلقائي
+ // الجديد فيُحفظ صراحةً manualPrice:false ليظل قابلاً للتحديث بأثر رجعي.
+ if(e&&(e.manualPrice===true||(e.manualPrice!==false&&e.price!==undefined&&e.price!==null&&e.price!=='')))return e.price;
  if(s.id==='jal'){
   const p=jalScheduledPrice(e.type,e.date);if(p!==null)return p;
  }
@@ -560,12 +563,12 @@ function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPric
  const read=()=>Object.fromEntries(fields.map(f=>[f.k,g(f.k)?.value??'']));
  const updatePreview=()=>{if(!preview)return;const value=moneyVal(preview(read()));m.querySelector('#calcPreviewValue').textContent=fm(value)};
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
- const applyScheduledPrice=()=>{const p=g('price'),t=g('type'),d=g('date');if(!p||!d||p.dataset.manualEdited==='1')return;const section=S.find(x=>x.id===cur);if(!section)return;const base=p.dataset.basePrice??'';const v=effectiveOperationPrice(section,{type:t?.value||'',date:d.value,price:base});p.value=v===null||v===undefined?base:v;p.dataset.autoPrice=v!==null&&v!==undefined?'1':'0';updatePreview()};
+ const applyScheduledPrice=()=>{const p=g('price'),t=g('type'),d=g('date');if(!p||!d||p.dataset.manualEdited==='1')return;const section=S.find(x=>x.id===cur);if(!section)return;const base=p.dataset.basePrice??'';const v=effectiveOperationPrice(section,{type:t?.value||'',date:d.value,price:base,manualPrice:false});p.value=v===null||v===undefined?base:v;p.dataset.autoPrice=v!==null&&v!==undefined?'1':'0';updatePreview()};
  if(g('price'))g('price').addEventListener('input',()=>{g('price').dataset.manualEdited='1';g('price').dataset.autoPrice='0';updatePreview()});
  if(g('price')){g('price').dataset.basePrice=fields.find(f=>f.k==='price')?.v??'';g('price').dataset.manualEdited=initialManualPrice?'1':'0';}
  if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price'),type=g('type').value;
   if(cur==='sales'){const grade=g('grade');if(grade){const choices=type==='فريش (صادر)'?['بلدي','فرنساوي']:GR;const previous=grade.value;grade.innerHTML=choices.map(x=>`<option>${x}</option>`).join('');if(choices.includes(previous))grade.value=previous;}}
-  if(['jal','nawala','khar','buy','sales'].includes(cur)){if(p){const key=cur+':'+type,legacyKey=cur+':'+(type==='كاسات'?'كسات':type);if(p.dataset.manualEdited!=='1'){if(db.pr[key]!==undefined)p.dataset.basePrice=db.pr[key];else if(db.pr[legacyKey]!==undefined)p.dataset.basePrice=db.pr[legacyKey];}}applyScheduledPrice()}else if(p&&!p.value&&db.pr[cur+':'+type])p.value=db.pr[cur+':'+type];updatePreview()};
+  if(['jal','nawala','khar','buy','sales'].includes(cur)){if(p&&p.dataset.manualEdited!=='1'){const key=cur+':'+type,legacyKey=cur+':'+(type==='كاسات'?'كسات':type);p.dataset.basePrice=db.pr[key]!==undefined?db.pr[key]:db.pr[legacyKey]!==undefined?db.pr[legacyKey]:'';}applyScheduledPrice()}else if(p&&!p.value&&db.pr[cur+':'+type])p.value=db.pr[cur+':'+type];updatePreview()};
  if(cur==='sales'&&g('type')?.value==='فريش (صادر)')g('type').onchange();
  // إعادة جلب سعر المبيعات فور تغيير الدرجة، وليس بعد إدخال الكمية.
  if(cur==='sales'&&g('grade'))g('grade').addEventListener('change',applyScheduledPrice);
@@ -593,7 +596,7 @@ function editE(sid,pi,id){
   const updated={...e,...v,id:e.id,k:e.k,manualPrice:v.manualPrice===true?true:e.manualPrice};
   if(e.k!=='pay'&&s.id==='nafar')updated.price=updated.type==='حضور'?numVal(effectiveOperationPrice(s,{type:updated.type,date:updated.date||today(),price:updated.price||0})):0;
   Object.assign(e,updated);
- },'حفظ',e.k==='pay'?v=>numVal(v.amount):s.id==='gear'?v=>numVal(v.qty):s.id==='nafar'?v=>v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||e.date,price:e.price||0})):0:v=>s.calc?s.calc(v):(v.qty!==undefined&&v.qty!==''?numVal(v.qty):1)*numVal(v.price)*(1-(Math.min(100,Math.max(0,Number(v.disc)||0))/100)),e.date,e.manualPrice===true);
+ },'حفظ',e.k==='pay'?v=>numVal(v.amount):s.id==='gear'?v=>numVal(v.qty):s.id==='nafar'?v=>v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||e.date,price:e.price||0})):0:v=>s.calc?s.calc(v):(v.qty!==undefined&&v.qty!==''?numVal(v.qty):1)*numVal(v.price)*(1-(Math.min(100,Math.max(0,Number(v.disc)||0))/100)),e.date,e.manualPrice===true||(e.manualPrice===undefined&&e.price!==undefined&&e.price!==null&&e.price!==''));
 }
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
