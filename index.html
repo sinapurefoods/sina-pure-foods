@@ -288,8 +288,31 @@ html.android-device, body.android-device{font-size:18px!important;-webkit-text-s
 input[type=number],.calc-preview-value{font-size:18px!important;font-weight:600}
 @media print{body{font-size:14px}table{font-size:14px!important}td,th{font-size:13px!important}}
 </style><script>
-/* Detect Android even when an installed WebView reports a desktop-like viewport. */
-(function(){if(/Android/i.test(navigator.userAgent)){document.documentElement.classList.add("android-device");document.addEventListener("DOMContentLoaded",function(){document.body.classList.add("android-device")},{once:true});}})();
+/* Detect Android phones reliably, including installed apps and "desktop site" mode. */
+(function(){
+  var ua = navigator.userAgent || "";
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                   (window.navigator && window.navigator.standalone === true);
+  var touch = (("ontouchstart" in window) || (navigator.maxTouchPoints || 0) > 0);
+  var screenWidth = Math.min(
+    (window.screen && window.screen.width) || Infinity,
+    (window.screen && window.screen.height) || Infinity
+  );
+  var androidPhone = /Android/i.test(ua) && screenWidth <= 1024;
+  var touchPhoneApp = touch && screenWidth <= 700 && standalone;
+  var touchPhone = touch && screenWidth <= 600;
+  if (androidPhone || touchPhoneApp || touchPhone) {
+    document.documentElement.classList.add("android-device");
+    var applyBodyClass = function(){
+      if (document.body) document.body.classList.add("android-device");
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", applyBodyClass, {once:true});
+    } else {
+      applyBodyClass();
+    }
+  }
+})();
 </script></head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em><button id="installApp" class="install-app" style="font-size:12px;line-height:1.3" hidden>＋ تثبيت التطبيق</button></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
