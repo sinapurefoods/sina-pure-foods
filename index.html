@@ -388,7 +388,7 @@ return `<div class="card"><b>آخر العمليات</b>`+(a.length?a.slice(0,8)
 function stmt(sid,pi,mode='share'){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);
  if(!s||!p)return;
- const m=document.createElement('div');m.className='md';
+ const m=document.createElement('div');m.className='md';m.dataset.partyId=partyId==null?'':String(partyId);
  m.innerHTML=`<div><b>مشاركة كشف حساب ${esc(p.name)}</b>
  <p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في كشف الحساب PDF.</p>
  <label>من تاريخ</label><input id="stmtFrom" type="date" value="${p.e.length?p.e.map(e=>e.date).sort()[0]:today()}">
@@ -544,32 +544,89 @@ async function getSalesOcrWorker(status){
  try{await salesOcrWorker.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:T.PSM?.AUTO||'3'})}catch(e){}
  return salesOcrWorker;
 }
+
+function salesOcrDate(text){
+ const n=normalizeOcrDigits(text),m=n.match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?:\s*[\/.-]\s*(\d{2,4}))?/);
+ if(!m)return '';
+ let d=+m[1],mo=+m[2],y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;
+ if(d>31&&mo<=12){const t=d;d=mo;mo=t}
+ if(d<1||d>31||mo<1||mo>12)return '';
+ return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function salesOcrRowsFromWords(words,width,height){
+ const valid=(words||[]).filter(w=>String(w.text||'').trim()&&w.confidence>12&&w.bbox);
+ const sorted=valid.slice().sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
+ const lines=[];
+ for(const w of sorted){const cy=(w.bbox.y0+w.bbox.y1)/2;let line=lines.find(x=>Math.abs(x.y-cy)<Math.max(16,height*.018));if(!line){line={y:cy,words:[]};lines.push(line)}line.words.push(w)}
+ const rows=[];
+ for(const line of lines){
+  const cells={date:[],type:[],grade:[],qty:[],price:[],disc:[]};
+  for(const w of line.words){const x=((w.bbox.x0+w.bbox.x1)/2)/Math.max(1,width),t=w.text.trim();
+   if(x>.81)cells.date.push(t);else if(x>.63)cells.type.push(t);else if(x>.47)cells.grade.push(t);else if(x>.32)cells.qty.push(t);else if(x>.19)cells.price.push(t);else cells.disc.push(t);
+  }
+  const joined=Object.fromEntries(Object.entries(cells).map(([k,v])=>[k,v.join(' ').trim()]));
+  const all=Object.values(joined).join(' ');
+  if(/التاريخ|النوع|الدرجة|الكمية|السعر|الخصم/.test(all))continue;
+  if(!all.trim())continue;
+  const date=salesOcrDate(joined.date)||salesOcrDate(all);
+  const typeText=joined.type+' '+joined.grade+' '+all;
+  const type=(/فريش|صادر/.test(typeText)?'فريش (صادر)':/قطع/.test(typeText)?'قطع':/قرص/.test(typeText)?'قرص':/حشو/.test(typeText)?'حشو':/كاسات|كاس/.test(typeText)?'كاسات':/شرايح|شرائح/.test(typeText)?'شرائح':'قطع');
+  const grade=/فرنساوي/.test(typeText)?'فرنساوي':/بلدي/.test(typeText)?'بلدي':/ثاني|ثانية/.test(typeText)?'درجة ثانية':'درجة أولى';
+  const number=(v)=>{const m=normalizeOcrDigits(v).replace(/٪/g,'%').match(/\d+(?:[.,]\d+)?/);return m?m[0].replace(',','.') :''};
+  const qty=number(joined.qty)||number(all);
+  const price=number(joined.price);
+  const disc=number(joined.disc);
+  if(date||qty||type!=='قطع'||joined.type||joined.qty)rows.push({date,type,grade,qty,price,disc,raw:all});
+ }
+ return rows;
+}
+function showSalesOcrReview(rows,modalEl){
+ const old=modalEl.querySelector('#salesOcrReview');old?.remove();
+ const wrap=document.createElement('div');wrap.id='salesOcrReview';wrap.style.cssText='margin-top:12px;border-top:1px solid var(--b);padding-top:10px';
+ wrap.innerHTML=`<b>مراجعة صفوف الكارتة (${rows.length})</b><small style="display:block;color:var(--m);margin:5px 0">راجع كل خانة وصحّح القراءة قبل الإضافة. السعر اتركه فارغًا لاستخدام تسعيرة العميل حسب التاريخ.</small><div id="salesOcrReviewRows"></div><button type="button" class="btn" id="salesOcrAddRow" style="margin-top:8px">＋ إضافة صف يدوي</button><button type="button" class="btn au" id="salesOcrCommit" style="margin:8px 0;width:100%">اعتماد الصفوف وإضافتها للكارتة</button>`;
+ modalEl.querySelector('#salesOcrText')?.after(wrap);
+ const list=wrap.querySelector('#salesOcrReviewRows');
+ const types=['فريش (صادر)','قطع','قرص','حشو','كاسات','شرائح'],grades=['درجة أولى','درجة ثانية','بلدي','فرنساوي'];
+ const escv=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function addRow(r={date:today(),type:'قطع',grade:'درجة أولى',qty:'',price:'',disc:''}){
+  const div=document.createElement('div');div.className='card';div.style.cssText='padding:9px;margin:8px 0;border:1px solid var(--b)';
+  div.innerHTML=`<div class="bar" style="justify-content:space-between"><b>صف ${list.children.length+1}</b><button type="button" class="btn au" data-del>حذف الصف</button></div><div class="grid"><label>التاريخ<input type="date" data-k="date" value="${escv(r.date||today())}"></label><label>النوع<select data-k="type">${types.map(x=>`<option ${x===r.type?'selected':''}>${x}</option>`).join('')}</select></label><label>الدرجة<select data-k="grade">${grades.map(x=>`<option ${x===r.grade?'selected':''}>${x}</option>`).join('')}</select></label><label>الكمية (كيلو)<input type="number" min="0" step="any" inputmode="decimal" data-k="qty" value="${escv(r.qty)}"></label><label>السعر اليدوي (اختياري)<input type="number" min="0" step="any" inputmode="decimal" data-k="price" value="${escv(r.price)}"></label><label>الخصم %<input type="number" min="0" max="100" step="any" data-k="disc" value="${escv(r.disc)}"></label></div><small style="color:var(--m)">النص الأصلي: ${escv(r.raw||'—')}</small>`;
+  div.querySelector('[data-del]').onclick=()=>div.remove();div.querySelector('[data-k="type"]').onchange=e=>{const g=div.querySelector('[data-k="grade"]');const opts=e.target.value==='فريش (صادر)'?['بلدي','فرنساوي']:['درجة أولى','درجة ثانية'];g.innerHTML=opts.map(x=>`<option>${x}</option>`).join('')};list.appendChild(div);
+ }
+ rows.forEach(addRow);wrap.querySelector('#salesOcrAddRow').onclick=()=>addRow();
+ wrap.querySelector('#salesOcrCommit').onclick=()=>{
+  const customer=modalEl.dataset.partyId;
+  const section=S.find(x=>x.id==='sales');const party=customer?P(section).find(x=>String(x.id)===customer):null;
+  if(!party){alert('اختَر العميل أولًا من شاشة المبيعات ثم أعد قراءة الكارتة.');return}
+  const parsed=[...list.children].map(div=>Object.fromEntries([...div.querySelectorAll('[data-k]')].map(el=>[el.dataset.k,el.value.trim()])));
+  if(!parsed.length){alert('لا توجد صفوف للاعتماد.');return}
+  for(const [i,r] of parsed.entries()){
+   if(!r.date||!r.qty||!Number.isFinite(Number(r.qty))||Number(r.qty)<=0){alert(`راجع التاريخ والكمية في الصف ${i+1}`);return}
+   if(r.disc!==''&&(+r.disc<0||+r.disc>100)){alert(`راجع الخصم في الصف ${i+1}`);return}
+  }
+  const now=Date.now();
+  parsed.forEach((r,i)=>{const manual=r.price!=='';let price=manual?Number(r.price):effectiveOperationPrice(section,{type:r.type,grade:r.grade,date:r.date,price:0});if(price===null||price===undefined)price=0;
+   party.e.push({k:'op',id:now+i,date:r.date,type:r.type,grade:r.type==='فريش (صادر)'?(r.grade==='فرنساوي'?'فرنساوي':'بلدي'):(r.grade==='درجة ثانية'?'درجة ثانية':'درجة أولى'),qty:r.qty,price:String(price),disc:r.disc||'0',manualPrice:manual});
+  });
+  save();R();toast(`تمت إضافة ${parsed.length} صفوف بعد المراجعة ✓`);wrap.remove();
+ };
+}
 async function readSalesCardImage(file,modalEl){
  const status=modalEl.querySelector('#salesOcrStatus'),out=modalEl.querySelector('#salesOcrText'),buttons=[modalEl.querySelector('#scanSalesCameraBtn'),modalEl.querySelector('#scanSalesGalleryBtn')].filter(Boolean);
- buttons.forEach(b=>b.disabled=true);status.textContent='جارٍ تجهيز الصورة…';
+ buttons.forEach(b=>b.disabled=true);status.textContent='جارٍ تجهيز الصورة وتصحيحها…';
  try{
-  const prepared=await prepareSalesCardImage(file);
-  status.textContent='جارٍ تشغيل قارئ العربية والإنجليزية…';
-  const worker=await getSalesOcrWorker(status),result=await worker.recognize(prepared||file);
-  const raw=result?.data?.text||'';out.style.display='block';out.textContent='النص المقروء من الصورة:\n'+(raw||'لم يتم التعرف على نص واضح');
-  const norm=normalizeOcrDigits(raw),set=(name,value)=>{const el=modalEl.querySelector(`[name="${name}"]`);if(el&&value!==null&&value!==undefined&&String(value).trim()!=='')el.value=String(value).trim()};
-  let found=[];
-  const typeMap=[['فريش (صادر)',['فريش','صادر']],['قطع',['قطع']],['قرص',['قرص']],['حشو',['حشو']],['كاسات',['كاسات','كاس']],['شرائح',['شرائح','شرايح']]];
-  for(const [type,keys] of typeMap){if(keys.some(k=>raw.includes(k))){set('type',type);found.push('النوع: '+type);modalEl.querySelector('[name="type"]')?.dispatchEvent(new Event('change'));break}}
-  const grade=raw.includes('فرنساوي')?'فرنساوي':raw.includes('بلدي')?'بلدي':raw.includes('درجة ثانية')?'درجة ثانية':raw.includes('درجة اولى')||raw.includes('درجة أولى')?'درجة أولى':null;
-  if(grade){set('grade',grade);found.push('الدرجة: '+grade)}
-  const qty=ocrFindNumber(norm,['الكمية','كمية','وزن','كيلو','كجم'],/(\d+(?:\.\d+)?)\s*(?:كجم|كيلو|kg)/i);
-  const price=ocrFindNumber(norm,['السعر','سعر','قيمة','جنيه'],/(?:سعر|جنيه)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);
-  if(qty){set('qty',qty);found.push('الكمية: '+qty)}
-  if(price){set('price',price);const p=modalEl.querySelector('[name="price"]');if(p){p.dataset.manualEdited='1';p.dataset.autoPrice='0'}found.push('السعر: '+price)}
-  const dm=norm.match(/(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})/);
-  if(dm){let y,mo,d;if(dm[1])[,y,mo,d]=dm;else[,d,mo,y]=dm;const iso=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;set('date',iso);found.push('التاريخ: '+iso)}
-  status.textContent=found.length?'تم ملء بعض الخانات مبدئيًا: '+found.join(' — ')+'. راجعها يدويًا؛ قراءة النص لا تعني اعتماد كل صف.':'تمت قراءة الصورة، لكن لم تُستخرج حقول مؤكدة. راجع النص وأدخل البيانات يدويًا.';
- }catch(err){status.textContent=err.message||'حدث خطأ أثناء قراءة الصورة. يمكنك إدخال البيانات يدويًا.'}
+  const prepared=await prepareSalesCardImage(file);status.textContent='جارٍ قراءة الجدول بالعربية والإنجليزية…';
+  const worker=await getSalesOcrWorker(status);const result=await worker.recognize(prepared||file);
+  const raw=result?.data?.text||'';out.style.display='block';out.textContent='النص المستخرج للمساعدة في المراجعة:\n'+(raw||'لم يتم التعرف على نص واضح');
+  const w=result?.data?.words||[],rows=salesOcrRowsFromWords(w,result?.data?.imageSize?.width||1900,result?.data?.imageSize?.height||1900);
+  if(rows.length){status.textContent=`تم رصد ${rows.length} صفوف مبدئيًا. راجع كل البيانات قبل الاعتماد.`;showSalesOcrReview(rows,modalEl)}
+  else{status.textContent='لم أستطع تحديد صفوف مؤكدة آليًا. يمكنك إضافة الصفوف يدويًا في جدول المراجعة.';showSalesOcrReview([],modalEl)}
+ }catch(err){status.textContent=err.message||'حدث خطأ أثناء قراءة الصورة. يمكنك إدخال البيانات يدويًا.';showSalesOcrReview([],modalEl)}
  finally{buttons.forEach(b=>b.disabled=false)}
 }
-function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPrice=false){
- const m=document.createElement('div');m.className='md';
+
+function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPrice=false,partyId=null){
+ const m=document.createElement('div');m.className='md';m.dataset.partyId=partyId==null?'':String(partyId);
  m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${esc(initialDate||today())}">`+(cur==='sales'?`<div class="card" style="margin:10px 0;padding:10px"><div class="bar" style="gap:8px"><button type="button" class="btn au" id="scanSalesCameraBtn" style="flex:1">📷 تصوير بالكاميرا</button><button type="button" class="btn" id="scanSalesGalleryBtn" style="flex:1">🖼️ اختيار صورة</button></div><input id="salesCardCamera" type="file" accept="image/*" capture="environment" style="display:none"><input id="salesCardGallery" type="file" accept="image/*" style="display:none"><small id="salesOcrStatus" style="display:block;margin-top:7px;color:var(--m)">اختر التصوير بالكاميرا أو صورة محفوظة في المعرض. ستظهر النتائج للمراجعة قبل الحفظ.</small><div id="salesOcrText" style="display:none;white-space:pre-wrap;max-height:140px;overflow:auto;font-size:12px;margin-top:8px;border-top:1px solid var(--b);padding-top:8px"></div></div>`:'')+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${[...f.o,...(f.v!==undefined&&!f.o.includes(f.v)?[f.v]:[])].map(o=>`<option ${String(f.v??'')===String(o)?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">${cur==='gear'?'إجمالي العدد':'الإجمالي المحسوب تلقائيًا'}</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
  document.body.appendChild(m);const g=n=>m.querySelector(`[name=${n}]`);
  if(cur==='sales'){const cameraBtn=m.querySelector('#scanSalesCameraBtn'),galleryBtn=m.querySelector('#scanSalesGalleryBtn'),cameraInput=m.querySelector('#salesCardCamera'),galleryInput=m.querySelector('#salesCardGallery');cameraBtn.onclick=()=>cameraInput.click();galleryBtn.onclick=()=>galleryInput.click();for(const input of [cameraInput,galleryInput])input.onchange=async()=>{const file=input.files?.[0];if(file)await readSalesCardImage(file,m);input.value='';};}
@@ -595,7 +652,7 @@ function addParty(s){modal('إضافة '+s.p,[{k:'name',l:'الاسم',t:'txt',r
 function addOp(s,p){
  const fields=s.f.map(f=>{if(f.k!=='price')return f;const t=s.f.find(x=>x.k==='type')?.o?.[0]||'';if(['jal','nawala','khar','buy','sales'].includes(s.id))return {...f,v:db.pr[s.id+':'+t]??db.pr[s.id+':'+(t==='كاسات'?'كسات':t)]??''};return f});
  const preview=v=>{if(s.id==='gear')return numVal(v.qty);if(s.id==='nafar')return v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||today(),price:0})):0;if(s.calc)return s.calc(v);const q=v.qty!==undefined&&v.qty!==''?numVal(v.qty):1;const d=Math.min(100,Math.max(0,Number(v.disc)||0));return q*numVal(v.price)*(1-d/100)};
- modal(s.op+' — '+p.name,fields,v=>{if(s.id==='nafar')v.price=v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||today(),price:0})):0;p.e.push({k:'op',id:Date.now(),...v,manualPrice:v.manualPrice===true})},'حفظ',preview)
+ modal(s.op+' — '+p.name,fields,v=>{if(s.id==='nafar')v.price=v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||today(),price:0})):0;p.e.push({k:'op',id:Date.now(),...v,manualPrice:v.manualPrice===true})},'حفظ',preview,today(),false,p.id)
 }
 function addPay(s,p){modal(s.pay+' — '+p.name,[num('amount','المبلغ',1),txt('note','ملاحظة')],v=>p.e.push({k:'pay',id:Date.now(),...v}),'حفظ',v=>numVal(v.amount))}
 function addGearMovement(p,kind){const label=kind==='gear_paid'?'تسجيل المدفوع':'تسجيل المستلم';modal(label+' — '+p.name,[num('qty','العدد',1),txt('note','ملاحظة')],v=>p.e.push({k:kind,id:Date.now(),...v}),'حفظ',v=>numVal(v.qty))}
@@ -666,7 +723,7 @@ function sec(s){
  return`<h1>${s.n}</h1>`+stats(summary)+`<div class="bar"><button class="btn" onclick="addParty(S.find(x=>x.id=='${s.id}'))">+ إضافة ${s.p}</button><input placeholder="🔍 بحث بالاسم" oninput="fq(this.value)" style="flex:1;min-width:140px"></div>`+
  (ps.length?ps.map(p=>{const x=tot(s,p);return`<div class="card pc" onclick="pid=${p.id};R()"><span class="av">${esc(p.name).slice(0,1)}</span><b style="flex:1;margin:0 10px">${esc(p.name)}</b><span>${s.pay?`الباقي <b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b>`:`<b>${fm(x.t)}</b>`}</span></div>`}).join(''):'<div class="card empty">لسه مفيش حسابات — اضغط «إضافة»</div>')}
 function globalStmt(){
- const m=document.createElement('div');m.className='md';
+ const m=document.createElement('div');m.className='md';m.dataset.partyId=partyId==null?'':String(partyId);
  m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في التصفية الكلية PDF.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${(()=>{const ds=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>ds.push(e.date))));return ds.length?ds.sort()[0]:today()})()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><div class="bar" style="margin-top:14px"><button class="btn" id="globalPrint">🖨️ طباعة مباشرة</button><button class="btn au" id="globalShare">مشاركة عبر واتساب</button><button class="btn" id="globalCancel">إلغاء</button></div></div>`;
  document.body.appendChild(m);m.querySelector('#globalCancel').onclick=()=>m.remove();
  const buildReport=(from,to)=>{
