@@ -1,7 +1,7 @@
 Sina Pure Foods — PWA package
 
 Contents
-- index.html: your supplied latest site, with PWA install support added
+- index.html: your supplied latest site with the three requested changes and PWA cache version v19
 - manifest.webmanifest: app name, icon and standalone display settings
 - service-worker.js: caches the app shell and successfully loaded libraries for later visits
 - icons/: app icons generated from the logo embedded in the supplied site
@@ -17,11 +17,10 @@ This is a PWA shell conversion, not a rewrite of the accounting data layer. The 
 Store publishing
 This package installs directly from the HTTPS website. Google Play / Microsoft Store publication is a separate optional packaging and review process.
 
-Update — December 2026
-- Sales pricing now supports an independent date-bounded price for each product and each grade (first/second).
-- Sales and processing forms display the scheduled unit price immediately after selecting the item/grade and date; quantity changes update the calculated total.
-- Processing (kharit) uses its item/date seasonal price and includes the existing Genowa option in the pricing list.
-- Operations explicitly marked as automatic (and legacy operations with no saved unit price) recalculate from the applicable date-based plan. Manually entered prices remain unchanged.
-- Changing a pricing plan updates calculated totals for eligible saved operations; it does not create or duplicate transactions.
-- The service-worker cache version was incremented so deployed clients fetch the updated application shell.
-- Firebase Authentication and Firestore integration/configuration were retained.
+Update existing installation
+- Upload/replace the contents of hwary_work on the same HTTPS website root (do not just open the ZIP).
+- The service worker cache was bumped to v19 so the installed PWA can activate the new index.html.
+- After upload, close the installed app completely, reopen it while online, and if it still shows old content, clear the site's stored data/cache in the browser and reopen.
+
+
+الإصدار v19 — إضافة تصوير كارتة المبيعات: من نافذة إضافة عملية بيع اضغط زر تصوير كارتة المبيعات، اسمح للكاميرا، ثم راجع البيانات المستخرجة وعدّلها قبل الحفظ. تتطلب قراءة OCR اتصالًا بالإنترنت عند أول استخدام لتحميل محرك القراءة وبيانات اللغة العربية والإنجليزية. قراءة الخط اليدوي قد لا تكون دقيقة؛ لا تحفظ قبل مراجعة كل خانة.
