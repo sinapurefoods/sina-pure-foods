@@ -573,12 +573,14 @@ async function prepareSalesCardImage(file){
 }
 // يمسح خطوط الجدول الأفقية والعمودية الطويلة (بعد تعديل الميل) لأنها تُقرأ خطأ كحروف وتفسد القراءة.
 function salesOcrStripLines(d,W,H){
+ // حماية: لا نمسح شيئًا إذا كانت الصورة داكنة أصلًا (خلفية/ظل) حتى لا نمحو الكارتة.
+ {let dk=0,n=0;for(let i=0;i<W*H;i+=7){n++;if(d[i*4]<110)dk++}if(dk/n>.25)return}
  const dark=(x,y)=>d[(y*W+x)*4]<110;
  // horizontal
  const minH=W*.35;
- for(let y=0;y<H;y++){let run=0,gap=0,start=0;for(let x=0;x<=W;x++){const dk=x<W&&dark(x,y);if(dk){if(run===0)start=x;run++;gap=0}else{if(x<W&&++gap<=4&&run>0)continue;if(run>=minH){for(let xx=start;xx<x-gap+1&&xx<W;xx++){d[(y*W+xx)*4]=d[(y*W+xx)*4+1]=d[(y*W+xx)*4+2]=255}}run=0;gap=0}}}
+ for(let y=0;y<H;y++){let run=0,gap=0,start=0;for(let x=0;x<=W;x++){const dk=x<W&&dark(x,y);if(dk){if(run===0)start=x;run++;gap=0}else{if(x<W&&++gap<=4&&run>0)continue;if(run>=minH&&(()=>{const mx=start+(run>>1);let t=1;for(let k=1;k<14&&y-k>=0&&dark(mx,y-k);k++)t++;for(let k=1;k<14&&y+k<H&&dark(mx,y+k);k++)t++;return t<=9})()){for(let xx=start;xx<x-gap+1&&xx<W;xx++){d[(y*W+xx)*4]=d[(y*W+xx)*4+1]=d[(y*W+xx)*4+2]=255}}run=0;gap=0}}}
  const minV=H*.35;
- for(let x=0;x<W;x++){let run=0,gap=0,start=0;for(let y=0;y<=H;y++){const dk=y<H&&dark(x,y);if(dk){if(run===0)start=y;run++;gap=0}else{if(y<H&&++gap<=4&&run>0)continue;if(run>=minV){for(let yy=start;yy<y-gap+1&&yy<H;yy++){d[(yy*W+x)*4]=d[(yy*W+x)*4+1]=d[(yy*W+x)*4+2]=255}}run=0;gap=0}}}
+ for(let x=0;x<W;x++){let run=0,gap=0,start=0;for(let y=0;y<=H;y++){const dk=y<H&&dark(x,y);if(dk){if(run===0)start=y;run++;gap=0}else{if(y<H&&++gap<=4&&run>0)continue;if(run>=minV&&(()=>{const my=start+(run>>1);let t=1;for(let k=1;k<14&&x-k>=0&&dark(x-k,my);k++)t++;for(let k=1;k<14&&x+k<W&&dark(x+k,my);k++)t++;return t<=9})()){for(let yy=start;yy<y-gap+1&&yy<H;yy++){d[(yy*W+x)*4]=d[(yy*W+x)*4+1]=d[(yy*W+x)*4+2]=255}}run=0;gap=0}}}
 }
 // يرجع زاوية ميل الأسطر بالدرجات (موجب = ينزل لليمين) بالبحث عن أحدّ إسقاط أفقي للحبر.
 function salesOcrEstimateSkew(gray,W,H){
@@ -679,7 +681,7 @@ async function getSalesOcrWorker(status){
 }
 function showSalesOcrReview(rows,modalEl,note){
  const old=modalEl.querySelector('#salesOcrReview');old?.remove();
- if(!document.getElementById('salesOcrStyle')){const st=document.createElement('style');st.id='salesOcrStyle';st.textContent='#salesOcrReview table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}#salesOcrReview td,#salesOcrReview th{padding:3px;border:1px solid var(--b);vertical-align:middle}#salesOcrReview input,#salesOcrReview select{width:100%;min-width:64px;box-sizing:border-box;font-size:13px;padding:5px 3px}#salesOcrReview input[type=date]{min-width:128px}#salesOcrReview .ocrBad{outline:2px solid #dc2626;outline-offset:-1px}#salesOcrReview .ocrLow{outline:2px solid #d97706;outline-offset:-1px}';document.head.appendChild(st)}
+ if(!document.getElementById('salesOcrStyle')){const st=document.createElement('style');st.id='salesOcrStyle';st.textContent='#salesOcrReview table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}#salesOcrReview td,#salesOcrReview th{padding:3px;border:1px solid var(--b);vertical-align:middle}#salesOcrReview input,#salesOcrReview select{width:100%;min-width:64px;box-sizing:border-box;font-size:13px;padding:5px 3px}#salesOcrReview input[type=date]{min-width:128px}#salesOcrReview .ocrBad{outline:2px solid #dc2626;outline-offset:-1px}#salesOcrReview .ocrLow{outline:2px solid #d97706;outline-offset:-1px}@media(max-width:700px){#salesOcrReview table,#salesOcrReview tbody{display:block;min-width:0}#salesOcrReview thead{display:none}#salesOcrReview tr[data-row]{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--b);border-radius:10px;padding:8px;margin-top:10px}#salesOcrReview tr[data-row] td{display:block;border:0;padding:0}#salesOcrReview tr[data-row] td::before{content:attr(data-label);display:block;font-size:11px;color:var(--m);margin-bottom:2px}#salesOcrReview tr[data-row] td[data-n]{grid-column:1/-1;font-weight:700}#salesOcrReview tr[data-info]{display:block}#salesOcrReview tr[data-info] td{display:block;border:0}#salesOcrReview input[type=date],#salesOcrReview input,#salesOcrReview select{min-width:0;width:100%;height:42px;font-size:15px}}';document.head.appendChild(st)}
  const wrap=document.createElement('div');wrap.id='salesOcrReview';wrap.style.cssText='margin-top:12px;border-top:1px solid var(--b);padding-top:10px';
  wrap.innerHTML=`<b>مراجعة صفوف الكارتة (<span id="salesOcrCount">0</span>)</b><small style="display:block;color:var(--m);margin:5px 0">الخانات الحمراء فارغة أو غير واضحة ويجب إكمالها، والبرتقالية قراءتها ضعيفة وتحتاج مراجعة. لم يُخمَّن أي شيء: النص الباهت داخل الخانة هو ما قرأه البرنامج فقط. السعر اتركه فارغًا لاستخدام تسعيرة العميل حسب التاريخ.${note?'<br>'+note:''}</small><div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table><thead><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>الدرجة</th><th>الكمية (كجم)</th><th>السعر</th><th>الخصم %</th><th></th></tr></thead><tbody id="salesOcrReviewRows"></tbody></table></div><button type="button" class="btn" id="salesOcrAddRow" style="margin-top:8px">＋ إضافة صف</button><button type="button" class="btn au" id="salesOcrCommit" style="margin:8px 0;width:100%">اعتماد الصفوف وإضافتها للكارتة</button>`;
  modalEl.querySelector('#salesOcrText')?.after(wrap);
@@ -694,7 +696,7 @@ function showSalesOcrReview(rows,modalEl,note){
  function addRow(r={}){
   const tr=document.createElement('tr');tr.dataset.row='1';tr._low=Object.assign({},r.low||{});
   const ph=k=>escv(r.hint?.[k]||'');
-  tr.innerHTML=`<td data-n></td><td><input type="date" data-k="date" value="${escv(r.date||'')}" title="${ph('date')}"></td><td><select data-k="type">${opts(types,r.type)}</select></td><td><select data-k="grade">${opts(gradesFor(r.type),r.grade)}</select></td><td><input type="number" min="0" step="any" inputmode="decimal" data-k="qty" value="${escv(r.qty||'')}" placeholder="${ph('qty')}"></td><td><input type="number" min="0" step="any" inputmode="decimal" data-k="price" value="${escv(r.price||'')}" placeholder="${ph('price')}"></td><td><input type="number" min="0" max="100" step="any" inputmode="decimal" data-k="disc" value="${escv(r.disc||'')}" placeholder="${ph('disc')}"></td><td><button type="button" class="btn au" data-del title="حذف الصف">✕</button></td>`;
+  tr.innerHTML=`<td data-n></td><td data-label="التاريخ"><input type="date" data-k="date" value="${escv(r.date||'')}" title="${ph('date')}"></td><td data-label="النوع"><select data-k="type">${opts(types,r.type)}</select></td><td data-label="الدرجة"><select data-k="grade">${opts(gradesFor(r.type),r.grade)}</select></td><td data-label="الكمية (كجم)"><input type="number" min="0" step="any" inputmode="decimal" data-k="qty" value="${escv(r.qty||'')}" placeholder="${ph('qty')}"></td><td data-label="السعر"><input type="number" min="0" step="any" inputmode="decimal" data-k="price" value="${escv(r.price||'')}" placeholder="${ph('price')}"></td><td data-label="الخصم %"><input type="number" min="0" max="100" step="any" inputmode="decimal" data-k="disc" value="${escv(r.disc||'')}" placeholder="${ph('disc')}"></td><td style="grid-column:1/-1"><button type="button" class="btn au" data-del title="حذف الصف">✕ حذف الصف</button></td>`;
   const info=document.createElement('tr');info.dataset.info='1';info.innerHTML=`<td colspan="8" style="font-size:11px;color:var(--m)">${r.inferred?'صف لم يُقرأ — يبدو أن الكارتة فيها صفًا هنا؛ أكمله أو احذفه. ':''}النص الأصلي: ${escv(r.raw||'—')}${r.hint?.date?' | التاريخ المقروء: '+ph('date'):''}</td>`;
   tr.querySelector('[data-del]').onclick=()=>{info.remove();tr.remove();renum()};
   tr.querySelector('[data-k="type"]').onchange=e=>{const g=tr.querySelector('[data-k="grade"]'),cur=g.value;g.innerHTML=opts(gradesFor(e.target.value),cur);if(g.value!==cur)g.value='';mark(tr)};
@@ -729,17 +731,25 @@ async function readSalesCardImage(file,modalEl){
  buttons.forEach(b=>b.disabled=true);status.textContent='جارٍ تجهيز الصورة وتحسينها…';
  try{
   const prep=await prepareSalesCardImage(file);status.textContent='جارٍ قراءة الجدول بالعربية والإنجليزية…';
-  const worker=await getSalesOcrWorker(status),input=prep.clean||prep.canvas||prep.blob||file;
+  const worker=await getSalesOcrWorker(status);
   const W=prep.width||0,H=prep.height||0,vlines=prep.canvas?salesOcrFindVLines(prep.canvas):[];
-  let best=null,bestScore=-1,bestRaw='';
-  // تخطيطان مختلفان؛ نعتمد الأكثر صفوفًا وقيمًا مفهومة (وليس الأكثر كلمات فقط).
-  for(const psm of [6,11]){try{await worker.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:psm,tessedit_char_whitelist:''});const cand=await worker.recognize(input),words=cand?.data?.words||[];
-    const cw=W||Math.max(1,...words.map(w=>w.bbox?.x1||0)),ch=H||Math.max(1,...words.map(w=>w.bbox?.y1||0)),info=salesOcrColumnBounds(words,cw,vlines),parsed=salesOcrParseRows(words,cw,ch,info),sc=salesOcrScore(parsed.rows);
-    if(!best||sc>bestScore){bestScore=sc;best={parsed,info,cw};bestRaw=cand?.data?.text||''}}catch(e){if(!best)throw e}}
-  out.style.display='block';out.textContent='النص المستخرج للمساعدة في المراجعة:\n'+(bestRaw||'لم يتم التعرف على نص واضح');
+  let best=null,bestScore=-1,bestRaw='',usedCv=null,diag=[];
+  // نجرّب ثلاث مدخلات بالترتيب (بعد مسح الخطوط، ثم قبله، ثم الصورة الأصلية) حتى نحصل على صفوف.
+  const inputs=[['صورة منظّفة',prep.clean,prep.clean],['صورة محسّنة',prep.canvas,prep.canvas],['الصورة الأصلية',file,null]].filter(x=>x[1]);
+  for(const [label,input,cv] of inputs){
+   status.textContent=`جارٍ قراءة الجدول (${label})…`;let got=false;
+   for(const psm of [6,11]){try{await worker.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:psm,tessedit_char_whitelist:''});const cand=await worker.recognize(input),words=cand?.data?.words||[];
+    const cw=cv?W:Math.max(1,...words.map(w=>w.bbox?.x1||0)),ch=cv?H:Math.max(1,...words.map(w=>w.bbox?.y1||0)),info=salesOcrColumnBounds(words,cw,cv?vlines:[]),parsed=salesOcrParseRows(words,cw,ch,info),sc=salesOcrScore(parsed.rows);
+    diag.push(`${label}/psm${psm}: ${words.length} كلمة، ${parsed.rows.length} صف`);
+    if(parsed.rows.length&&(!best||sc>bestScore)){bestScore=sc;best={parsed,info,cw};bestRaw=cand?.data?.text||'';usedCv=cv;got=true}
+    else if(!bestRaw&&cand?.data?.text)bestRaw=cand.data.text}catch(e){diag.push(`${label}/psm${psm}: خطأ ${e.message||e}`)}}
+   if(got)break;
+  }
+  if(prep.canvas)diag.unshift(`الصورة ${W}×${H}، الميل ${prep.angle}°`);
+  out.style.display='block';out.textContent='النص المستخرج للمساعدة في المراجعة:\n'+(bestRaw||'لم يتم التعرف على نص واضح')+'\n— تشخيص: '+diag.join(' | ');
   if(!best||!best.parsed.rows.length){status.textContent='لم أستطع تحديد صفوف آليًا. أضف الصفوف يدويًا في جدول المراجعة.';showSalesOcrReview([],modalEl);return}
   const rows=best.parsed.rows;
-  let fixed=0;try{fixed=await salesOcrRescan(worker,prep.clean||prep.canvas,rows,best.info.b,status)}catch(e){}
+  let fixed=0;try{fixed=await salesOcrRescan(worker,usedCv,rows,best.info.b,status)}catch(e){}
   const missing=best.parsed.missing,note=(missing?`⚠ أُضيف ${missing} صف فارغ لأن الكارتة تبدو فيها صفوف لم تُقرأ. `:'')+(fixed?`تمت قراءة ${fixed} خانة بقراءة ثانية (علامتها برتقالية). `:'');
   status.textContent=`تم رصد ${rows.filter(r=>!r.inferred).length} صفًا. راجع كل البيانات قبل الاعتماد.`;showSalesOcrReview(rows,modalEl,note);
  }catch(err){status.textContent=err.message||'حدث خطأ أثناء قراءة الصورة. يمكنك إدخال البيانات يدويًا.';showSalesOcrReview([],modalEl)}
