@@ -326,7 +326,7 @@ const S=[
 {id:'jal',n:'الجلابة',p:'جلاب',op:'توريد جديد',pay:'دفعت',f:[sel('type','نوع الخرشوف',['فرنساوي','بلدي','غير ذلك']),num('qty','الكمية',1),num('price','سعر صافي'),num('disc','نسبة الخصم %')]},
 {id:'buy',n:'المشتريات',p:'بائع',op:'كارتة مشتريات',pay:'دفعت',f:[sel('type','النوع',TY),sel('grade','الدرجة',GR),num('qty','الكمية (كيلو)',1),num('price','سعر صافي'),num('disc','نسبة الخصم %')]},
 {id:'nawala',n:'النوالات',p:'عاملة',op:'تقشير جديد',pay:'دفعت',f:[sel('type','الصنف',['هارت','كاسات','حشو']),num('qty','عدد القطع',1),num('price','سعر القطعة')]},
-{id:'khar',n:'التخريط',p:'مخرّط',op:'تخريط جديد',pay:'دفعت',f:[sel('type','شكل التخريط',['قطع','قرص','شرائح','جنوة','هارت','كاسات','حوش']),num('qty','عدد البراميل',1),num('price','سعر البرميل')]},
+{id:'khar',n:'التخريط',p:'مخرّط',op:'تخريط جديد',pay:'دفعت',f:[sel('type','شكل التخريط',['قطع','قرص','شرائح','حدوه']),num('qty','عدد البراميل',1),num('price','سعر البرميل')]},
 {id:'nafar',n:'أنفار النوالة',p:'نفر',op:'تسجيل يوم',pay:'دفعت',f:[sel('type','الحضور والغياب',['حضور','غياب']),txt('note','ملاحظة')],calc:e=>e.type==='حضور'?(+(e.price||0)):0},
 {id:'exp',n:'المصاريف والعربيات',solo:1,p:'مصروفات',op:'مصروف جديد',f:[sel('type','النوع',['أكل','بنزين','عربية','سجاير','سكاكين','أخرى']),txt('note','وصف'),num('price','المبلغ',1)],calc:e=>+e.price||0},
 {id:'gear',n:'العدة',p:'صنف',op:'إضافة عدة',f:[txt('note','الوصف'),num('qty','العدد',1)]},
@@ -350,7 +350,7 @@ const effectiveOperationPrice=(s,e)=>{
   const p=jalScheduledPrice(e.type,e.date);if(p!==null)return p;
  }
  if(s.id==='sales'){
-  const p=salesScheduledPrice(e.type,e.date);if(p!==null)return p;
+  const p=salesScheduledPrice(e.type,e.grade,e.date);if(p!==null)return p;
  }
  if(s.id==='buy'){
   const p=purchaseScheduledPrice(e.type,e.date);if(p!==null)return p;
@@ -497,20 +497,28 @@ function matchingPeriod(list,date){
  const found=list.filter(p=>p&&p.enabled!==false&&p.start&&p.end&&date>=p.start&&date<=p.end);
  return found.length?found[found.length-1]:null;
 }
-function salesScheduledPrice(type,date){
- const p=matchingPeriod(pricingList('sales',priceTypeKey(type)),date);if(p&&p.price!==''&&p.price!==undefined)return Number(p.price);
+function salesScheduledPrice(type,grade,date){
+ const key=type==='فريش (صادر)'?`${type}:${grade}`:`${type}:${grade}`;
+ const p=matchingPeriod(pricingList('sales',priceTypeKey(key)),date);if(p&&p.price!==''&&p.price!==undefined)return Number(p.price);
+ // Compatibility: retain older product-level periods and saved price plans.
+ const oldPeriod=matchingPeriod(pricingList('sales',priceTypeKey(type)),date);if(oldPeriod&&oldPeriod.price!==''&&oldPeriod.price!==undefined)return Number(oldPeriod.price);
  const legacy=db.salesPricePlans?.[type];if(legacy?.enabled===true&&legacy.start&&legacy.end&&date>=legacy.start&&date<=legacy.end&&legacy.price!==''&&legacy.price!==undefined)return Number(legacy.price);
  return null;
 }
-function saveSalesPricePlan(type){
- const priceText=$('salesPrice_'+type).value,start=$('salesStart_'+type).value,end=$('salesEnd_'+type).value,price=Number(priceText);
- if(priceText===''||!Number.isFinite(price)||price<0||!start||!end||end<start){alert('اكتب سعرًا صحيحًا للصنف وحدد فترة صحيحة من تاريخ إلى تاريخ');return}
- const list=pricingList('sales',priceTypeKey(type));list.push({price,start,end,enabled:true,createdAt:new Date().toISOString()});
- db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'تسعير مبيعات: '+type,count:1,start,end,price});
- save();toast('تم حفظ فترة تسعير '+type+' وإعادة حساب المبيعات داخلها');R();
+function salesPriceFieldId(type,grade,part){return 'sales'+part+'_'+encodeURIComponent(type)+'_'+encodeURIComponent(grade)}
+function saveSalesPricePlan(type,grade){
+ const priceText=$(salesPriceFieldId(type,grade,'Price')).value,start=$(salesPriceFieldId(type,grade,'Start')).value,end=$(salesPriceFieldId(type,grade,'End')).value,price=Number(priceText);
+ if(priceText===''||!Number.isFinite(price)||price<0||!start||!end||end<start){alert('اكتب سعرًا صحيحًا وحدد فترة صحيحة من تاريخ إلى تاريخ');return}
+ const key=`${type}:${grade}`,list=pricingList('sales',priceTypeKey(key));list.push({price,start,end,enabled:true,createdAt:new Date().toISOString()});
+ db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'تسعير مبيعات: '+type+' — '+grade,count:1,start,end,price});
+ save();toast('تم حفظ فترة تسعير '+type+' — '+grade+' وإعادة حساب المبيعات داخلها');R();
 }
-function stopSalesPricePlan(type,index){const list=pricingList('sales',priceTypeKey(type));if(list[index])list[index].enabled=false;else if(db.salesPricePlans?.[type])db.salesPricePlans[type].enabled=false;save();toast('تم إيقاف فترة تسعير '+type);R()}
-function modal(title,fields,ok,btn,preview,initialDate=today()){
+function stopSalesPricePlan(type,grade,index){const list=pricingList('sales',priceTypeKey(`${type}:${grade}`));if(list[index])list[index].enabled=false;save();toast('تم إيقاف فترة تسعير '+type+' — '+grade);R()}
+function salesPricingEditor(type,variants){
+ const label=type==='فريش (صادر)'?'فريش (صادر)':type;
+ return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer">${label}</summary>${variants.map(grade=>{const list=pricingList('sales',priceTypeKey(`${type}:${grade}`)),priceId=salesPriceFieldId(type,grade,'Price'),startId=salesPriceFieldId(type,grade,'Start'),endId=salesPriceFieldId(type,grade,'End');return `<div style="border-top:1px dashed var(--b);padding:10px 0"><b>${grade}</b><small style="display:block;color:var(--m)">${list.filter(x=>x.enabled!==false).length} فترة مفعّلة</small><div class="grid"><label>السعر<input id="${priceId}" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر"></label><label>من تاريخ<input id="${startId}" type="date" value="${today()}"></label><label>إلى تاريخ<input id="${endId}" type="date" value="${today()}"></label></div><button class="btn" onclick="saveSalesPricePlan('${type}','${grade}')">إضافة فترة سعر ${label} — ${grade}</button>${planRows(list,`stopSalesPricePlan('${type}','${grade}',INDEX)`)}</div>`}).join('')}</details>`;
+}
+function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPrice=false){
  const m=document.createElement('div');m.className='md';
  m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${esc(initialDate||today())}">`+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${[...f.o,...(f.v!==undefined&&!f.o.includes(f.v)?[f.v]:[])].map(o=>`<option ${String(f.v??'')===String(o)?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">${cur==='gear'?'إجمالي العدد':'الإجمالي المحسوب تلقائيًا'}</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
  document.body.appendChild(m);const g=n=>m.querySelector(`[name=${n}]`);
@@ -519,11 +527,11 @@ function modal(title,fields,ok,btn,preview,initialDate=today()){
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
  const applyScheduledPrice=()=>{const p=g('price'),t=g('type'),d=g('date');if(!p||!d||p.dataset.manualEdited==='1')return;const section=S.find(x=>x.id===cur);if(!section)return;const base=p.dataset.basePrice??'';const v=effectiveOperationPrice(section,{type:t?.value||'',date:d.value,price:base});p.value=v===null||v===undefined?base:v;p.dataset.autoPrice=v!==null&&v!==undefined?'1':'0';updatePreview()};
  if(g('price'))g('price').addEventListener('input',()=>{g('price').dataset.manualEdited='1';g('price').dataset.autoPrice='0';updatePreview()});
- if(g('price')){g('price').dataset.basePrice=fields.find(f=>f.k==='price')?.v??'';g('price').dataset.manualEdited=fields.find(f=>f.k==='price')?.manual?'1':'0';}
+ if(g('price')){g('price').dataset.basePrice=fields.find(f=>f.k==='price')?.v??'';g('price').dataset.manualEdited=initialManualPrice?'1':'0';}
  if(fields.find(f=>f.k=='type'))g('type').onchange=()=>{const p=g('price'),type=g('type').value;
   if(cur==='sales'){const grade=g('grade');if(grade){const choices=type==='فريش (صادر)'?['بلدي','فرنساوي']:GR;const previous=grade.value;grade.innerHTML=choices.map(x=>`<option>${x}</option>`).join('');if(choices.includes(previous))grade.value=previous;}}
   if(['jal','nawala','khar','buy','sales'].includes(cur)){if(p){const key=cur+':'+type,legacyKey=cur+':'+(type==='كاسات'?'كسات':type);if(db.pr[key]!==undefined)p.dataset.basePrice=db.pr[key];else if(db.pr[legacyKey]!==undefined)p.dataset.basePrice=db.pr[legacyKey];p.dataset.manualEdited='0'}applyScheduledPrice()}else if(p&&!p.value&&db.pr[cur+':'+type])p.value=db.pr[cur+':'+type];updatePreview()};
- if(cur==='sales'&&g('type')?.value==='فريش (صادر)'){const grade=g('grade');if(grade){grade.innerHTML=['بلدي','فرنساوي'].map(x=>`<option>${x}</option>`).join('');if(!['بلدي','فرنساوي'].includes(grade.value))grade.value='بلدي';}}
+ if(cur==='sales'&&g('type')?.value==='فريش (صادر)')g('type').onchange();
  if(['jal','nawala','khar','buy','sales'].includes(cur)){g('date')?.addEventListener('change',applyScheduledPrice);applyScheduledPrice()}
  if(cur==='nafar')g('date')?.addEventListener('change',updatePreview);
  updatePreview();
@@ -542,12 +550,12 @@ function addPay(s,p){modal(s.pay+' — '+p.name,[num('amount','المبلغ',1),
 function addGearMovement(p,kind){const label=kind==='gear_paid'?'تسجيل المدفوع':'تسجيل المستلم';modal(label+' — '+p.name,[num('qty','العدد',1),txt('note','ملاحظة')],v=>p.e.push({k:kind,id:Date.now(),...v}),'حفظ',v=>numVal(v.qty))}
 function editE(sid,pi,id){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi),e=p?.e.find(x=>x.id==id);if(!s||!p||!e)return;
- const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:(s.id==='gear'&&(e.k==='gear_paid'||e.k==='gear_received'))?[{k:'qty',l:'العدد',t:'num',req:1,v:e.qty},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:s.f.map(f=>({...f,v:e[f.k]??'',...(f.k==='price'?{manual:e.manualPrice===true}:{})}));
+ const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:(s.id==='gear'&&(e.k==='gear_paid'||e.k==='gear_received'))?[{k:'qty',l:'العدد',t:'num',req:1,v:e.qty},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:s.f.map(f=>({...f,v:e[f.k]??''}));
  modal('تعديل '+(e.k==='pay'?(s.pay||'دفعة'):(s.op||'العملية'))+' — '+p.name,fields,v=>{
   const updated={...e,...v,id:e.id,k:e.k,manualPrice:v.manualPrice===true?true:e.manualPrice};
   if(e.k!=='pay'&&s.id==='nafar')updated.price=updated.type==='حضور'?numVal(effectiveOperationPrice(s,{type:updated.type,date:updated.date||today(),price:updated.price||0})):0;
   Object.assign(e,updated);
- },'حفظ',e.k==='pay'?v=>numVal(v.amount):s.id==='gear'?v=>numVal(v.qty):s.id==='nafar'?v=>v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||e.date,price:e.price||0})):0:v=>s.calc?s.calc(v):(v.qty!==undefined&&v.qty!==''?numVal(v.qty):1)*numVal(v.price)*(1-(Math.min(100,Math.max(0,Number(v.disc)||0))/100)),e.date);
+ },'حفظ',e.k==='pay'?v=>numVal(v.amount):s.id==='gear'?v=>numVal(v.qty):s.id==='nafar'?v=>v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||e.date,price:e.price||0})):0:v=>s.calc?s.calc(v):(v.qty!==undefined&&v.qty!==''?numVal(v.qty):1)*numVal(v.price)*(1-(Math.min(100,Math.max(0,Number(v.disc)||0))/100)),e.date,e.manualPrice===true);
 }
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
@@ -576,7 +584,7 @@ function detail(s,p){
     ${s.id==='nafar'?`<div class="person-metric"><small>عدد أيام الحضور</small><b>${fm(p.e.filter(e=>e.k!=='pay'&&e.type==='حضور').length)}</b></div>`:''}
     ${s.id==='khar'?`
      <div class="person-metric"><small>إجمالي عدد البراميل</small><b>${fm(p.e.filter(e=>e.k!=='pay').reduce((a,e)=>a+(+e.qty||0),0))}</b></div>
-     ${['قطع','قرص','شرائح','جنوة','هارت','كاسات','حوش'].map(t=>`<div class="person-metric"><small>عدد ${t}</small><b>${fm(p.e.filter(e=>e.k!=='pay'&&e.type===t).reduce((a,e)=>a+(+e.qty||0),0))}</b></div>`).join('')}
+     ${['قطع','قرص','شرائح','حدوه'].map(t=>`<div class="person-metric"><small>عدد ${t}</small><b>${fm(p.e.filter(e=>e.k!=='pay'&&e.type===t).reduce((a,e)=>a+(+e.qty||0),0))}</b></div>`).join('')}
     `:''}
     ${s.id==='nawala'?`
      ${['هارت','كاسات','حشو'].map(t=>`<div class="person-metric"><small>عدد ${t}</small><b>${fm(p.e.filter(e=>e.k!=='pay'&&e.type===t).reduce((a,e)=>a+(+e.qty||0),0))}</b></div>`).join('')}
@@ -610,29 +618,32 @@ function globalStmt(){
  const m=document.createElement('div');m.className='md';
  m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في التصفية الكلية PDF.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${(()=>{const ds=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>ds.push(e.date))));return ds.length?ds.sort()[0]:today()})()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><div class="bar" style="margin-top:14px"><button class="btn" id="globalPrint">🖨️ طباعة مباشرة</button><button class="btn au" id="globalShare">مشاركة عبر واتساب</button><button class="btn" id="globalCancel">إلغاء</button></div></div>`;
  document.body.appendChild(m);m.querySelector('#globalCancel').onclick=()=>m.remove();
- const runGlobal=async(mode)=>{
-  const from=m.querySelector('#globalFrom').value,to=m.querySelector('#globalTo').value;
-  if(!from||!to||from>to){alert('راجع تاريخ البداية والنهاية');return}
+ const buildReport=(from,to)=>{
   const all=[];let grandTotal=0,grandPaid=0,gearTotal=0,gearPaid=0,gearReceivedTotal=0;
   let salesTotal=0,salesCollected=0,payableOperations=0,payablePaid=0,grandExpense=0;
   S.forEach(s=>P(s).forEach(person=>person.e.filter(e=>e.date>=from&&e.date<=to).forEach(e=>{const amount=amt(s,e);if(s.id==='gear'){if(e.k==='gear_paid')gearPaid+=amount;else if(e.k==='gear_received')gearReceivedTotal+=amount;else gearTotal+=amount}else{if(e.k==='pay')grandPaid+=amount;else grandTotal+=amount;if(s.id==='sales'){if(e.k==='pay')salesCollected+=amount;else salesTotal+=amount}if(['jal','buy','nawala','khar','nafar'].includes(s.id)){if(e.k==='pay')payablePaid+=amount;else payableOperations+=amount}if(s.id==='exp'&&e.k!=='pay')grandExpense+=amount}all.push({s,person,e,amount})} )));
   all.sort((a,b)=>a.e.date.localeCompare(b.e.date)||a.e.id-b.e.id);
   const rows=all.map(({s,person,e,amount})=>`<tr><td>${esc(dayDate(e.date))}</td><td>${esc(s.n)}</td><td>${esc(person.name)}</td><td>${esc(desc(s,e)||s.op)}</td><td>${s.id==='gear'?(e.k==='gear_paid'?'مدفوع':e.k==='gear_received'?'مستلم':'إضافة عدد'):e.k==='pay'?'دفعة':'عملية'}</td><td>${e.k==='pay'?'−':''}${fm(amount)}${s.id==='gear'?' عدد':''}</td></tr>`).join('');
   const report=`<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;color:#183b29;padding:20px"><header style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:12px"><img src="${LOGO}" style="width:170px;max-height:75px;object-fit:contain"><h2 style="margin:6px">SINA PURE FOODS</h2><h3>التصفية الكلية</h3><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></header><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0"><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المبلغ<br><b>${fm(grandTotal)}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المديونية (المستحق عليَّ)<br><b>${fm(Math.max(0,payableOperations-payablePaid))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المدفوع<br><b>${fm(grandPaid)}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي الباقي (المبالغ المستحقة لي عند العملاء)<br><b>${fm(Math.max(0,salesTotal-salesCollected))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي الربح / صافي الربح<br><b>${fm(salesTotal-(payableOperations+grandExpense))}</b></div><div style="border:1px solid #ddd;border-radius:6px;padding:10px">إجمالي المصروف<br><b>${fm(grandExpense)}</b></div></div><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#0E3B24;color:#fff"><th>التاريخ</th><th>القسم</th><th>الاسم</th><th>التفاصيل</th><th>النوع</th><th>المبلغ / العدد</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center;padding:16px">لا توجد معاملات في الفترة المحددة</td></tr>'}</tbody></table></div>`;
-  const page='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التصفية الكلية</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff}@page{size:A4 landscape;margin:12mm}table{page-break-inside:auto}tr{page-break-inside:avoid;page-break-after:auto}thead{display:table-header-group}td,th{border:1px solid #ddd;padding:7px 6px;text-align:right;vertical-align:top}tbody tr:nth-child(even){background:#f6f8f5}</style></head><body>'+report+'</body></html>';
+  return report;
+ };
+ const runGlobal=async(mode)=>{
+  const from=m.querySelector('#globalFrom').value,to=m.querySelector('#globalTo').value;
+  if(!from||!to||from>to){alert('راجع تاريخ البداية والنهاية');return}
+  const report=buildReport(from,to);
   if(mode==='print'){
-   const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
-   w.document.open();w.document.write(page.replace('</body>','<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body>'));w.document.close();
-  }else{
-   try{
-    if(!window.html2pdf)throw new Error('html2pdf unavailable');
-    const holder=document.createElement('div');holder.innerHTML=report;const node=holder.firstElementChild;
-    const blob=await html2pdf().set({margin:8,filename:`التصفية-الكلية-${from}-${to}.pdf`,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(node).outputPdf('blob');
-    const file=new File([blob],`التصفية-الكلية-${from}-${to}.pdf`,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'التصفية الكلية',text:`التصفية الكلية من ${from} إلى ${to}`});
-    else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('تم تنزيل PDF — افتح واتساب وأرفق الملف');}
-   }catch(err){alert('تعذرت مشاركة PDF مباشرة. جرّب الطباعة أو تنزيل الملف ثم إرفاقه في واتساب.')}
+   const printWindow=window.open('','_blank');if(!printWindow){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
+   const page='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التصفية الكلية</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff}@page{size:A4 landscape;margin:12mm}table{page-break-inside:auto}tr{page-break-inside:avoid;page-break-after:auto}thead{display:table-header-group}td,th{border:1px solid #ddd;padding:7px 6px;text-align:right;vertical-align:top}tbody tr:nth-child(even){background:#f6f8f5}</style></head><body>'+report+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>';
+   printWindow.document.open();printWindow.document.write(page);printWindow.document.close();m.remove();return;
   }
+  try{
+   if(!window.html2pdf)throw new Error('html2pdf unavailable');
+   const holder=document.createElement('div');holder.innerHTML=report;const node=holder.firstElementChild;
+   const blob=await html2pdf().set({margin:8,filename:`التصفية-الكلية-${from}-${to}.pdf`,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(node).outputPdf('blob');
+   const file=new File([blob],`التصفية-الكلية-${from}-${to}.pdf`,{type:'application/pdf'});
+   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:'التصفية الكلية',text:`اختار واتساب لمشاركة التصفية الكلية من ${from} إلى ${to}`});}
+   else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('تم تنزيل PDF — افتح واتساب وأرفق الملف');}
+  }catch(err){if(err&&err.name==='AbortError'){return}alert('تعذرت مشاركة PDF مباشرة. جرّب الطباعة أو تنزيل الملف ثم إرفاقه في واتساب.');}
   m.remove();
  };
  m.querySelector('#globalPrint').onclick=()=>runGlobal('print');
@@ -706,13 +717,13 @@ function saveNafarPricePlan(){
 }
 function stopNafarPricePlan(index){const list=pricingList('nafar');if(list[index])list[index].enabled=false;save();toast('تم إيقاف فترة تسعير أنفار النوالة');R()}
 function planRows(list,stopCall){return (list||[]).map((p,i)=>{const action=stopCall.includes('INDEX')?stopCall.replace('INDEX',String(i)):`${stopCall}(${i})`;return `<div class="row" style="align-items:center;gap:8px"><span>${fm(p.price??p.local??0)}${p.french!==undefined?' بلدي / '+fm(p.french)+' فرنساوي':''} · ${esc(p.start)} إلى ${esc(p.end)} · ${p.enabled===false?'موقوف':'مفعّل'}</span>${p.enabled===false?'':`<button class="btn au" onclick="${action}">إيقاف</button>`}</div>`}).join('')}
-const PRICE_GROUPS=[{id:'khar',title:'التخريط (لكل برميل)',items:['قطع','قرص','شرائح','جنوة','هارت','كاسات','حوش']}];
+const PRICE_GROUPS=[{id:'khar',title:'التخريط (لكل برميل)',items:['قطع','قرص','شرائح','حدوه']}];
 function priceValue(group,item){const key=seasonPriceKey(group,item);return db.seasonPricePlan?.prices?.[key]??db.pr?.[`${group}:${item}`]??''}
 function price(){
  const plan=db.seasonPricePlan||{},jalList=pricingList('jal');
  return `<h1>التسعير 🏷️</h1>
  <div class="card"><b>تسعير الجلابة — البلدي والفرنساوي بشكل مستقل</b><p style="font-size:13px;color:var(--m)">حدد سعر الكوز البلدي وسعر الكوز الفرنساوي وفترة سريان كل سعر. يمكنك إضافة فترات جديدة، وكل عملية قديمة تُحسب بسعر الفترة المطابقة لتاريخها.</p><div class="grid"><label>سعر الكوز البلدي<input id="jalLocalPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="سعر البلدي"></label><label>سعر الكوز الفرنساوي<input id="jalFrenchPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="سعر الفرنساوي"></label><label>تاريخ بداية التسعير<input id="jalPriceStart" type="date" value="${today()}"></label><label>تاريخ نهاية التسعير<input id="jalPriceEnd" type="date" value="${today()}"></label></div><button class="btn" onclick="saveJalPricePlan()">حفظ فترة تسعير الجلابة</button>${planRows(jalList,'stopJalPricePlan')}</div>
- <div class="card"><b>تسعير المبيعات — سعر مستقل لكل صنف</b><p style="font-size:13px;color:var(--m)">لكل صنف سعر وفترة بداية ونهاية مستقلة. إضافة فترة جديدة لا تلغي الفترات السابقة، ويُعاد حساب العمليات حسب تاريخها.</p>${SALES_TY.map(type=>{const list=pricingList('sales',priceTypeKey(type));const label=type==='كسات'?'كاسات':type;return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer">${label} <small style="color:var(--m)">(${list.filter(x=>x.enabled!==false).length} فترة مفعّلة)</small></summary><div class="grid"><label>سعر الوحدة<input id="salesPrice_${type}" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر"></label><label>من تاريخ<input id="salesStart_${type}" type="date" value="${today()}"></label><label>إلى تاريخ<input id="salesEnd_${type}" type="date" value="${today()}"></label></div><button class="btn" onclick="saveSalesPricePlan('${type}')">إضافة فترة سعر ${label}</button>${planRows(list,`stopSalesPricePlan('${type}',INDEX)`)}</details>`}).join('')}</div>
+ <div class="card"><b>تسعير المبيعات — سعر مستقل حسب الصنف والدرجة / بلد المنشأ</b><p style="font-size:13px;color:var(--m)">فريش (صادر): بلدي وفرنساوي. باقي الأصناف: درجة أولى ودرجة ثانية. لكل اختيار سعر وفترة مستقلة، وتُحسب العملية حسب تاريخها.</p>${salesPricingEditor('فريش (صادر)',['بلدي','فرنساوي'])}${SALES_TY.filter(type=>type!=='فريش (صادر)').map(type=>salesPricingEditor(type,GR)).join('')}</div>
  <div class="card"><b>تسعير المشتريات (الرصيف) — سعر مستقل لكل صنف</b><p style="font-size:13px;color:var(--m)">الأصناف: شروه، قطع، قرص، حشو، كاسات، شرائح. حدد سعر كل صنف وفترة سريانه؛ المشتريات القديمة داخل الفترة يعاد حسابها تلقائيًا.</p>${TY.map(type=>{const list=pricingList('buy',priceTypeKey(type));const label=type==='كسات'?'كاسات':type;return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer">${label} <small style="color:var(--m)">(${list.filter(x=>x.enabled!==false).length} فترة مفعّلة)</small></summary><div class="grid"><label>سعر الصنف<input id="purchasePrice_${type}" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر"></label><label>تاريخ البداية<input id="purchaseStart_${type}" type="date" value="${today()}"></label><label>تاريخ النهاية<input id="purchaseEnd_${type}" type="date" value="${today()}"></label></div><button class="btn" onclick="savePurchasePricePlan('${type}')">إضافة فترة سعر ${label}</button>${planRows(list,`stopPurchasePricePlan('${type}',INDEX)`)}</details>`}).join('')}</div>
  <div class="card"><b>الأسعار المرجعية للموسم</b><p style="font-size:13px;color:var(--m)">كل الأسعار المرجعية وفتراتها محفوظة هنا. أي عملية بتاريخ داخل فترة سعر مفعّلة تُحسب تلقائيًا بسعر تلك الفترة، حتى لو أُضيف السعر بعد تسجيل العملية.</p><div class="grid"><label>بداية الموسم<input id="seasonStart" type="date" value="${esc(plan.start??today())}"></label><label>نهاية الموسم<input id="seasonEnd" type="date" value="${esc(plan.end??today())}"></label></div>
  <details class="card" open><summary style="font-weight:700;color:var(--g);cursor:pointer">التخريط — لكل برميل</summary><div class="grid" style="margin-top:12px">${PRICE_GROUPS[0].items.map(item=>`<label><small>${item}</small><input type="number" min="0" step="any" inputmode="decimal" data-price-group="khar" data-price-item="${item}" value="${esc(priceValue('khar',item))}" placeholder="اكتب السعر"></label>`).join('')}</div></details>
