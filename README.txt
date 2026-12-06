@@ -1,7 +1,7 @@
 Sina Pure Foods — PWA package
 
 Contents
-- index.html: your supplied latest site, with PWA install support added
+- index.html: your supplied latest site with the three requested changes and PWA cache version v19
 - manifest.webmanifest: app name, icon and standalone display settings
 - service-worker.js: caches the app shell and successfully loaded libraries for later visits
 - icons/: app icons generated from the logo embedded in the supplied site
@@ -16,3 +16,11 @@ This is a PWA shell conversion, not a rewrite of the accounting data layer. The 
 
 Store publishing
 This package installs directly from the HTTPS website. Google Play / Microsoft Store publication is a separate optional packaging and review process.
+
+Update existing installation
+- Upload/replace the contents of hwary_work on the same HTTPS website root (do not just open the ZIP).
+- The service worker cache was bumped to v19 so the installed PWA can activate the new index.html.
+- After upload, close the installed app completely, reopen it while online, and if it still shows old content, clear the site's stored data/cache in the browser and reopen.
+
+
+الإصدار v19 — إضافة تصوير كارتة المبيعات: من نافذة إضافة عملية بيع اضغط زر تصوير كارتة المبيعات، اسمح للكاميرا، ثم راجع البيانات المستخرجة وعدّلها قبل الحفظ. تتطلب قراءة OCR اتصالًا بالإنترنت عند أول استخدام لتحميل محرك القراءة وبيانات اللغة العربية والإنجليزية. قراءة الخط اليدوي قد لا تكون دقيقة؛ لا تحفظ قبل مراجعة كل خانة.
