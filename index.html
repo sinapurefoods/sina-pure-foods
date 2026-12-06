@@ -527,16 +527,148 @@ function loadSalesOcr(){
 }
 function normalizeOcrDigits(text){return String(text||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬،]/g,',').replace(/[٫]/g,'.')}
 function ocrFindNumber(text,labels,unitPattern=''){const lines=text.split(/\n+/);for(const line of lines){if(labels.some(x=>line.includes(x))){const m=normalizeOcrDigits(line).match(/(?:\d+[,.]?\d*)/);if(m)return m[0].replace(',','.')}}if(unitPattern){const m=normalizeOcrDigits(text).match(unitPattern);if(m)return m[1]}return null}
+const SALES_OCR_COLS=['date','type','grade','qty','price','disc'];
+const SALES_OCR_MIN_CONF=40;
+function ocrNormAr(s){return String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+function salesOcrType(t){const s=ocrNormAr(t);
+ if(/فريش|صادر/.test(s))return 'فريش (صادر)';if(/قطع/.test(s))return 'قطع';if(/قرص/.test(s))return 'قرص';if(/حشو/.test(s))return 'حشو';if(/كاسات|كاسه|كاس/.test(s))return 'كاسات';if(/شرايح|شرائح|شريحه/.test(s))return 'شرائح';return ''}
+function salesOcrGrade(t){const s=ocrNormAr(t);
+ if(/فرنساوي|فرنسي/.test(s))return 'فرنساوي';if(/بلدي/.test(s))return 'بلدي';if(/ثاني|تاني|ثانيه/.test(s))return 'درجة ثانية';if(/اولي|اول/.test(s))return 'درجة أولى';return ''}
+// رقم واحد صريح فقط. أي نص فيه تاريخ أو فواصل غامضة (مثل 1,200) يرجع فارغًا بدل التخمين.
+function salesOcrNum(v){const n=normalizeOcrDigits(v).replace(/[%٪]/g,'').trim();if(!/^\d+(?:[.,]\d+)?$/.test(n))return '';if(/^\d+,\d{3}$/.test(n))return '';return n.replace(',','.')}
+function salesOcrDate(text){
+ const n=normalizeOcrDigits(text),m=n.match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*(\d{2,4}))?/);
+ if(!m)return '';
+ let d=+m[1],mo=+m[2],y=m[3]?+m[3]:new Date().getFullYear();if(m[3]&&m[3].length===3)return '';if(y<100)y+=2000;
+ if(mo>12&&d<=12){const t=d;d=mo;mo=t}
+ if(d<1||d>31||mo<1||mo>12||y<2000||y>2100)return '';
+ return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+const salesOcrDateLike=s=>/\d{1,2}\s*[\/.\-]\s*\d{1,2}/.test(normalizeOcrDigits(s));
 async function prepareSalesCardImage(file){
- if(!window.createImageBitmap)return file;
- const bitmap=await createImageBitmap(file),maxSide=2800,scale=Math.min(2,maxSide/Math.max(bitmap.width,bitmap.height));
- const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
- const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
- const data=ctx.getImageData(0,0,canvas.width,canvas.height),px=data.data;
- // رفع التباين مع الحفاظ على درجات الرمادي حتى لا تختفي الأرقام الخفيفة أو خطوط الجدول.
- for(let i=0;i<px.length;i+=4){const gray=.299*px[i]+.587*px[i+1]+.114*px[i+2],v=Math.max(0,Math.min(255,(gray-126)*1.32+132));px[i]=px[i+1]=px[i+2]=v}
- ctx.putImageData(data,0,0);
- return await new Promise(resolve=>canvas.toBlob(blob=>resolve(blob||file),'image/jpeg',.94));
+ if(!window.createImageBitmap)return {blob:file,canvas:null,width:0,height:0,angle:0};
+ const bitmap=await createImageBitmap(file),long=Math.max(bitmap.width,bitmap.height),target=Math.max(1600,Math.min(2800,long)),scale=target/long;
+ let canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ let ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+ const W=canvas.width,H=canvas.height,img=ctx.getImageData(0,0,W,H),px=img.data,gray=new Float32Array(W*H);
+ for(let i=0,j=0;i<px.length;i+=4,j++)gray[j]=.299*px[i]+.587*px[i+1]+.114*px[i+2];
+ // 1) إزالة الظلال وعدم انتظام الإضاءة: تقدير الخلفية بمتوسط كتل ثم القسمة عليه.
+ const B=Math.max(24,Math.round(long*scale/36)),gw=Math.ceil(W/B),gh=Math.ceil(H/B),grid=new Float32Array(gw*gh);
+ for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){let s=0,c=0,mx=0;for(let y=gy*B;y<Math.min(H,gy*B+B);y+=3)for(let x=gx*B;x<Math.min(W,gx*B+B);x+=3){const v=gray[y*W+x];s+=v;c++;if(v>mx)mx=v}grid[gy*gw+gx]=c?(s/c+mx)/2:255}
+ const bg=(x,y)=>{const fx=Math.min(gw-1,Math.max(0,x/B-.5)),fy=Math.min(gh-1,Math.max(0,y/B-.5)),x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(gw-1,x0+1),y1=Math.min(gh-1,y0+1),ax=fx-x0,ay=fy-y0;return(grid[y0*gw+x0]*(1-ax)+grid[y0*gw+x1]*ax)*(1-ay)+(grid[y1*gw+x0]*(1-ax)+grid[y1*gw+x1]*ax)*ay};
+ const hist=new Uint32Array(256);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const b=Math.max(40,bg(x,y)),v=Math.max(0,Math.min(255,gray[y*W+x]/b*235));gray[y*W+x]=v;hist[v|0]++}
+ // 2) مط التباين بين أغمق 1% (الحبر) وخلفية الورق.
+ const total=W*H;let acc=0,lo=0,hi=255;for(let i=0;i<256;i++){acc+=hist[i];if(acc>=total*.01){lo=i;break}}acc=0;for(let i=0;i<256;i++){acc+=hist[i];if(acc>=total*.6){hi=i;break}}
+ if(hi-lo<40){lo=Math.max(0,lo);hi=Math.min(255,Math.max(hi,lo+40))}
+ for(let j=0;j<W*H;j++){const v=Math.max(0,Math.min(255,(gray[j]-lo)/(hi-lo)*255));px[j*4]=px[j*4+1]=px[j*4+2]=v;px[j*4+3]=255;gray[j]=v}
+ ctx.putImageData(img,0,0);
+ // 3) تقدير ميل الصفحة وتعديله عند وجود ميل واضح فقط.
+ const angle=salesOcrEstimateSkew(gray,W,H);
+ if(Math.abs(angle)>=.4){const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d',{willReadFrequently:true});x2.fillStyle='#fff';x2.fillRect(0,0,W,H);x2.translate(W/2,H/2);x2.rotate(-angle*Math.PI/180);x2.drawImage(canvas,-W/2,-H/2);canvas=c2;ctx=x2;ctx.setTransform(1,0,0,1,0,0)}
+ const clean=document.createElement('canvas');clean.width=W;clean.height=H;const cctx=clean.getContext('2d',{willReadFrequently:true});cctx.drawImage(canvas,0,0);
+ try{const cd=cctx.getImageData(0,0,W,H);salesOcrStripLines(cd.data,W,H);cctx.putImageData(cd,0,0)}catch(e){}
+ const blob=await new Promise(resolve=>clean.toBlob(b=>resolve(b||file),'image/png'));
+ return {blob,canvas,clean,width:W,height:H,angle};
+}
+// يمسح خطوط الجدول الأفقية والعمودية الطويلة (بعد تعديل الميل) لأنها تُقرأ خطأ كحروف وتفسد القراءة.
+function salesOcrStripLines(d,W,H){
+ const dark=(x,y)=>d[(y*W+x)*4]<110;
+ // horizontal
+ const minH=W*.35;
+ for(let y=0;y<H;y++){let run=0,gap=0,start=0;for(let x=0;x<=W;x++){const dk=x<W&&dark(x,y);if(dk){if(run===0)start=x;run++;gap=0}else{if(x<W&&++gap<=4&&run>0)continue;if(run>=minH){for(let xx=start;xx<x-gap+1&&xx<W;xx++){d[(y*W+xx)*4]=d[(y*W+xx)*4+1]=d[(y*W+xx)*4+2]=255}}run=0;gap=0}}}
+ const minV=H*.35;
+ for(let x=0;x<W;x++){let run=0,gap=0,start=0;for(let y=0;y<=H;y++){const dk=y<H&&dark(x,y);if(dk){if(run===0)start=y;run++;gap=0}else{if(y<H&&++gap<=4&&run>0)continue;if(run>=minV){for(let yy=start;yy<y-gap+1&&yy<H;yy++){d[(yy*W+x)*4]=d[(yy*W+x)*4+1]=d[(yy*W+x)*4+2]=255}}run=0;gap=0}}}
+}
+// يرجع زاوية ميل الأسطر بالدرجات (موجب = ينزل لليمين) بالبحث عن أحدّ إسقاط أفقي للحبر.
+function salesOcrEstimateSkew(gray,W,H){
+ const step=Math.max(1,Math.round(Math.max(W,H)/700)),pts=[];
+ for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step)if(gray[y*W+x]<120)pts.push(x,y);
+ if(pts.length<400)return 0;
+ let best=0,bestScore=-1;const bins=Math.ceil((W+H)/step)+4;
+ for(let a=-6;a<=6.01;a+=.5){const r=a*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),h=new Float64Array(bins);
+  for(let i=0;i<pts.length;i+=2){const yy=(pts[i+1]*cs-pts[i]*sn)/step+W/step;const k=yy|0;if(k>=0&&k<bins)h[k]++}
+  let s=0;for(let k=0;k<bins;k++)s+=h[k]*h[k];if(s>bestScore*1.0005||(bestScore<0)){bestScore=s;best=a}}
+ return best;
+}
+// خطوط الجدول العمودية الطويلة (إن وُجدت) لتحديد حدود الأعمدة بدقة.
+function salesOcrFindVLines(canvas){
+ try{const W=canvas.width,H=canvas.height,d=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,run=new Int32Array(W),gap=new Int32Array(W),best=new Int32Array(W);
+  for(let y=0;y<H;y++){const o=y*W*4;for(let x=0;x<W;x++){if(d[o+x*4]<110){run[x]++;gap[x]=0;if(run[x]>best[x])best[x]=run[x]}else if(++gap[x]>4)run[x]=0}}
+  const xs=[];for(let x=0;x<W;x++)if(best[x]>H*.4)xs.push(x);
+  const groups=[];for(const x of xs){const g=groups[groups.length-1];if(g&&x-g.e<=4){g.e=x}else groups.push({s:x,e:x})}
+  const centers=groups.map(g=>(g.s+g.e)/2),merged=[];for(const c of centers){if(merged.length&&c-merged[merged.length-1]<W*.03)continue;merged.push(c)}
+  return merged;
+ }catch(e){return []}
+}
+function salesOcrColumnBounds(words,W,vlines){
+ const n=SALES_OCR_COLS.length;
+ if(vlines&&(vlines.length===n+1||vlines.length===n-1)){const L=(vlines.length===n+1?vlines.slice():[0,...vlines,W]).sort((a,b)=>b-a);return {b:L,src:'lines'}}
+ const hd={date:/^(ال)?تاريخ/,type:/^(ال)?نوع/,grade:/^(ال)?درجه/,qty:/^(ال)?كميه/,price:/^(ال)?سعر/,disc:/^(ال)?خصم/},pts=[];
+ for(const w of words||[]){const s=ocrNormAr(w.text);SALES_OCR_COLS.forEach((k,i)=>{if(hd[k].test(s)&&!pts.some(p=>p.i===i))pts.push({i,x:(w.bbox.x0+w.bbox.x1)/2})})}
+ if(pts.length>=4){const m=pts.length,si=pts.reduce((a,p)=>a+p.i,0)/m,sx=pts.reduce((a,p)=>a+p.x,0)/m;let num=0,den=0;pts.forEach(p=>{num+=(p.i-si)*(p.x-sx);den+=(p.i-si)**2});const slope=den?num/den:0,icp=sx-slope*si;
+  if(slope<0&&Math.abs(slope)>W*.05){const c=SALES_OCR_COLS.map((_,i)=>icp+slope*i),ok=pts.every(p=>Math.abs(p.x-c[p.i])<Math.abs(slope)*.6);
+   if(ok){const b=[];for(let i=1;i<n;i++)b[i]=(c[i-1]+c[i])/2;b[0]=Math.min(W,c[0]+(c[0]-b[1]));b[n]=Math.max(0,c[n-1]-(b[n-1]-c[n-1]));return {b,src:'headers'}}}}
+ return {b:[W,.81*W,.63*W,.47*W,.32*W,.19*W,0],src:'default'};
+}
+function salesOcrParseRows(words,W,H,colInfo){
+ const noise=/^[|_=~—–\u2502\u2503]+$/;
+ const all=(words||[]).filter(w=>w&&w.bbox&&String(w.text||'').trim()&&!noise.test(String(w.text).trim()));
+ if(!all.length)return {rows:[],missing:0};
+ const b=colInfo.b,n=SALES_OCR_COLS.length,colOf=x=>{for(let i=0;i<n;i++)if(x<=b[i]&&x>b[i+1])return i;return x>b[0]?0:n-1};
+ const heights=all.map(w=>Math.max(1,w.bbox.y1-w.bbox.y0)).sort((a,c)=>a-c),medianH=heights[Math.floor(heights.length/2)]||18;
+ const tol=Math.max(7,Math.min(26,medianH*.62)),sorted=all.slice().sort((p,q)=>(p.bbox.y0+p.bbox.y1)-(q.bbox.y0+q.bbox.y1)),lines=[];
+ for(const w of sorted){const cy=(w.bbox.y0+w.bbox.y1)/2;let ln=lines.find(x=>Math.abs(x.y-cy)<tol);if(!ln){ln={y:cy,words:[]};lines.push(ln)}ln.words.push(w);ln.y=ln.words.reduce((s,z)=>s+(z.bbox.y0+z.bbox.y1)/2,0)/ln.words.length}
+ lines.sort((p,q)=>p.y-q.y);
+ const rows=[];
+ for(const ln of lines){
+  const cells=SALES_OCR_COLS.map(()=>[]);ln.words.forEach(w=>cells[colOf((w.bbox.x0+w.bbox.x1)/2)].push(w));
+  const text=cells.map(c=>c.slice().sort((p,q)=>q.bbox.x0-p.bbox.x0).map(w=>String(w.text).trim()).join(' ').trim()),conf=cells.map(c=>c.length?c.reduce((s,w)=>s+(w.confidence||0),0)/c.length:0);
+  const joined=text.join(' '),hdrHits=['التاريخ','النوع','الدرجه','الكميه','السعر','الخصم'].filter(h=>ocrNormAr(joined).includes(h)).length;
+  if(!joined.trim()||hdrHits>=2)continue;
+  const r={date:'',type:'',grade:'',qty:'',price:'',disc:'',raw:joined,hint:{},low:{},y0:Math.min(...ln.words.map(w=>w.bbox.y0)),y1:Math.max(...ln.words.map(w=>w.bbox.y1)),yc:ln.y};
+  // التاريخ من عمود التاريخ فقط؛ ويُنقل من عمود آخر فقط إذا كان على شكل تاريخ صريح بفاصل (لا يمكن أن يكون كمية).
+  let di=0,dt=text[0],dc=conf[0],dv=salesOcrDate(dt);
+  if(!dv){for(let i=1;i<n;i++){if(i>=3&&!salesOcrDateLike(text[i]))continue;if(salesOcrDateLike(text[i])){const v=salesOcrDate(text[i]);if(v){dv=v;dt=text[i];dc=conf[i];di=i;text[i]=normalizeOcrDigits(text[i]).replace(/\d{1,2}\s*[\/.\-]\s*\d{1,2}(?:\s*[\/.\-]\s*\d{2,4})?/,'').trim();break}}}}
+  if(dv&&dc>=SALES_OCR_MIN_CONF)r.date=dv;else if(dt){r.hint.date=dt;r.low.date=true}
+  const t=salesOcrType(text[1])||salesOcrType(text[2]);r.type=conf[1]>=25||conf[2]>=25?t:'';if(!r.type&&text[1])r.hint.type=text[1];
+  const g=salesOcrGrade(text[2])||salesOcrGrade(text[1]);r.grade=g;if(!g&&text[2])r.hint.grade=text[2];
+  const okGrade=(ty,gr)=>!ty||!gr||(ty==='فريش (صادر)'?(gr==='بلدي'||gr==='فرنساوي'):(gr==='درجة أولى'||gr==='درجة ثانية'));
+  if(!okGrade(r.type,r.grade)){r.hint.grade=r.grade+' ؟';r.grade='';r.low.grade=true}
+  [['qty',3],['price',4],['disc',5]].forEach(([k,i])=>{
+   const raw=text[i];if(!raw)return;
+   const toks=cells[i].map(w=>({v:salesOcrNum(w.text),c:w.confidence||0})).filter(z=>z.v),whole=salesOcrNum(raw);
+   let val='',c=0;if(whole){val=whole;c=conf[i]}else if(toks.length===1){val=toks[0].v;c=toks[0].c}
+   if(val&&c>=SALES_OCR_MIN_CONF&&!(k==='disc'&&(+val<0||+val>100)))r[k]=val;else{r.hint[k]=raw;r.low[k]=true}
+  });
+  rows.push(r);
+ }
+ // كشف الصفوف المفقودة بين صفين متباعدين أكثر من المعتاد وإضافتها فارغة للمراجعة.
+ let missing=0;
+ if(rows.length>=3){const gaps=[];for(let i=1;i<rows.length;i++)gaps.push(rows[i].yc-rows[i-1].yc);const med=gaps.slice().sort((p,q)=>p-q)[Math.floor(gaps.length/2)];
+  if(med>medianH*.8){const out=[];rows.forEach((r,i)=>{out.push(r);if(i<rows.length-1){const gap=rows[i+1].yc-r.yc,k=Math.round(gap/med)-1;if(gap>med*1.6&&k>=1){for(let j=1;j<=Math.min(k,8);j++){const yc=r.yc+gap*j/(k+1);out.push({date:'',type:'',grade:'',qty:'',price:'',disc:'',raw:'',hint:{},low:{},y0:yc-medianH,y1:yc+medianH,yc,inferred:true});missing++}}}});rows.length=0;rows.push(...out)}}
+ return {rows,missing};
+}
+function salesOcrScore(rows){return rows.reduce((s,r)=>s+(r.date?1:0)+(r.type?1:0)+(r.grade?1:0)+(r.qty?2:0),0)}
+// قراءة ثانية لخانات التاريخ/الكمية الفارغة فقط بقصّ الخانة وقراءتها كأرقام (Hindi/Arabic/English).
+async function salesOcrRescan(worker,canvas,rows,bounds,status){
+ if(!canvas||!rows.length)return 0;
+ const todo=[];rows.forEach(r=>['qty','date'].forEach(k=>{if(!r[k])todo.push([r,k])}));
+ if(!todo.length)return 0;
+ const idx={date:0,qty:3};let fixed=0,done=0;
+ try{await worker.setParameters({tessedit_char_whitelist:'0123456789٠١٢٣٤٥٦٧٨٩./-,',tessedit_pageseg_mode:'7',preserve_interword_spaces:'1'});
+  for(const [r,k] of todo.slice(0,60)){
+   done++;if(status)status.textContent=`قراءة ثانية للخانات الفارغة… ${done}/${Math.min(todo.length,60)}`;
+   const i=idx[k],x0=Math.max(0,Math.floor(bounds[i+1])),x1=Math.min(canvas.width,Math.ceil(bounds[i])),h=Math.max(8,r.y1-r.y0),y0=Math.max(0,Math.floor(r.y0-h*.3)),y1=Math.min(canvas.height,Math.ceil(r.y1+h*.3));
+   if(x1-x0<10||y1-y0<8)continue;
+   const sc=Math.max(1,Math.min(3,90/(y1-y0))),c=document.createElement('canvas'),pad=14;c.width=Math.round((x1-x0)*sc)+pad*2;c.height=Math.round((y1-y0)*sc)+pad*2;
+   const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(canvas,x0,y0,x1-x0,y1-y0,pad,pad,c.width-pad*2,c.height-pad*2);
+   try{const res=await worker.recognize(c),txt=(res?.data?.text||'').trim(),cf=res?.data?.confidence||0;
+    const v=k==='qty'?salesOcrNum(txt):salesOcrDate(txt);
+    if(v&&cf>=SALES_OCR_MIN_CONF){r[k]=v;r.low[k]=true;delete r.hint[k];fixed++}else if(txt&&!r.hint[k])r.hint[k]=txt}catch(e){}
+  }
+ }finally{try{await worker.setParameters({tessedit_char_whitelist:''})}catch(e){}}
+ return fixed;
 }
 async function getSalesOcrWorker(status){
  if(salesOcrWorker)return salesOcrWorker;
@@ -545,85 +677,71 @@ async function getSalesOcrWorker(status){
  try{await salesOcrWorker.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:T.PSM?.AUTO||'3'})}catch(e){}
  return salesOcrWorker;
 }
-
-function salesOcrDate(text){
- const n=normalizeOcrDigits(text),m=n.match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?:\s*[\/.-]\s*(\d{2,4}))?/);
- if(!m)return '';
- let d=+m[1],mo=+m[2],y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;
- if(d>31&&mo<=12){const t=d;d=mo;mo=t}
- if(d<1||d>31||mo<1||mo>12)return '';
- return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-}
-function salesOcrRowsFromWords(words,width,height){
- const valid=(words||[]).filter(w=>String(w.text||'').trim()&&w.confidence>12&&w.bbox);
- const sorted=valid.slice().sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
- const heights=valid.map(w=>Math.max(1,w.bbox.y1-w.bbox.y0)).sort((a,b)=>a-b),medianH=heights[Math.floor(heights.length/2)]||18;
- // تجميع الكلمات على سطور فعلية بدل سماحية كبيرة كانت تدمج صفين متجاورين.
- const tolerance=Math.max(7,Math.min(22,medianH*.62)),lines=[];
- for(const w of sorted){const cy=(w.bbox.y0+w.bbox.y1)/2;let line=lines.find(x=>Math.abs(x.y-cy)<tolerance);if(!line){line={y:cy,words:[]};lines.push(line)}line.words.push(w);line.y=line.words.reduce((n,z)=>n+(z.bbox.y0+z.bbox.y1)/2,0)/line.words.length}
- const rows=[];
- for(const line of lines){
-  const cells={date:[],type:[],grade:[],qty:[],price:[],disc:[]};
-  for(const w of line.words){const x=((w.bbox.x0+w.bbox.x1)/2)/Math.max(1,width),t=w.text.trim();
-   if(x>.81)cells.date.push(t);else if(x>.63)cells.type.push(t);else if(x>.47)cells.grade.push(t);else if(x>.32)cells.qty.push(t);else if(x>.19)cells.price.push(t);else cells.disc.push(t);
-  }
-  const joined=Object.fromEntries(Object.entries(cells).map(([k,v])=>[k,v.join(' ').trim()]));
-  const all=Object.values(joined).join(' ').trim();
-  if(!all||/التاريخ|النوع|الدرجة|الكمية|السعر|الخصم/.test(all))continue;
-  const date=salesOcrDate(joined.date)||salesOcrDate(all);
-  const typeText=joined.type+' '+joined.grade;
-  const type=(/فريش|صادر/.test(typeText)?'فريش (صادر)':/قطع/.test(typeText)?'قطع':/قرص/.test(typeText)?'قرص':/حشو/.test(typeText)?'حشو':/كاسات|كاس/.test(typeText)?'كاسات':/شرايح|شرائح/.test(typeText)?'شرائح':'قطع');
-  const grade=/فرنساوي/.test(typeText)?'فرنساوي':/بلدي/.test(typeText)?'بلدي':/ثاني|ثانية/.test(typeText)?'درجة ثانية':'درجة أولى';
-  const number=(v)=>{const m=normalizeOcrDigits(v).replace(/٪/g,'%').match(/\d+(?:[.,]\d+)?/);return m?m[0].replace(',','.') :''};
-  // لا نأخذ أول رقم من السطر كله ككمية؛ قد يكون تاريخًا أو سعرًا فيتحول إلى كمية خاطئة.
-  const qty=number(joined.qty),price=number(joined.price),disc=number(joined.disc);
-  if(qty||date)rows.push({date,type,grade,qty,price,disc,raw:all});
- }
- return rows;
-}
-function showSalesOcrReview(rows,modalEl){
+function showSalesOcrReview(rows,modalEl,note){
  const old=modalEl.querySelector('#salesOcrReview');old?.remove();
+ if(!document.getElementById('salesOcrStyle')){const st=document.createElement('style');st.id='salesOcrStyle';st.textContent='#salesOcrReview table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}#salesOcrReview td,#salesOcrReview th{padding:3px;border:1px solid var(--b);vertical-align:middle}#salesOcrReview input,#salesOcrReview select{width:100%;min-width:64px;box-sizing:border-box;font-size:13px;padding:5px 3px}#salesOcrReview input[type=date]{min-width:128px}#salesOcrReview .ocrBad{outline:2px solid #dc2626;outline-offset:-1px}#salesOcrReview .ocrLow{outline:2px solid #d97706;outline-offset:-1px}';document.head.appendChild(st)}
  const wrap=document.createElement('div');wrap.id='salesOcrReview';wrap.style.cssText='margin-top:12px;border-top:1px solid var(--b);padding-top:10px';
- wrap.innerHTML=`<b>مراجعة صفوف الكارتة (${rows.length})</b><small style="display:block;color:var(--m);margin:5px 0">راجع كل خانة وصحّح القراءة قبل الإضافة. السعر اتركه فارغًا لاستخدام تسعيرة العميل حسب التاريخ.</small><div id="salesOcrReviewRows"></div><button type="button" class="btn" id="salesOcrAddRow" style="margin-top:8px">＋ إضافة صف يدوي</button><button type="button" class="btn au" id="salesOcrCommit" style="margin:8px 0;width:100%">اعتماد الصفوف وإضافتها للكارتة</button>`;
+ wrap.innerHTML=`<b>مراجعة صفوف الكارتة (<span id="salesOcrCount">0</span>)</b><small style="display:block;color:var(--m);margin:5px 0">الخانات الحمراء فارغة أو غير واضحة ويجب إكمالها، والبرتقالية قراءتها ضعيفة وتحتاج مراجعة. لم يُخمَّن أي شيء: النص الباهت داخل الخانة هو ما قرأه البرنامج فقط. السعر اتركه فارغًا لاستخدام تسعيرة العميل حسب التاريخ.${note?'<br>'+note:''}</small><div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table><thead><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>الدرجة</th><th>الكمية (كجم)</th><th>السعر</th><th>الخصم %</th><th></th></tr></thead><tbody id="salesOcrReviewRows"></tbody></table></div><button type="button" class="btn" id="salesOcrAddRow" style="margin-top:8px">＋ إضافة صف</button><button type="button" class="btn au" id="salesOcrCommit" style="margin:8px 0;width:100%">اعتماد الصفوف وإضافتها للكارتة</button>`;
  modalEl.querySelector('#salesOcrText')?.after(wrap);
  const list=wrap.querySelector('#salesOcrReviewRows');
- const types=['فريش (صادر)','قطع','قرص','حشو','كاسات','شرائح'],grades=['درجة أولى','درجة ثانية','بلدي','فرنساوي'];
+ const types=['فريش (صادر)','قطع','قرص','حشو','كاسات','شرائح'],allGrades=['درجة أولى','درجة ثانية','بلدي','فرنساوي'];
+ const gradesFor=t=>t==='فريش (صادر)'?['بلدي','فرنساوي']:t?['درجة أولى','درجة ثانية']:allGrades;
  const escv=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function addRow(r={date:today(),type:'قطع',grade:'درجة أولى',qty:'',price:'',disc:''}){
-  const div=document.createElement('div');div.className='card';div.style.cssText='padding:9px;margin:8px 0;border:1px solid var(--b)';
-  div.innerHTML=`<div class="bar" style="justify-content:space-between"><b>صف ${list.children.length+1}</b><button type="button" class="btn au" data-del>حذف الصف</button></div><div class="grid"><label>التاريخ<input type="date" data-k="date" value="${escv(r.date||today())}"></label><label>النوع<select data-k="type">${types.map(x=>`<option ${x===r.type?'selected':''}>${x}</option>`).join('')}</select></label><label>الدرجة<select data-k="grade">${grades.map(x=>`<option ${x===r.grade?'selected':''}>${x}</option>`).join('')}</select></label><label>الكمية (كيلو)<input type="number" min="0" step="any" inputmode="decimal" data-k="qty" value="${escv(r.qty)}"></label><label>السعر اليدوي (اختياري)<input type="number" min="0" step="any" inputmode="decimal" data-k="price" value="${escv(r.price)}"></label><label>الخصم %<input type="number" min="0" max="100" step="any" data-k="disc" value="${escv(r.disc)}"></label></div><small style="color:var(--m)">النص الأصلي: ${escv(r.raw||'—')}</small>`;
-  div.querySelector('[data-del]').onclick=()=>div.remove();div.querySelector('[data-k="type"]').onchange=e=>{const g=div.querySelector('[data-k="grade"]');const opts=e.target.value==='فريش (صادر)'?['بلدي','فرنساوي']:['درجة أولى','درجة ثانية'];g.innerHTML=opts.map(x=>`<option>${x}</option>`).join('')};list.appendChild(div);
+ const opts=(arr,v)=>['<option value="">—</option>',...arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`)].join('');
+ const rowsEls=()=>[...list.querySelectorAll('tr[data-row]')];
+ const renum=()=>{rowsEls().forEach((tr,i)=>tr.querySelector('[data-n]').textContent=i+1);wrap.querySelector('#salesOcrCount').textContent=rowsEls().length};
+ const mark=(tr)=>{tr.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k,req=['date','type','grade','qty'].includes(k),empty=el.value.trim()==='';el.classList.toggle('ocrBad',req&&empty);el.classList.toggle('ocrLow',!(req&&empty)&&tr._low?.[k]===true)})};
+ function addRow(r={}){
+  const tr=document.createElement('tr');tr.dataset.row='1';tr._low=Object.assign({},r.low||{});
+  const ph=k=>escv(r.hint?.[k]||'');
+  tr.innerHTML=`<td data-n></td><td><input type="date" data-k="date" value="${escv(r.date||'')}" title="${ph('date')}"></td><td><select data-k="type">${opts(types,r.type)}</select></td><td><select data-k="grade">${opts(gradesFor(r.type),r.grade)}</select></td><td><input type="number" min="0" step="any" inputmode="decimal" data-k="qty" value="${escv(r.qty||'')}" placeholder="${ph('qty')}"></td><td><input type="number" min="0" step="any" inputmode="decimal" data-k="price" value="${escv(r.price||'')}" placeholder="${ph('price')}"></td><td><input type="number" min="0" max="100" step="any" inputmode="decimal" data-k="disc" value="${escv(r.disc||'')}" placeholder="${ph('disc')}"></td><td><button type="button" class="btn au" data-del title="حذف الصف">✕</button></td>`;
+  const info=document.createElement('tr');info.dataset.info='1';info.innerHTML=`<td colspan="8" style="font-size:11px;color:var(--m)">${r.inferred?'صف لم يُقرأ — يبدو أن الكارتة فيها صفًا هنا؛ أكمله أو احذفه. ':''}النص الأصلي: ${escv(r.raw||'—')}${r.hint?.date?' | التاريخ المقروء: '+ph('date'):''}</td>`;
+  tr.querySelector('[data-del]').onclick=()=>{info.remove();tr.remove();renum()};
+  tr.querySelector('[data-k="type"]').onchange=e=>{const g=tr.querySelector('[data-k="grade"]'),cur=g.value;g.innerHTML=opts(gradesFor(e.target.value),cur);if(g.value!==cur)g.value='';mark(tr)};
+  tr.addEventListener('input',()=>mark(tr));tr.addEventListener('change',()=>mark(tr));
+  list.appendChild(tr);list.appendChild(info);renum();mark(tr);
  }
- rows.forEach(addRow);wrap.querySelector('#salesOcrAddRow').onclick=()=>addRow();
+ rows.forEach(addRow);wrap.querySelector('#salesOcrAddRow').onclick=()=>addRow({});
  wrap.querySelector('#salesOcrCommit').onclick=()=>{
   const customer=modalEl.dataset.partyId;
   const section=S.find(x=>x.id==='sales');const party=customer?P(section).find(x=>String(x.id)===customer):null;
   if(!party){alert('اختَر العميل أولًا من شاشة المبيعات ثم أعد قراءة الكارتة.');return}
-  const parsed=[...list.children].map(div=>Object.fromEntries([...div.querySelectorAll('[data-k]')].map(el=>[el.dataset.k,el.value.trim()])));
+  const trs=rowsEls(),parsed=trs.map(tr=>Object.fromEntries([...tr.querySelectorAll('[data-k]')].map(el=>[el.dataset.k,el.value.trim()])));
   if(!parsed.length){alert('لا توجد صفوف للاعتماد.');return}
   for(const [i,r] of parsed.entries()){
-   if(!r.date||!r.qty||!Number.isFinite(Number(r.qty))||Number(r.qty)<=0){alert(`راجع التاريخ والكمية في الصف ${i+1}`);return}
-   if(r.disc!==''&&(+r.disc<0||+r.disc>100)){alert(`راجع الخصم في الصف ${i+1}`);return}
+   const bad=(msg)=>{alert(`الصف ${i+1}: ${msg}`);trs[i].scrollIntoView({block:'center'});mark(trs[i])};
+   if(!r.date){bad('التاريخ فارغ.');return}
+   if(!r.type){bad('اختر النوع.');return}
+   if(!r.grade||!gradesFor(r.type).includes(r.grade)){bad('اختر الدرجة المناسبة للنوع.');return}
+   if(!r.qty||!Number.isFinite(Number(r.qty))||Number(r.qty)<=0){bad('الكمية فارغة أو غير صحيحة.');return}
+   if(r.price!==''&&(!Number.isFinite(Number(r.price))||Number(r.price)<0)){bad('السعر غير صحيح.');return}
+   if(r.disc!==''&&(!Number.isFinite(Number(r.disc))||+r.disc<0||+r.disc>100)){bad('الخصم يجب أن يكون بين 0 و100.');return}
   }
   const now=Date.now();
   parsed.forEach((r,i)=>{const manual=r.price!=='';let price=manual?Number(r.price):effectiveOperationPrice(section,{type:r.type,grade:r.grade,date:r.date,price:0});if(price===null||price===undefined)price=0;
-   party.e.push({k:'op',id:now+i,date:r.date,type:r.type,grade:r.type==='فريش (صادر)'?(r.grade==='فرنساوي'?'فرنساوي':'بلدي'):(r.grade==='درجة ثانية'?'درجة ثانية':'درجة أولى'),qty:r.qty,price:String(price),disc:r.disc||'0',manualPrice:manual});
+   party.e.push({k:'op',id:now+i,date:r.date,type:r.type,grade:r.grade,qty:r.qty,price:String(price),disc:r.disc||'0',manualPrice:manual});
   });
   save();R();toast(`تمت إضافة ${parsed.length} صفوف بعد المراجعة ✓`);wrap.remove();
  };
 }
 async function readSalesCardImage(file,modalEl){
  const status=modalEl.querySelector('#salesOcrStatus'),out=modalEl.querySelector('#salesOcrText'),buttons=[modalEl.querySelector('#scanSalesCameraBtn'),modalEl.querySelector('#scanSalesGalleryBtn')].filter(Boolean);
- buttons.forEach(b=>b.disabled=true);status.textContent='جارٍ تجهيز الصورة وتصحيحها…';
+ buttons.forEach(b=>b.disabled=true);status.textContent='جارٍ تجهيز الصورة وتحسينها…';
  try{
-  const prepared=await prepareSalesCardImage(file);status.textContent='جارٍ قراءة الجدول بالعربية والإنجليزية…';
-  const worker=await getSalesOcrWorker(status);let result=null,bestScore=-1;
-  // تجربتان: تخطيط جدولي منتظم ثم تخطيط حر؛ نعتمد النتيجة ذات الكلمات المقروءة الأكثر.
-  for(const psm of [6,11]){try{const T=window.Tesseract;await worker.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:psm});const candidate=await worker.recognize(prepared||file);const words=candidate?.data?.words||[];const score=words.reduce((n,w)=>n+(w.confidence>20?1:0),0);if(score>bestScore){bestScore=score;result=candidate}}catch(e){if(!result)throw e}}
-  const raw=result?.data?.text||'';out.style.display='block';out.textContent='النص المستخرج للمساعدة في المراجعة:\n'+(raw||'لم يتم التعرف على نص واضح');
-  const w=result?.data?.words||[],rows=salesOcrRowsFromWords(w,result?.data?.imageSize?.width||1900,result?.data?.imageSize?.height||1900);
-  if(rows.length){status.textContent=`تم رصد ${rows.length} صفوف مبدئيًا. راجع كل البيانات قبل الاعتماد.`;showSalesOcrReview(rows,modalEl)}
-  else{status.textContent='لم أستطع تحديد صفوف مؤكدة آليًا. يمكنك إضافة الصفوف يدويًا في جدول المراجعة.';showSalesOcrReview([],modalEl)}
+  const prep=await prepareSalesCardImage(file);status.textContent='جارٍ قراءة الجدول بالعربية والإنجليزية…';
+  const worker=await getSalesOcrWorker(status),input=prep.clean||prep.canvas||prep.blob||file;
+  const W=prep.width||0,H=prep.height||0,vlines=prep.canvas?salesOcrFindVLines(prep.canvas):[];
+  let best=null,bestScore=-1,bestRaw='';
+  // تخطيطان مختلفان؛ نعتمد الأكثر صفوفًا وقيمًا مفهومة (وليس الأكثر كلمات فقط).
+  for(const psm of [6,11]){try{await worker.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:psm,tessedit_char_whitelist:''});const cand=await worker.recognize(input),words=cand?.data?.words||[];
+    const cw=W||Math.max(1,...words.map(w=>w.bbox?.x1||0)),ch=H||Math.max(1,...words.map(w=>w.bbox?.y1||0)),info=salesOcrColumnBounds(words,cw,vlines),parsed=salesOcrParseRows(words,cw,ch,info),sc=salesOcrScore(parsed.rows);
+    if(!best||sc>bestScore){bestScore=sc;best={parsed,info,cw};bestRaw=cand?.data?.text||''}}catch(e){if(!best)throw e}}
+  out.style.display='block';out.textContent='النص المستخرج للمساعدة في المراجعة:\n'+(bestRaw||'لم يتم التعرف على نص واضح');
+  if(!best||!best.parsed.rows.length){status.textContent='لم أستطع تحديد صفوف آليًا. أضف الصفوف يدويًا في جدول المراجعة.';showSalesOcrReview([],modalEl);return}
+  const rows=best.parsed.rows;
+  let fixed=0;try{fixed=await salesOcrRescan(worker,prep.clean||prep.canvas,rows,best.info.b,status)}catch(e){}
+  const missing=best.parsed.missing,note=(missing?`⚠ أُضيف ${missing} صف فارغ لأن الكارتة تبدو فيها صفوف لم تُقرأ. `:'')+(fixed?`تمت قراءة ${fixed} خانة بقراءة ثانية (علامتها برتقالية). `:'');
+  status.textContent=`تم رصد ${rows.filter(r=>!r.inferred).length} صفًا. راجع كل البيانات قبل الاعتماد.`;showSalesOcrReview(rows,modalEl,note);
  }catch(err){status.textContent=err.message||'حدث خطأ أثناء قراءة الصورة. يمكنك إدخال البيانات يدويًا.';showSalesOcrReview([],modalEl)}
  finally{buttons.forEach(b=>b.disabled=false)}
 }
