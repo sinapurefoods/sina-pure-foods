@@ -609,6 +609,10 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 #main .stats-grid .st b.bad{color:#ff5b65!important}
 
 
+
+/* V42 — distinguish labor cost on the dashboard */
+#main .stats-grid .st b.labor-purple{color:#b78bfa!important}
+
 /* V41 — dashboard statistic cards open transaction details */
 #main .stats-grid .st-clickable{cursor:pointer;position:relative;transition:transform .18s ease,border-color .18s ease}
 #main .stats-grid .st-clickable:active{transform:scale(.98)}
@@ -1088,7 +1092,7 @@ function home(){
  if(dashDetail!==null)return dashboardDetailsPage();
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
- return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+ return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
 function seasonPriceKey(group,item){return `${group}:${item}`}
 function seasonScheduledPrice(section,type,date){
