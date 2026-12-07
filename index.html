@@ -817,7 +817,7 @@ const S=[
 {id:'debt',n:'المديونات',p:'شخص',op:'مديونية جديدة',pay:'سداد',f:[txt('note','ملاحظة'),num('price','المبلغ')],calc:e=>+e.price||0}
 ];
 document.body.classList.add('auth-locked');
-let db={d:{},pr:{}},cur='home',pid=null,tab=0,dashDetail=null;
+let db={d:{},pr:{}},cur='home',pid=null,ownerPid=null,tab=0,dashDetail=null;
 const save=()=>{if(window.sched)sched()};
 const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -953,7 +953,7 @@ function stmt(sid,pi,mode='share'){
 const EX={home:'الرئيسية',collections:'التحصيلات',payments:'المدفوعات',price:'التسعير',owners:'ملاك الشركة',mab:'مبادئ تجارتي',set:'الإعدادات والنسخ الاحتياطي'},ORD=['home','sales','collections','jal','buy','payments','nawala','khar','nafar','exp','gear','price','debt','owners','mab','set'],IC={home:'▦',sales:'🧾',collections:'💰',payments:'💸',jal:'🚚',buy:'🚛',nawala:'🌿',khar:'🔨',nafar:'👤',exp:'💳',gear:'📦',price:'🏷️',debt:'🙍',owners:'👥',mab:'📖',set:'⚙️'};
 const NV=()=>ORD.map(i=>[i,IC[i]+' '+(EX[i]||S.find(s=>s.id==i).n)]);
 function nv(){$('nav').innerHTML='<div class="brand"><img src="'+LOGO+'" alt="Sina Pure Foods"></div>'+NV().map(([i,n])=>`<a class="${cur==i?'on':''}" onclick="go('${i}')">${n}</a>`).join('')+'<div class="ft">Natural Quality … Better Life</div>'}
-function go(i){cur=i;pid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
+function go(i){cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
 // تسعير المبيعات: فترات متعددة مستقلة لكل صنف، والحساب يعتمد على تاريخ العملية.
 function pricingList(section,key){
  const root=db.pricingPeriods=db.pricingPeriods||{sales:{},jal:[],nawala:{},buy:{},nafar:[]};
@@ -1385,7 +1385,22 @@ function setp(){return`<h1>الإعدادات والنسخ الاحتياطي</h
 <div class="card" id="backupImportPanel"><b>استرجاع من نسخة</b><textarea id="rs" placeholder="الصق النسخة هنا"></textarea><div class="bar" style="margin-top:8px"><button class="btn au" onclick="try{db=JSON.parse(rs.value);db.d=db.d||{};db.pr=db.pr||{};save();R();alert('تم الاسترجاع')}catch(e){alert('النسخة غير صالحة')}">استرجاع</button></div></div>`}
 const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كمية وسعر ودفعة، ومتأجلش الكتابة لبكرة.'],['الميزان الوافي','وزّن بالعدل وخد حقك بالعدل، والثقة هي رأس مالك الحقيقي.'],['تجارة عن تراضٍ','اتفق على السعر والخصم قبل التسليم، عشان محدش يزعل بعدين.'],['أحلّ الله البيع','اكسب من البيع الحلال، وابعد عن الغش والتلاعب في الدرجة أو الوزن.'],['أمهل المتعسّر','لو حد متأخر في الدفع، اديله مهلة معقولة وسجّلها في الملاحظات.'],['الكلمة عهد','التزم بمواعيد التوريد والدفع، وسمعتك في السوق أهم من أي صفقة.'],['القوي الأمين','اختار العمال والجلابة الأقوياء الأمناء، وراجع الأنفار كل يوم.'],['اشكر ربنا','ادّي من الربح للمحتاجين، والبركة هتفضل في شغلك.'],['وزّع المخاطرة','متعتمدش على مصنع واحد أو جلاب واحد، نوّع عملاءك وموردينك.'],['راجع كل أسبوع','اقفل حساب الأسبوع، وقارن الأسعار والمصاريف عشان تعرف ربحك الفعلي.']];
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
-function owners(){return `<h1>ملاك الشركة</h1>`}
+function companyOwners(){if(!Array.isArray(db.owners))db.owners=[];return db.owners}
+function ownerTotals(o){const es=Array.isArray(o.entries)?o.entries:[],added=es.filter(e=>e.type==='إضافة رأس مال').reduce((n,e)=>n+moneyVal(e.amount),0),withdrawn=es.filter(e=>e.type==='سحب').reduce((n,e)=>n+moneyVal(e.amount),0);return{added,withdrawn,net:moneyVal(added-withdrawn)}}
+function addCompanyOwner(){modal('إضافة مالك جديد',[txt('name','اسم المالك',1),num('capital','رأس المال عند الدخول (اختياري)')],v=>{const o={id:Date.now(),name:v.name,entries:[]},amount=moneyVal(v.capital);if(amount>0)o.entries.push({id:Date.now()+1,date:v.date||today(),type:'إضافة رأس مال',amount,note:'رأس المال عند الدخول'});companyOwners().push(o)},'إضافة المالك')}
+function openCompanyOwner(id){ownerPid=id;R();pg()}
+function addCompanyOwnerMovement(type){const o=companyOwners().find(x=>x.id==ownerPid);if(!o)return;o.entries=Array.isArray(o.entries)?o.entries:[];const label=type==='سحب'?'تسجيل سحب من رأس المال':'إضافة رأس مال';modal(label+' — '+o.name,[num('amount','المبلغ',1),txt('note','البيان / ملاحظة')],v=>o.entries.push({id:Date.now(),date:v.date||today(),type,amount:moneyVal(v.amount),note:v.note||''}),'حفظ الحركة')}
+function addOwnerCapital(){addCompanyOwnerMovement('إضافة رأس مال')}
+function addOwnerWithdrawal(){addCompanyOwnerMovement('سحب')}
+function editCompanyOwnerMovement(entryId){const o=companyOwners().find(x=>x.id==ownerPid),e=o?.entries?.find(x=>x.id==entryId);if(!o||!e)return;modal('تعديل حركة — '+o.name,[num('amount','المبلغ',1),txt('note','البيان / ملاحظة')],v=>{e.amount=moneyVal(v.amount);e.note=v.note||'';e.date=v.date||e.date},'حفظ التعديل',null,e.date)}
+function deleteCompanyOwnerMovement(entryId){const o=companyOwners().find(x=>x.id==ownerPid);if(!o||!confirm('حذف هذه الحركة من سجل المالك؟'))return;o.entries=o.entries.filter(e=>e.id!=entryId);save();R();toast('تم حذف الحركة')}
+function deleteCompanyOwner(id){if(!confirm('حذف المالك وكل حركات رأس ماله؟'))return;db.owners=companyOwners().filter(o=>o.id!=id);ownerPid=null;save();R();toast('تم حذف المالك')}
+function owners(){
+ const list=companyOwners(),all=list.reduce((a,o)=>{const t=ownerTotals(o);a.added+=t.added;a.withdrawn+=t.withdrawn;a.net+=t.net;return a},{added:0,withdrawn:0,net:0});
+ if(ownerPid!==null){const o=list.find(x=>x.id==ownerPid);if(o){const t=ownerTotals(o),es=(o.entries||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);return '<div class="bar"><button class="btn au" onclick="ownerPid=null;R()">← رجوع لقائمة الملاك</button></div><h1>ملف المالك: '+esc(o.name)+'</h1>'+stats([['رأس المال الفعلي',t.net,t.net<0?'bad':'ok'],['إجمالي رأس المال المضاف',t.added],['إجمالي المسحوبات',t.withdrawn,'bad']])+'<div class="bar"><button class="btn" onclick="addOwnerCapital()">＋ إضافة رأس مال</button><button class="btn au" onclick="addOwnerWithdrawal()">− تسجيل سحب</button></div><div class="card person-history"><h3>📋 سجل حساب المالك</h3><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>البيان</th><th>المبلغ</th><th>إجراءات</th></tr></thead><tbody>'+(es.length?es.map(e=>'<tr><td>'+esc(dayDate(e.date)||'—')+'</td><td>'+esc(e.type)+'</td><td>'+esc(e.note||'—')+'</td><td class="ledger-amount '+(e.type==='سحب'?'bad':'ok')+'">'+(e.type==='سحب'?'−':'+')+fm(e.amount)+'</td><td class="ledger-actions"><button class="btn" onclick="editCompanyOwnerMovement('+Number(e.id)+')">تعديل</button> <button class="btn l" onclick="deleteCompanyOwnerMovement('+Number(e.id)+')">✕</button></td></tr>').join(''):'<tr><td colspan="5" class="ledger-empty">مفيش حركات مسجلة لسه</td></tr>')+'</tbody></table></div></div><button class="btn l" style="margin:8px 0 16px" onclick="deleteCompanyOwner('+Number(o.id)+')">حذف المالك</button>'}}
+ ownerPid=null;
+ return '<h1>ملاك الشركة</h1>'+stats([['رأس المال الفعلي للشركة',all.net,all.net<0?'bad':'ok'],['إجمالي مساهمات الملاك',all.added],['إجمالي مسحوبات الملاك',all.withdrawn,'bad'],['عدد الملاك',list.length]])+'<div class="bar"><button class="btn" onclick="addCompanyOwner()">＋ إضافة مالك جديد</button></div>'+(list.length?list.map(o=>{const t=ownerTotals(o);return '<div class="card pc" onclick="openCompanyOwner('+Number(o.id)+')"><span class="av">'+(esc(o.name).trim().slice(0,1)||'؟')+'</span><b style="flex:1;margin:0 10px">'+esc(o.name)+'</b><span style="text-align:left">رأس المال الفعلي <b class="'+(t.net<0?'bad':'ok')+'">'+fm(t.net)+'</b><small style="display:block;color:var(--m)">أضاف '+fm(t.added)+' · سحب '+fm(t.withdrawn)+'</small></span></div>'}).join(''):'<div class="card empty">لسه مفيش ملاك — اضغط «إضافة مالك جديد» لإضافة أول مالك وتسجيل رأس ماله.</div>')
+}
 function printCurrentPage(){window.print()}
 async function shareCurrentPage(){
  const main=document.getElementById('main');if(!main)return;
