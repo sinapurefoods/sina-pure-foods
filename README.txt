@@ -1,19 +1,19 @@
-Sina Pure Foods — V25 premium interface refinement
+Sina Pure Foods — V26 dashboard-inspired visual redesign
 
-V25 changes
-- Refined the shared visual system across every rendered section: home, ledgers, customer/supplier lists, account profiles, pricing, settings, cash ledgers, market page, and dialogs.
-- Standardized emerald-dark surfaces, champagne-gold accents, typography, cards, metrics, form controls, tables, buttons, focus states, and responsive spacing.
-- Matched the browser theme color and PWA launch background to the dark emerald interface.
-- Bumped the service-worker cache key to sina-pure-foods-shell-v25 so clients request the updated app shell.
+V26 changes
+- Added a unified dark navy interface with emerald and turquoise surfaces plus restrained champagne/orange accents.
+- Refined navigation, headings, cards, metric tiles, forms, buttons, tables, dialogs, customer/supplier profiles, and responsive spacing across the app.
+- Updated browser and PWA theme colors to #081321.
+- Bumped the service-worker cache key to sina-pure-foods-shell-v26.
+- The only chart remains on the home dashboard; other sections remain operational lists, forms, and tables without charts.
 
-Preserved from V24
-- Customer photo album UI and Firebase Storage client code remain absent.
-- Existing Firestore data model, account records, operations, saved prices, historical price plans, Google sign-in, and viewer-account logic were not intentionally changed.
-- The chart remains part of the home dashboard only and uses recorded section totals.
+Preserved
+- Existing Firestore data model, account records, operations, saved prices, historical price plans, Google sign-in, and viewer-account logic.
+- Existing calculation and pricing JavaScript.
+- Customer photo album remains removed as in the previous version.
 - Original icons and manifest icon paths are retained.
 
-Safety
-- Changes are on branch chatgpt/premium-redesign-review.
-- The main branch and live GitHub Pages deployment have not been changed.
-- Do not merge or deploy until review and staging verification are complete.
-- Do not replace Firestore or Storage security rules as part of this visual update.
+Scope and safety
+- V26 is a presentation-only CSS update plus browser/PWA theme and cache-version updates.
+- No Firebase configuration, Firestore rules, stored data, calculations, permissions, or authentication logic were intentionally changed.
+- Browser/device visual testing and live Firebase authentication/sync testing are still required after deployment.
