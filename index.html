@@ -611,6 +611,8 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
  #main .stats-grid{gap:8px}
  #main .stats-grid .st{flex-basis:var(--stat-width,165px);min-width:min(100%,150px);min-height:78px;padding:11px 9px}
  #main .stats-grid .st b{font-size:clamp(19px,5.2vw,24px)!important}
+ #main .stats-grid .st b.ok{color:#35c879!important}
+ #main .stats-grid .st b.bad{color:#ff5b65!important}
  #main .pro-chart{width:100%;min-width:0}
 }
 
@@ -1022,7 +1024,7 @@ function quickSearch(){
 function home(){
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
- return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t],['التحصيلات الفعلية',collections],['إجمالي المشتريات',bu.t],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+ return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t)],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'bad':'ok'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
 function seasonPriceKey(group,item){return `${group}:${item}`}
 function seasonScheduledPrice(section,type,date){
