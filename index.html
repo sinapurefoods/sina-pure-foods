@@ -1502,20 +1502,6 @@ let auth, cloud, stopWatch = null, stopViewerWatch = null, saveTimer = null;
 let applyingRemote = false, currentUid = null, currentOwnerUid = null, authGeneration = 0;
 let lastUser = null, isAuthorized = false, isReadOnly = false;
 const emptyBook = () => ({ d: {}, pr: {} });
-// Firestore rejects undefined values. Remove undefined object fields and
-// convert undefined array slots to null while preserving all valid data.
-function sanitizeFirestoreData(value) {
-  if (value === undefined) return null;
-  if (Array.isArray(value)) return value.map(item => item === undefined ? null : sanitizeFirestoreData(item));
-  if (value && typeof value === 'object') {
-    const clean = {};
-    for (const [key, item] of Object.entries(value)) {
-      if (item !== undefined) clean[key] = sanitizeFirestoreData(item);
-    }
-    return clean;
-  }
-  return value;
-}
 const gateStatus = msg => {
   const a = document.getElementById('gateStatus');
   const b = document.getElementById('googleStatus');
@@ -1610,7 +1596,7 @@ try {
       throw new Error('لا يوجد اتصال بحساب Google المعتمد. سجّل الدخول وانتظر اكتمال المزامنة ثم أعد المحاولة.');
     }
     const uid = user.uid;
-    const dataToSave = sanitizeFirestoreData(window.getKhrData());
+    const dataToSave = window.getKhrData();
     try {
       sst('sv');
       await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
@@ -1630,7 +1616,7 @@ try {
     const user = auth?.currentUser;
     if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) return;
     const uid = user.uid;
-    const dataToSave = sanitizeFirestoreData(window.getKhrData());
+    const dataToSave = window.getKhrData();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       if (!isAuthorized || applyingRemote || auth.currentUser?.uid !== uid) return;
