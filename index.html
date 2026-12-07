@@ -663,6 +663,37 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 #main .dash-chart-fill.income{background:linear-gradient(90deg,#b78231,#ffe09a)}
 #main .dash-chart-fill.cost{background:linear-gradient(90deg,#087b68,#62e0c4)}
 @media(max-width:700px){#main .dash-chart{gap:15px}#main .dash-chart-label b{font-size:14px}#main .dash-chart-label strong{font-size:16px}#main .dash-chart-track{height:24px}}
+
+/* V45 — clearer ledger and compact profile with larger figures */
+.person-profile{padding:22px 18px 18px}
+.person-head{min-height:180px}
+.person-identity b{font-size:32px}
+.person-metric{min-height:138px;gap:14px}
+.person-metric b{font-size:28px}
+.person-balance{min-height:150px;gap:14px}
+.person-balance b{font-size:34px}
+.person-history .ledger-table{font-size:15px;min-width:800px}
+.person-history .ledger-table th,.person-history .ledger-table td{padding:13px 11px}
+.person-history .ledger-table .ledger-note{font-size:12px}
+@media(max-width:700px){
+ .person-profile{padding:14px 12px 12px;margin:6px 0 8px}
+ .person-head{min-height:96px;padding:3px 2px 10px;gap:10px}
+ .person-avatar{width:66px;height:66px;font-size:27px;border-width:4px}
+ .person-identity{gap:5px}
+ .person-identity small,.person-identity span{font-size:12px}
+ .person-identity b{font-size:20px}
+ .person-metrics{gap:7px;margin-bottom:8px}
+ .person-metric{min-height:84px;padding:8px;gap:7px;border-radius:12px}
+ .person-metric small{font-size:13px}
+ .person-metric b{font-size:22px}
+ .person-balance{min-height:92px;gap:7px;margin-top:8px;padding:10px;border-radius:12px}
+ .person-balance small{font-size:14px}
+ .person-balance b{font-size:28px}
+ .person-history .ledger-table{min-width:800px;font-size:15px}
+ .person-history .ledger-table th,.person-history .ledger-table td{padding:13px 10px}
+ .person-history .ledger-table .ledger-note{font-size:12px}
+}
+
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
