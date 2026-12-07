@@ -592,16 +592,27 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 #main .analytics-legend{font-size:16px;font-weight:800}
 #main .analytics-foot{font-size:13px}
 @media(max-width:700px){
- #main .st{min-height:94px;padding:14px 11px}
- #main .st small{font-size:14px}
- #main .st b,#main [data-v]{font-size:clamp(25px,7vw,32px)!important}
- #main .analytics-total b{font-size:36px!important}
- #main .row> b,#main .row b:not(:first-child){font-size:21px}
- #main td{font-size:17px}
- #main .pro-chart{width:1100px;min-width:1100px}
+ #main .st{min-height:82px;padding:12px 10px}
+ #main .st small{font-size:13px}
+ #main .st b,#main [data-v]{font-size:clamp(20px,5.5vw,25px)!important}
+ #main .analytics-total b{font-size:30px!important}
+ #main .row> b,#main .row b:not(:first-child){font-size:20px}
+ #main td{font-size:16px}
+ #main .pro-chart{width:100%;min-width:0}
  #main .analytics-head h2{font-size:22px}
 }
 
+/* V31 — number-aware dashboard cards and responsive chart */
+#main .stats-grid{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
+#main .stats-grid .st{flex:1 1 var(--stat-width,180px);min-width:min(100%,160px);max-width:100%;min-height:82px;padding:13px 12px;display:flex;flex-direction:column;justify-content:center}
+#main .stats-grid .st b{max-width:100%;overflow-wrap:anywhere;font-size:clamp(20px,2.1vw,27px)!important}
+#main .pro-chart{display:block;width:100%;min-width:0;max-width:100%;height:auto;overflow:visible}
+@media(max-width:700px){
+ #main .stats-grid{gap:8px}
+ #main .stats-grid .st{flex-basis:var(--stat-width,165px);min-width:min(100%,150px);min-height:78px;padding:11px 9px}
+ #main .stats-grid .st b{font-size:clamp(19px,5.2vw,24px)!important}
+ #main .pro-chart{width:100%;min-width:0}
+}
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
@@ -692,7 +703,7 @@ function chart(){
  const W=1200,H=Math.max(300,rows.length*84+90),left=30,right=285,plot=W-left-right,top=42,rowH=84,barH=44;
  const ticks=5,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="24" x2="${x}" y2="${H-42}" stroke="#55758a" stroke-width="1.8" stroke-dasharray="6 7"/><text x="${x}" y="${H-12}" fill="#e0edf4" font-size="24" font-weight="900" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
  const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(5,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)',labelX=Math.min(left+w+16,left+plot-8),inside=w>210;return `<g><text x="${W-16}" y="${y+barH/2+9}" fill="#f7fbff" font-size="25" font-weight="900" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y}" width="${plot}" height="${barH}" rx="18" fill="#213d50"/><rect x="${left}" y="${y}" width="${w}" height="${barH}" rx="18" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text x="${inside?Math.max(left+12,left+w-12):labelX}" y="${y+barH/2+9}" fill="${inside?'#071b24':'#fff0bd'}" font-size="29" font-weight="950" text-anchor="${inside?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
- return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="chart-scroll"><svg class="pro-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم"><defs><linearGradient id="goldBar" x1="0" x2="1"><stop offset="0" stop-color="#b78231"/><stop offset="1" stop-color="#ffe09a"/></linearGradient><linearGradient id="greenBar" x1="0" x2="1"><stop offset="0" stop-color="#087b68"/><stop offset="1" stop-color="#62e0c4"/></linearGradient></defs>${grid}${bars}</svg></div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
+ return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="chart-scroll"><svg class="pro-chart" width="100%" height="auto" preserveAspectRatio="xMidYMid meet" viewBox="0 0 ${W} ${H}" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم"><defs><linearGradient id="goldBar" x1="0" x2="1"><stop offset="0" stop-color="#b78231"/><stop offset="1" stop-color="#ffe09a"/></linearGradient><linearGradient id="greenBar" x1="0" x2="1"><stop offset="0" stop-color="#087b68"/><stop offset="1" stop-color="#62e0c4"/></linearGradient></defs>${grid}${bars}</svg></div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
 }
 function recent(){const a=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>a.push({s,p,e}))));a.sort((x,y)=>y.e.date.localeCompare(x.e.date)||y.e.id-x.e.id);
 return `<div class="card"><b>آخر العمليات</b>`+(a.length?a.slice(0,8).map(({s,p,e})=>{const v=amt(s,e);return `<div class="row"><div><b>${esc(p.name)}</b><small>${s.n} · ${desc(s,e)||s.op} · ${dayDate(e.date)}</small></div><b class="${e.k=='pay'?'ok':''}">${v===null?'السعر غير محدد':fm(v)}</b></div>`}).join(''):'<div class="empty">لسه مفيش عمليات</div>')+`</div>`}
@@ -888,7 +899,7 @@ function editE(sid,pi,id){
 }
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
-const stats=(a)=>`<div class="grid">${a.map(([l,v,c])=>`<div class="st"><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b></div>`).join('')}</div>`;
+const stats=(a)=>`<div class="grid stats-grid">${a.map(([l,v,c])=>{const digits=String(fm(v)).replace(/[^0-9]/g,'').length;const width=Math.min(310,Math.max(165,145+digits*10));return `<div class="st" style="--stat-width:${width}px"><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b></div>`}).join('')}</div>`;
 function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
