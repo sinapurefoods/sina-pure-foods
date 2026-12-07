@@ -1041,6 +1041,40 @@ function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPric
   for(const f of fields){v[f.k]=g(f.k).value.trim();if(f.req&&!v[f.k]){saveButton.disabled=false;g(f.k).focus();return}if(f.t=='num'&&v[f.k]!==''&&(!Number.isFinite(Number(v[f.k]))||Number(v[f.k])<0)){saveButton.disabled=false;g(f.k).focus();return}}
   if(v.disc!==undefined&&v.disc!==''&&Number(v.disc)>100){alert('نسبة الخصم لازم تكون من 0 إلى 100%');saveButton.disabled=false;return g('disc').focus()}
   m.remove();ok(v);save();R();toast('تم الحفظ ✓')}}
+function addSalesBatch(s,p){
+ const m=document.createElement('div');m.className='md';
+ const gradeOptions=GR.map(x=>'<option>'+x+'</option>').join('');
+ const typeOptions=SALES_TY.map(x=>'<option>'+esc(x)+'</option>').join('');
+ m.innerHTML=`<div style="max-width:620px"><b>إضافة كارتة مبيعات كاملة — ${esc(p.name)}</b><label>تاريخ الكارتة</label><input type="date" id="salesBatchDate" value="${today()}"><div id="salesBatchRows"></div><button type="button" class="btn au" id="salesBatchAdd" style="width:100%;margin-top:10px">＋ إضافة صنف للكارتة</button><div class="bar" style="margin-top:14px"><button type="button" class="btn" id="salesBatchSave" style="flex:1">حفظ الكارتة كاملة</button><button type="button" class="btn au" id="salesBatchCancel">إلغاء</button></div></div>`;
+ document.body.appendChild(m);
+ const rows=m.querySelector('#salesBatchRows');
+ const addRow=(type='',grade='درجة أولى',qty='',price='',disc='')=>{
+  const row=document.createElement('div');row.className='card sales-batch-row';row.style.cssText='margin:10px 0;padding:10px';
+  row.innerHTML=`<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label>النوع<select class="sb-type">${typeOptions}</select></label><label>الدرجة<select class="sb-grade">${gradeOptions}</select></label><label>الكمية (كيلو)<input class="sb-qty" type="number" min="0" step="any" inputmode="decimal" placeholder="الكمية" value="${esc(qty)}"></label><label>السعر الصافي<input class="sb-price" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر" value="${esc(price)}"></label><label>الخصم %<input class="sb-disc" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="0" value="${esc(disc)}"></label><button type="button" class="btn l sb-remove" style="align-self:end">حذف الصنف ✕</button></div>`;
+  rows.appendChild(row);row.querySelector('.sb-type').value=type||SALES_TY[0];row.querySelector('.sb-grade').value=grade;
+  const updatePrice=()=>{const t=row.querySelector('.sb-type').value,g=row.querySelector('.sb-grade').value,d=m.querySelector('#salesBatchDate').value,priceEl=row.querySelector('.sb-price');if(!priceEl.dataset.manual){const v=salesScheduledPrice(t,g,d);priceEl.value=v===null?'':v}};
+  row.querySelector('.sb-type').addEventListener('change',()=>{row.querySelector('.sb-price').dataset.manual='';updatePrice()});
+  row.querySelector('.sb-grade').addEventListener('change',()=>{row.querySelector('.sb-price').dataset.manual='';updatePrice()});
+  row.querySelector('.sb-price').addEventListener('input',e=>e.target.dataset.manual='1');
+  m.querySelector('#salesBatchDate').addEventListener('change',()=>{rows.querySelectorAll('.sales-batch-row').forEach(r=>{const el=r.querySelector('.sb-price');if(!el.dataset.manual){const v=salesScheduledPrice(r.querySelector('.sb-type').value,r.querySelector('.sb-grade').value,m.querySelector('#salesBatchDate').value);el.value=v===null?'':v}})});
+  row.querySelector('.sb-remove').onclick=()=>{row.remove();if(!rows.children.length)addRow()};
+  updatePrice();
+ };
+ addRow();
+ m.querySelector('#salesBatchAdd').onclick=()=>addRow();
+ m.querySelector('#salesBatchCancel').onclick=()=>m.remove();
+ m.querySelector('#salesBatchSave').onclick=()=>{
+  const date=m.querySelector('#salesBatchDate').value;if(!date){alert('حدد تاريخ الكارتة');return}
+  const items=[...rows.querySelectorAll('.sales-batch-row')].map(row=>({type:row.querySelector('.sb-type').value,grade:row.querySelector('.sb-grade').value,qty:row.querySelector('.sb-qty').value.trim(),price:row.querySelector('.sb-price').value.trim(),disc:row.querySelector('.sb-disc').value.trim()})).filter(x=>x.qty!=='');
+  if(!items.length){alert('أدخل كمية صنف واحد على الأقل');return}
+  for(const x of items){if(!Number.isFinite(Number(x.qty))||Number(x.qty)<=0||x.price!==''&&(!Number.isFinite(Number(x.price))||Number(x.price)<0)||x.disc!==''&&(!Number.isFinite(Number(x.disc))||Number(x.disc)<0||Number(x.disc)>100)){alert('راجع الكميات والأسعار والخصم في الكارتة');return}}
+  const batchId=Date.now();
+  items.forEach((x,i)=>{let price=x.price,priceSource='manual';if(price===''){const auto=salesScheduledPrice(x.type,x.grade,date);if(auto!==null){price=auto;priceSource='automatic'}}
+   p.e.push({k:'op',id:batchId+i,date,type:x.type,grade:x.grade,qty:x.qty,price,disc:x.disc||0,priceSource,manualPrice:priceSource==='manual',batchId,batchLabel:'كارتة مبيعات'});
+  });
+  m.remove();save();R();toast('تم حفظ الكارتة كاملة ✓');
+ };
+}
 function addParty(s){modal('إضافة '+s.p,[{k:'name',l:'الاسم',t:'txt',req:1}],v=>P(s).push({id:Date.now(),name:v.name,e:[]}),'إضافة')}
 function addOp(s,p){
  const fields=s.f.map(f=>{if(f.k!=='price')return f;const t=s.f.find(x=>x.k==='type')?.o?.[0]||'';if(['jal','nawala','khar','buy','sales'].includes(s.id))return {...f,v:db.pr[s.id+':'+t]??db.pr[s.id+':'+(t==='كاسات'?'كسات':t)]??''};return f});
@@ -1118,7 +1152,7 @@ function detail(s,p){
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_paid')">تسجيل المدفوع</button>
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_received')">تسجيل المستلم</button>
    `:`<button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>`}
-   <button class="btn" onclick="addOp(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">+ ${s.op}</button>
+   <button class="btn" onclick="${s.id==='sales'?'addSalesBatch':'addOp'}(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.id==='sales'?'＋ إضافة كارتة كاملة':'+ '+s.op}</button>
    <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
    <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
   </div>
