@@ -335,7 +335,7 @@ label,.row small,.hero span{color:#a7b9aa}
 .analytics-total small{display:block;color:#c9c4a8;font-size:11px}.analytics-total b{display:block;color:#f0d58f;font-size:21px;margin-top:3px}
 .analytics-legend{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0 6px;color:#c3d0c5;font-size:12px}
 .analytics-legend span{display:flex;align-items:center;gap:7px}.legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block}.legend-dot.gold{background:#e4c477;box-shadow:0 0 10px #e4c47766}.legend-dot.green{background:#56a878}
-.chart-scroll{width:100%;overflow-x:auto}.pro-chart{display:block;width:100%;min-width:540px;height:auto;max-height:620px}
+.chart-scroll{width:100%;overflow-x:auto}.pro-chart{display:block;width:100%;min-width:760px;height:auto;max-height:none}
 .analytics-foot{border-top:1px solid #2e4a37;padding-top:12px;margin-top:8px;color:#91a797;font-size:11px}
 .toast{background:#173b28;border-color:#d6b15d;color:#f7e7b5}
 #authGate{background:radial-gradient(900px 500px at 80% 0%,rgba(214,177,93,.17),transparent 60%),#091a12;color:#f2f3e9}
@@ -574,7 +574,7 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 #main .analytics-total b{font-size:clamp(25px,2.5vw,32px);font-variant-numeric:tabular-nums}
 #main .analytics-head h2{font-size:22px}
 #main .analytics-legend{font-size:14px;font-weight:650}
-#main .pro-chart{min-width:680px}
+#main .pro-chart{min-width:760px}
 @media(max-width:700px){#main .st{min-height:80px;padding:12px 9px}#main .st small{font-size:12px}#main .st b{font-size:20px}#main .analytics-total b{font-size:27px}#main .pro-chart{min-width:680px}}
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
@@ -661,11 +661,11 @@ const desc=(s,e)=>s.id==='gear'&&e.k==='gear_paid'?'المدفوع'+(e.note?' �
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 function fq(v){document.querySelectorAll('.pc').forEach(c=>c.style.display=c.textContent.includes(v.trim())?'':'none')}
 function chart(){
- const rows=S.filter(s=>s.id!=='debt'&&s.id!=='gear').map(s=>({name:s.n,value:sum(s).t,income:!!s.in})).filter(x=>x.value>0);
+ const rows=S.filter(s=>s.id!=='debt'&&s.id!=='gear').map(s=>({name:s.n,value:sum(s).t,income:!!s.in}));
  const total=rows.reduce((a,x)=>a+x.value,0),max=Math.max(1,...rows.map(x=>x.value));
  const W=1080,H=Math.max(270,rows.length*66+78),left=22,right=220,plot=W-left-right,top=34,rowH=66;
- const ticks=5,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="20" x2="${x}" y2="${H-38}" stroke="#42624d" stroke-width="1.2" stroke-dasharray="5 7"/><text x="${x}" y="${H-12}" fill="#c0d0c3" font-size="15" font-weight="600" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
- const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(4,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)';return `<g><text x="${W-14}" y="${y+25}" fill="#f5f7f1" font-size="18" font-weight="700" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y+2}" width="${plot}" height="32" rx="16" fill="#213d2d"/><rect x="${left}" y="${y+2}" width="${w}" height="32" rx="16" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text x="${Math.min(left+w+12,left+plot-5)}" y="${y+25}" fill="#fff0bd" font-size="16" font-weight="800" text-anchor="${w>plot*.82?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
+ const ticks=5,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="20" x2="${x}" y2="${H-38}" stroke="#42624d" stroke-width="1.2" stroke-dasharray="5 7"/><text x="${x}" y="${H-12}" fill="#c0d0c3" font-size="19" font-weight="800" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
+ const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(4,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)';return `<g><text x="${W-14}" y="${y+25}" fill="#f5f7f1" font-size="21" font-weight="800" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y+2}" width="${plot}" height="32" rx="16" fill="#213d2d"/><rect x="${left}" y="${y+2}" width="${w}" height="32" rx="16" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text x="${Math.min(left+w+12,left+plot-5)}" y="${y+25}" fill="#fff0bd" font-size="22" font-weight="900" text-anchor="${w>plot*.82?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
  return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="chart-scroll"><svg class="pro-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم"><defs><linearGradient id="goldBar" x1="0" x2="1"><stop offset="0" stop-color="#9f7627"/><stop offset="1" stop-color="#f0cf79"/></linearGradient><linearGradient id="greenBar" x1="0" x2="1"><stop offset="0" stop-color="#17613d"/><stop offset="1" stop-color="#56a878"/></linearGradient></defs>${grid}${bars}</svg></div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
 }
 function recent(){const a=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>a.push({s,p,e}))));a.sort((x,y)=>y.e.date.localeCompare(x.e.date)||y.e.id-x.e.id);
