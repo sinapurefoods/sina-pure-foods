@@ -1060,7 +1060,8 @@ function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  const hideGradeDiscount=['nawala','khar','nafar'].includes(s.id);
- const ledgerColumns=hideGradeDiscount?6:8;
+ const hideQuantity=s.id==='nafar';
+ const ledgerColumns=hideGradeDiscount?(hideQuantity?5:6):8;
  const ledgerRows=es.map(e=>{
   const isPay=e.k==='pay',isGearPaid=s.id==='gear'&&e.k==='gear_paid',isGearReceived=s.id==='gear'&&e.k==='gear_received';
   const value=amt(s,e),price=!isPay&&!isGearPaid&&!isGearReceived?effectiveOperationPrice(s,e):'';
@@ -1071,7 +1072,7 @@ function detail(s,p){
    <td>${esc(type)}${note?`<small class="ledger-note">${esc(note)}</small>`:''}</td>
    ${hideGradeDiscount?'':`<td>${esc(e.grade||'—')}</td>`}
    <td>${price!==''&&price!==null&&price!==undefined?fm(price):'—'}</td>
-   <td>${e.qty!==undefined&&e.qty!==null&&e.qty!==''?fm(e.qty):'—'}</td>
+   ${hideQuantity?'':`<td>${e.qty!==undefined&&e.qty!==null&&e.qty!==''?fm(e.qty):'—'}</td>`}
    ${hideGradeDiscount?'':`<td>${!isPay&&!isGearPaid&&!isGearReceived&&e.disc!==undefined&&e.disc!==''?fm(e.disc)+'%':'—'}</td>`}
    <td class="ledger-amount">${isPay||isGearPaid?'−':''}${value===null?'غير محدد':fm(value)}</td>
    <td class="ledger-actions"><button class="btn" onclick="editE('${s.id}',${p.id},${e.id})">تعديل</button> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></td>
@@ -1116,7 +1117,7 @@ function detail(s,p){
    <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
    <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
   </div>
-  <div class="card person-history"><h3>📋 سجل الحساب</h3><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>اليوم والتاريخ</th><th>النوع</th>${hideGradeDiscount?'': '<th>الدرجة</th>'}<th>السعر</th><th>العدد / الكمية</th>${hideGradeDiscount?'': '<th>الخصم</th>'}<th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody>${ledgerRows||`<tr><td colspan="${ledgerColumns}" class="ledger-empty">مفيش عمليات لسه</td></tr>`}</tbody></table></div></div>
+  <div class="card person-history"><h3>📋 سجل الحساب</h3><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>اليوم والتاريخ</th><th>النوع</th>${hideGradeDiscount?'': '<th>الدرجة</th>'}<th>السعر</th>${hideQuantity?'':'<th>العدد / الكمية</th>'}${hideGradeDiscount?'': '<th>الخصم</th>'}<th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody>${ledgerRows||`<tr><td colspan="${ledgerColumns}" class="ledger-empty">مفيش عمليات لسه</td></tr>`}</tbody></table></div></div>
  </div>
 </div>
  ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}`;
