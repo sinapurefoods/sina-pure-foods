@@ -613,7 +613,19 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
  #main .stats-grid .st b{font-size:clamp(19px,5.2vw,24px)!important}
  #main .pro-chart{width:100%;min-width:0}
 }
-\n/* V33 — force visible chart fills across mobile WebViews */\n#main .dash-chart{display:flex;flex-direction:column;gap:17px;width:100%;min-width:0;margin:18px 0 8px}\n#main .dash-chart-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}\n#main .dash-chart-label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;color:#edf4f7}\n#main .dash-chart-label b{font-size:15px;font-weight:800;overflow-wrap:anywhere}\n#main .dash-chart-label strong{font-size:17px;font-weight:900;color:#f0cc8c;font-variant-numeric:tabular-nums;white-space:nowrap}\n#main .dash-chart-track{display:block!important;height:24px;width:100%;border-radius:999px;background:#203d50;border:1px solid #34576a;overflow:hidden;direction:ltr;box-sizing:border-box}\n#main .dash-chart-fill{display:block!important;height:100%;min-width:0;border-radius:999px;box-shadow:0 0 14px rgba(67,207,181,.28);transition:width .55s ease;box-sizing:border-box}\n#main .dash-chart-fill.income{background:linear-gradient(90deg,#b78231,#ffe09a)}\n#main .dash-chart-fill.cost{background:linear-gradient(90deg,#087b68,#62e0c4)}\n@media(max-width:700px){#main .dash-chart{gap:15px}#main .dash-chart-label b{font-size:14px}#main .dash-chart-label strong{font-size:16px}#main .dash-chart-track{height:24px}}\n</style><script>
+
+/* V33 — force visible chart fills across mobile WebViews */
+#main .dash-chart{display:flex;flex-direction:column;gap:17px;width:100%;min-width:0;margin:18px 0 8px}
+#main .dash-chart-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+#main .dash-chart-label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;color:#edf4f7}
+#main .dash-chart-label b{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+#main .dash-chart-label strong{font-size:17px;font-weight:900;color:#f0cc8c;font-variant-numeric:tabular-nums;white-space:nowrap}
+#main .dash-chart-track{display:block!important;height:24px;width:100%;border-radius:999px;background:#203d50;border:1px solid #34576a;overflow:hidden;direction:ltr;box-sizing:border-box}
+#main .dash-chart-fill{display:block!important;height:100%;min-width:0;border-radius:999px;box-shadow:0 0 14px rgba(67,207,181,.28);transition:width .55s ease;box-sizing:border-box}
+#main .dash-chart-fill.income{background:linear-gradient(90deg,#b78231,#ffe09a)}
+#main .dash-chart-fill.cost{background:linear-gradient(90deg,#087b68,#62e0c4)}
+@media(max-width:700px){#main .dash-chart{gap:15px}#main .dash-chart-label b{font-size:14px}#main .dash-chart-label strong{font-size:16px}#main .dash-chart-track{height:24px}}
+</style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
   var ua = navigator.userAgent || "";
