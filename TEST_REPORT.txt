@@ -1,26 +1,20 @@
-Sina Pure Foods V23 — Local verification report
+Sina Pure Foods V24 — Local verification report
 
-Checks completed in this environment
-1. ZIP integrity: PASS — the source V22 archive passed zipfile.testzip() with no damaged entry.
-2. Project structure: PASS — index.html, PWA manifest, service worker, and the three original icon assets are present.
-3. JavaScript syntax: PASS — all executable inline classic/module JavaScript blocks passed Node.js --check after the V23 edits.
-4. HTML parser smoke check: PASS — Python HTMLParser completed without a fatal parse exception.
-5. JSON validation: PASS — manifest.webmanifest, firebase.json, and cors.json parse as valid JSON.
-6. Accounting synthetic checks: PASS — priced sales amount, discount, separate receipt accounting, remaining balance, and pending unpriced operation were checked using the current source calculation functions.
-7. Retroactive price protection synthetic checks: PASS — existing prices remained unchanged, only matching blank-price operations in the selected date range were filled, and payment records were ignored.
-8. Price-period overlap synthetic checks: PASS — overlapping periods were rejected by the source overlap function and adjacent non-overlapping periods were accepted.
-9. V23 photo album code: ADDED — multiple images, optional label, per-customer Storage folder, image preview, viewer-only display, admin upload/delete, and 8 MB per-image limit.
-10. V23 viewer accounts code: ADDED — each of the four existing owner accounts can add multiple Gmail viewer accounts, each linked to that owner's UID; viewer login opens the owner's book read-only; revocation is watched and forces the viewer session to sign out when the link is removed.
-11. Security configuration files: ADDED — firestore.rules, storage.rules, firebase.json, and cors.json. Existing four administrator email addresses and per-UID account paths are retained in the proposed rules.
-12. PWA cache: UPDATED — service-worker shell cache version is v23 to force a fresh app shell after deployment.
+PASS — Source package extracted successfully.
+PASS — HTML parsed; document title, main content container, and navigation are present.
+PASS — All executable inline classic and module JavaScript blocks passed Node.js syntax checking.
+PASS — Customer photo album UI and functions are absent (no clientPhotoAlbum, client-photo-album, uploadClientPhotos, listClientPhotos, or deleteClientPhoto references).
+PASS — Firebase Storage SDK import, initialization, and storage operations are absent.
+PASS — firebase.json is valid JSON and retains Firestore rules configuration only.
+PASS — service-worker.js cache key is sina-pure-foods-shell-v24.
+PASS — Original icon assets and manifest are retained.
+PASS — Chart function now renders a responsive SVG comparison using the actual totals already calculated from the app's stored sections.
+PASS — Original project archive was not modified; work was performed on a separate extracted copy.
 
-Not verified / required before production
-- Firebase rules have NOT been deployed or compiled by the Firebase Rules emulator in this environment.
-- Firebase Storage has NOT been enabled or tested against the live project.
-- The CORS configuration has NOT been applied to the live bucket.
-- No live Google sign-in, Firestore read/write, viewer sign-in, viewer revocation, Storage upload/download/delete, or cross-device synchronization test was possible because this environment has no authorized Firebase session.
-- Real phone camera selection, large image handling, physical printing, and PDF output still require acceptance testing on the target device.
-- The existing application has no inventory quantities/valuation module; the operating result remains sales minus recorded costs/expenses, not an inventory-costing or statutory net-profit calculation.
+NOT CERTIFIED LOCALLY
+- Live Google authentication and Firestore reads/writes.
+- Actual access control behavior for the four admin accounts and linked read-only viewer accounts.
+- Cross-device synchronization against the production Firebase project.
+- Physical printing and real-device mobile rendering.
 
-Production gate
-Do NOT deploy the V23 app to the live website until Storage is enabled, firestore.rules and storage.rules are published, cors.json is applied to the bucket, and the acceptance tests are completed using a test owner account and a test customer. Keep the original V22 ZIP as rollback copy.
+Important: A successful local syntax/package check is not proof of 100% production operation. Test the ZIP on a staging copy or a test device/account before replacing the live website. No GitHub or live-site deployment was performed.

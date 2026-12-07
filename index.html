@@ -156,10 +156,8 @@ nav a:hover{transform:translateX(-4px)}
 #authGate .auth-status{min-height:24px;margin-top:14px;font-size:13px;color:#6b7a70;overflow-wrap:anywhere}
 body.auth-locked #authGate{display:flex}
 body.auth-locked>.top,body.auth-locked>#nav,body.auth-locked>#main,body.auth-locked>#splash{display:none!important}
-body.viewer-mode .photo-editor,body.viewer-mode #viewerAdminPanel,body.viewer-mode #backupExportPanel,body.viewer-mode #backupImportPanel{display:none!important}
+body.viewer-mode #viewerAdminPanel,body.viewer-mode #backupExportPanel,body.viewer-mode #backupImportPanel{display:none!important}
 body.viewer-mode #main button[onclick*="add"],body.viewer-mode #main button[onclick*="save"],body.viewer-mode #main button[onclick*="edit"],body.viewer-mode #main button[onclick*="del"],body.viewer-mode #main button[onclick*="remove"],body.viewer-mode #main button[onclick*="stop"],body.viewer-mode #main button[onclick*="restore"]{display:none!important}
-body.viewer-mode .client-photo-album .btn.l{display:none!important}
-.client-photo-album img{background:var(--bg)}
 
 @media(prefers-color-scheme:dark){#authGate{background:#101a14;color:#e8efe9}#authGate .auth-card{background:#18271e;border-color:#2a3d31}#authGate h1{color:#9fd3b0}#authGate p{color:#9bb0a2}}
 
@@ -292,6 +290,61 @@ html.android-device, body.android-device{font-size:18px!important;-webkit-text-s
 .person-metric b{font-size:clamp(21px,2.2vw,25px)!important}
 input[type=number],.calc-preview-value{font-size:18px!important;font-weight:600}
 @media print{body{font-size:14px}table{font-size:14px!important}td,th{font-size:13px!important}}
+
+/* Sina Pure Foods — unified premium emerald & champagne interface */
+:root{color-scheme:dark;--g:#0b2419;--gd:#071a12;--au:#d6b15d;--bg:#091a12;--c:#132b20;--t:#f2f3e9;--m:#a7b9aa;--r:#ff9389;--b:#2b4938;--gold:#e4c477;--surface2:#1a3527}
+html,body{background:#091a12;color:#f2f3e9}
+body{background:radial-gradient(ellipse at 82% -8%,rgba(214,177,93,.13),transparent 35%),radial-gradient(ellipse at 0% 100%,rgba(24,105,66,.18),transparent 42%),#091a12;background-attachment:fixed}
+.top{background:linear-gradient(110deg,#071a12 0%,#103b27 55%,#0b2419 100%);border-bottom:1px solid rgba(228,196,119,.55);box-shadow:0 10px 32px #0005}
+nav{background:linear-gradient(180deg,#071a12,#0d3020 70%,#102b1d);border-left:1px solid #294936}
+nav a{color:#c6d6c9;border:1px solid transparent}
+nav a.on{background:linear-gradient(120deg,#f0d58f,#c69c43);color:#142719;box-shadow:0 7px 22px #0004;border-color:#f6dfa3}
+nav a:hover{background:#ffffff12;border-color:#476b52}
+.brand{background:#f5f1df;border:1px solid #d5b66c}
+h1,h2,h3{color:#f0d58f}
+h1:after{background:linear-gradient(90deg,#f0d58f,#a77b2a);height:3px;width:62px}
+.card,.st{background:linear-gradient(145deg,#173426,#10271c);border:1px solid #315440;color:#f2f3e9;box-shadow:0 10px 28px #0003,inset 0 1px #ffffff08}
+.card{border-radius:17px;padding:16px}
+.st{border-top:2px solid #d6b15d;border-radius:15px;padding:14px 12px;min-height:84px}
+.st small{color:#afc1b2}.st b{color:#f3d991;font-size:19px}
+.btn{background:linear-gradient(135deg,#1b6843,#0d3a26);border:1px solid #3e7654;color:#fff;box-shadow:0 6px 16px #0003}
+.btn.au{background:linear-gradient(135deg,#f0d58f,#c49a3a);color:#182718;border:1px solid #f6dfa3;font-weight:700}
+.btn.l{color:#ffaaa0;border-color:transparent}
+.hd{background:linear-gradient(125deg,#0d3321,#1b5b39);border:1px solid #456a4d;border-bottom:3px solid #d6b15d}
+.hd .st{background:#ffffff12;border-color:#ffffff20}
+input,select,textarea{background:#0d2117!important;color:#f4f3e9!important;border:1px solid #385743!important;border-radius:10px!important}
+input::placeholder,textarea::placeholder{color:#8fa596}
+input:focus,select:focus,textarea:focus{outline:2px solid #d6b15d!important;border-color:#d6b15d!important}
+label,.row small,.hero span{color:#a7b9aa}
+.row{border-color:#294735}
+.pc{background:linear-gradient(115deg,#173426,#10271c);border:1px solid #315440}
+.av{background:linear-gradient(135deg,#d9ba6b,#9c762d);color:#142519;box-shadow:0 4px 14px #0004}
+.hero{background:linear-gradient(120deg,#173426,#10271c);border:1px solid #42634a;box-shadow:0 12px 30px #0004}
+.hero b{color:#f0d58f}.hero span{color:#b4c6b8}
+.person-profile{background:linear-gradient(145deg,#142d20,#10251a);border-color:#45674d}
+.person-metric{background:#0d2118;border-color:#345541}
+.person-balance{background:linear-gradient(135deg,#f6edcf,#dfc77f);border-color:#f2d98e}
+.md>div{background:#142c20;border:1px solid #49634b;color:#f2f3e9}
+.empty{color:#a7b9aa}
+.tabs .btn{background:#1b3527}.tabs .btn.on{background:linear-gradient(135deg,#f0d58f,#c49a3a);color:#152719}
+.analytics-card{background:linear-gradient(145deg,#142e21,#0c2117);border:1px solid #426047;border-radius:22px;padding:20px;margin:16px 0;box-shadow:0 18px 40px #0004;overflow:hidden}
+.analytics-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.analytics-head h2{margin:5px 0;font-size:20px}.analytics-head p{margin:0;color:#a7b9aa;font-size:13px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#d9bd72;font-weight:700}
+.analytics-total{padding:10px 14px;border:1px solid #826b37;border-radius:14px;background:linear-gradient(145deg,#2b3825,#1c2d20);min-width:145px}
+.analytics-total small{display:block;color:#c9c4a8;font-size:11px}.analytics-total b{display:block;color:#f0d58f;font-size:21px;margin-top:3px}
+.analytics-legend{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0 6px;color:#c3d0c5;font-size:12px}
+.analytics-legend span{display:flex;align-items:center;gap:7px}.legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block}.legend-dot.gold{background:#e4c477;box-shadow:0 0 10px #e4c47766}.legend-dot.green{background:#56a878}
+.chart-scroll{width:100%;overflow-x:auto}.pro-chart{display:block;width:100%;min-width:540px;height:auto;max-height:620px}
+.analytics-foot{border-top:1px solid #2e4a37;padding-top:12px;margin-top:8px;color:#91a797;font-size:11px}
+.toast{background:#173b28;border-color:#d6b15d;color:#f7e7b5}
+#authGate{background:radial-gradient(900px 500px at 80% 0%,rgba(214,177,93,.17),transparent 60%),#091a12;color:#f2f3e9}
+#authGate .auth-card{background:linear-gradient(145deg,#173426,#10271c);border:1px solid #49634b;border-top:4px solid #d6b15d;color:#f2f3e9}
+#authGate h1{color:#f0d58f}#authGate p{color:#b5c6b8}
+#authGate .auth-action{background:linear-gradient(135deg,#1b6843,#0d3a26);border:1px solid #477955}
+@media(max-width:700px){.analytics-card{padding:14px;border-radius:17px}.analytics-head h2{font-size:17px}.analytics-total{width:100%}.st b{font-size:16px}.card{padding:13px}}
+@media print{body,html{background:#fff!important;color:#111!important}.card,.st{background:#fff!important;color:#111!important;box-shadow:none!important;border:1px solid #ddd!important}.analytics-card{background:#fff!important;color:#111!important}.analytics-head h2,.analytics-total b{color:#111!important}}
+
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
@@ -376,8 +429,14 @@ const gearReceived=(p)=>p.e.filter(e=>e.k==='gear_received').reduce((a,e)=>a+num
 const desc=(s,e)=>s.id==='gear'&&e.k==='gear_paid'?'المدفوع'+(e.note?' — '+e.note:''):s.id==='gear'&&e.k==='gear_received'?'المستلم'+(e.note?' — '+e.note:''):e.k=='pay'?(s.pay+(e.note?' — '+e.note:'')):s.f.filter(x=>x.t=='sel'||x.k=='qty').map(x=>e[x.k]).filter(Boolean).concat(e.note&&s.id!='exp'?[e.note]:[]).join(' · ');
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 function fq(v){document.querySelectorAll('.pc').forEach(c=>c.style.display=c.textContent.includes(v.trim())?'':'none')}
-function chart(){const r=S.filter(s=>s.id!='debt'&&s.id!='gear').map(s=>[s.n,sum(s).t,s.in]),mx=Math.max(1,...r.map(x=>x[1]));
-return `<div class="card"><b>توزيع المبالغ حسب القسم</b>`+r.map(([n,v,i])=>`<div class="bw"><span>${n}</span><div class="bt"><i style="width:${v/mx*100}%;background:${i?'#2e7d4f':'#C49A3A'}"></i></div><b>${fm(v)}</b></div>`).join('')+`</div>`}
+function chart(){
+ const rows=S.filter(s=>s.id!=='debt'&&s.id!=='gear').map(s=>({name:s.n,value:sum(s).t,income:!!s.in})).filter(x=>x.value>0);
+ const total=rows.reduce((a,x)=>a+x.value,0),max=Math.max(1,...rows.map(x=>x.value));
+ const W=900,H=Math.max(230,rows.length*54+70),left=18,right=190,plot=W-left-right,top=28,rowH=54;
+ const ticks=4,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="18" x2="${x}" y2="${H-34}" stroke="#315440" stroke-dasharray="4 6"/><text x="${x}" y="${H-10}" fill="#9db6a5" font-size="12" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
+ const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(3,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)';return `<g><text x="${W-12}" y="${y+21}" fill="#f3f5ec" font-size="15" font-weight="700" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y+3}" width="${plot}" height="22" rx="11" fill="#213d2d"/><rect x="${left}" y="${y+3}" width="${w}" height="22" rx="11" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text x="${Math.min(left+w+10,left+plot-4)}" y="${y+20}" fill="#f4d98c" font-size="13" font-weight="700" text-anchor="${w>plot*.82?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
+ return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="chart-scroll"><svg class="pro-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم"><defs><linearGradient id="goldBar" x1="0" x2="1"><stop offset="0" stop-color="#9f7627"/><stop offset="1" stop-color="#f0cf79"/></linearGradient><linearGradient id="greenBar" x1="0" x2="1"><stop offset="0" stop-color="#17613d"/><stop offset="1" stop-color="#56a878"/></linearGradient></defs>${grid}${bars}</svg></div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
+}
 function recent(){const a=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>a.push({s,p,e}))));a.sort((x,y)=>y.e.date.localeCompare(x.e.date)||y.e.id-x.e.id);
 return `<div class="card"><b>آخر العمليات</b>`+(a.length?a.slice(0,8).map(({s,p,e})=>{const v=amt(s,e);return `<div class="row"><div><b>${esc(p.name)}</b><small>${s.n} · ${desc(s,e)||s.op} · ${dayDate(e.date)}</small></div><b class="${e.k=='pay'?'ok':''}">${v===null?'السعر غير محدد':fm(v)}</b></div>`}).join(''):'<div class="empty">لسه مفيش عمليات</div>')+`</div>`}
 function stmt(sid,pi,mode='share'){
@@ -573,43 +632,6 @@ function editE(sid,pi,id){
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
 const stats=(a)=>`<div class="grid">${a.map(([l,v,c])=>`<div class="st"><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b></div>`).join('')}</div>`;
-function clientPhotoAlbum(s,p){
- return `<div class="card client-photo-album"><h3>📷 ألبوم صور العميل</h3><p style="font-size:13px;color:var(--m)">احفظ صور الكارته والعربية والنايلون والبضاعة والإيصالات والمستندات داخل حساب العميل.</p><div id="clientPhotoList" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px"><small>جارٍ تحميل الصور…</small></div><div class="photo-editor"><label>اسم / نوع الصور (اختياري)<input id="clientPhotoLabel" placeholder="مثال: كارته / عربية / إيصال"></label><label>اختيار الصور من الهاتف أو الكاميرا<input id="clientPhotoFiles" type="file" accept="image/*" multiple capture="environment"></label><button class="btn" onclick="uploadCurrentClientPhotos()">＋ إضافة الصور المحددة</button></div></div>`;
-}
-async function loadCurrentClientPhotos(){
- const target=$('clientPhotoList');if(!target||!pid||cur!=='sales'||!window.listClientPhotos)return;
- target.innerHTML='<small>جارٍ تحميل الصور…</small>';
- try{
-  const photos=await window.listClientPhotos('sales',pid);
-  if(!target.isConnected)return;
-  target.innerHTML='';
-  if(!photos.length){target.innerHTML='<div class="empty">لا توجد صور محفوظة لهذا العميل حتى الآن</div>';return;}
-  photos.forEach(photo=>{
-   const card=document.createElement('div');card.className='card';card.style.cssText='padding:8px;min-width:0';
-   const img=document.createElement('img');img.src=photo.url;img.alt=photo.label||'صورة العميل';img.loading='lazy';img.style.cssText='width:100%;height:125px;object-fit:cover;border-radius:8px;cursor:zoom-in';img.onclick=()=>{const w=window.open('','_blank');if(w){w.document.write(`<img src="${photo.url}" style="max-width:100%;height:auto;display:block;margin:auto">`);w.document.close();}};
-   const caption=document.createElement('div');caption.textContent=photo.label||'صورة بدون اسم';caption.style.cssText='font-size:12px;margin:6px 0;overflow-wrap:anywhere';
-   card.append(img,caption);
-   if(!document.body.classList.contains('viewer-mode')){const del=document.createElement('button');del.className='btn l';del.textContent='حذف';del.style.width='100%';del.onclick=()=>deleteClientPhoto(encodeURIComponent(photo.path));card.append(del)}
-   target.append(card);
-  });
- }catch(err){console.error('Client photo load:',err);if(target.isConnected)target.innerHTML='<small style="color:var(--bad)">تعذر تحميل الصور. تأكد من تفعيل Firebase Storage ونشر قواعد الحماية.</small>';}
-}
-async function uploadCurrentClientPhotos(){
- const input=$('clientPhotoFiles'),label=$('clientPhotoLabel')?.value?.trim()||'',files=[...(input?.files||[])];
- if(!files.length){alert('اختار صورة واحدة على الأقل');return}
- if(!window.uploadClientPhotos){alert('خدمة تخزين الصور غير جاهزة');return}
- try{await window.uploadClientPhotos('sales',pid,files,label);if(input)input.value='';if($('clientPhotoLabel'))$('clientPhotoLabel').value='';toast('تم حفظ الصور في حساب العميل');await loadCurrentClientPhotos();}
- catch(err){console.error(err);alert('تعذر حفظ الصور: '+(err?.message||err));}
-}
-async function deleteClientPhoto(path){
- if(document.body.classList.contains('viewer-mode'))return;
- if(!confirm('هل تريد حذف الصورة نهائيًا؟'))return;
- try{await window.deleteClientPhoto(decodeURIComponent(path));toast('تم حذف الصورة');await loadCurrentClientPhotos();}
- catch(err){console.error(err);alert('تعذر حذف الصورة: '+(err?.message||err));}
-}
-function addViewerAccount(){const email=$('viewerEmail')?.value?.trim().toLowerCase();if(!email||!/^[^\s@]+@gmail\.com$/i.test(email)){alert('اكتب بريد Gmail صحيحًا');return}if(!window.createViewerAccount){alert('إدارة الحسابات الفرعية غير جاهزة');return}window.createViewerAccount(email).then(()=>{$('viewerEmail').value='';toast('تمت إضافة حساب العرض والطباعة');loadViewerAccounts()}).catch(e=>alert('تعذرت إضافة الحساب: '+(e?.message||e)));}
-function loadViewerAccounts(){if(window.loadViewerAccountsCloud)window.loadViewerAccountsCloud().then(items=>{const el=$('viewerAccounts');if(!el)return;el.innerHTML=items.length?items.map(x=>`<div class="row"><span>${esc(x.email)}</span><button class="btn l" onclick="revokeViewerAccount('${encodeURIComponent(x.email)}')">إلغاء الصلاحية</button></div>`).join(''):'<small>لا توجد حسابات فرعية مضافة.</small>'}).catch(e=>{const el=$('viewerAccounts');if(el)el.textContent='تعذر تحميل الحسابات: '+(e?.message||e)})}
-function revokeViewerAccount(email){if(!confirm('إلغاء صلاحية حساب العرض والطباعة؟'))return;window.revokeViewerAccountCloud(decodeURIComponent(email)).then(()=>{toast('تم إلغاء الصلاحية');loadViewerAccounts()}).catch(e=>alert('تعذر إلغاء الصلاحية: '+(e?.message||e)));}
 function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -652,7 +674,6 @@ function detail(s,p){
    <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
    <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
   </div>
-  ${s.id==='sales'?clientPhotoAlbum(s,p):''}
   <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}${e.k!=='pay'&&hasSavedPrice(e)?' · مصدر السعر: '+(e.priceSource==='automatic'?'تلقائي':e.manualPrice===true?'يدوي':'محفوظ') : ''}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${amt(s,e)===null?'السعر غير محدد':fm(amt(s,e))}</b> <button class="btn" onclick="editE('${s.id}',${p.id},${e.id})">تعديل</button> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
  </div>
 </div>
@@ -896,7 +917,7 @@ const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كم
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
 function souq(){return `<h1>سوق الخرشوف</h1><div class="card"><b>📣 اعرض خرشوفك أو اطلب سعر</b><p style="color:var(--m);font-size:14px">اكتب رقم واتساب ورسالتك وابعتها بضغطة واحدة.</p><label>رقم واتساب (بكود الدولة)</label><input id="wp" inputmode="tel" placeholder="20100xxxxxxx" oninput="wl()"><label>الرسالة</label><textarea id="wm" style="height:90px;font:inherit" oninput="wl()">عندي خرشوف متاح، مين محتاج؟</textarea><div class="bar" style="margin-top:10px"><a class="btn" id="wa" target="_blank" rel="noopener" style="text-decoration:none">ابعت على واتساب</a></div></div>`}
 function wl(){wa.href='https://wa.me/'+wp.value.replace(/\D/g,'')+'?text='+encodeURIComponent(wm.value)}
-function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));if(cur=='souq')wl();if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}if(cur==='sales'&&pid!==null)setTimeout(loadCurrentClientPhotos,0)}
+function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));if(cur=='souq')wl();if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
@@ -933,13 +954,11 @@ import {
 import {
   getFirestore, doc, getDoc, setDoc, onSnapshot, deleteDoc, getDocs, query, where, collection
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-import { getStorage, ref as storageRef, uploadBytes, listAll, getMetadata, getBlob, deleteObject } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDHLmLZGqSloGIkHtofYuAqdX_AdzZW6jA',
   authDomain: 'sina-pure.firebaseapp.com',
   projectId: 'sina-pure',
-  storageBucket: 'sina-pure.firebasestorage.app',
   messagingSenderId: '33166435438',
   appId: '1:33166435438:web:bc8cc2cfe88776fa85727f',
   measurementId: 'G-K22JYXERS7'
@@ -951,7 +970,7 @@ const ALLOWED_EMAILS = new Set([
   'm27046790@gmail.com',
   'sinapurefoods@gmail.com'
 ]);
-let auth, cloud, storage, stopWatch = null, stopViewerWatch = null, saveTimer = null;
+let auth, cloud, stopWatch = null, stopViewerWatch = null, saveTimer = null;
 let applyingRemote = false, currentUid = null, currentOwnerUid = null, authGeneration = 0;
 let lastUser = null, isAuthorized = false, isReadOnly = false;
 const emptyBook = () => ({ d: {}, pr: {} });
@@ -993,7 +1012,6 @@ try {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   cloud = getFirestore(app);
-  storage = getStorage(app);
   await setPersistence(auth, browserLocalPersistence);
 
   const rejectUser = async (user, reason) => {
@@ -1114,41 +1132,6 @@ try {
     if(!snap.exists()||snap.data().ownerUid!==currentOwnerUid)throw new Error('الحساب غير تابع لهذا الحساب الأساسي');
     await deleteDoc(target);
   };
-  window.listClientPhotos = async (section,clientId) => {
-    if(!isAuthorized||!currentOwnerUid||!storage)throw new Error('الحساب غير متصل');
-    const folder=storageRef(storage,`users/${currentOwnerUid}/clients/${section}/${clientId}`);
-    const listing=await listAll(folder);
-    const results=[];
-    for(const item of listing.items){
-      const [meta,blob]=await Promise.all([getMetadata(item),getBlob(item)]);
-      results.push({path:item.fullPath,label:meta.customMetadata?.label||'',url:URL.createObjectURL(blob),createdAt:Number(meta.customMetadata?.createdAt||0)});
-    }
-    return results.sort((a,b)=>b.createdAt-a.createdAt);
-  };
-  window.uploadClientPhotos = async (section,clientId,files,label) => {
-    if(!isAuthorized||isReadOnly||!currentOwnerUid||!storage)throw new Error('هذا الحساب لا يملك صلاحية إضافة الصور');
-    const uploaded=[];
-    try {
-      for(let i=0;i<files.length;i++){
-        const file=files[i];
-        if(!file.type.startsWith('image/'))throw new Error('يمكن رفع الصور فقط');
-        if(file.size>8*1024*1024)throw new Error('حجم الصورة الواحدة يجب ألا يتجاوز 8 ميجابايت');
-        const safeName=file.name.replace(/[^\w.\-\u0600-\u06FF]/g,'_').slice(0,80)||'image';
-        const path=`users/${currentOwnerUid}/clients/${section}/${clientId}/${Date.now()}_${i}_${Math.random().toString(36).slice(2,8)}_${safeName}`;
-        const uploadedRef=storageRef(storage,path);
-        await uploadBytes(uploadedRef,file,{contentType:file.type,customMetadata:{label:String(label||''),createdAt:String(Date.now()),uploaderEmail:auth.currentUser?.email||''}});
-        uploaded.push(uploadedRef);
-      }
-    } catch (uploadError) {
-      await Promise.allSettled(uploaded.map(item=>deleteObject(item)));
-      throw uploadError;
-    }
-  };
-  window.deleteClientPhoto = async path => {
-    if(!isAuthorized||isReadOnly||!currentOwnerUid||!String(path).startsWith(`users/${currentOwnerUid}/clients/`))throw new Error('غير مصرح بحذف هذه الصورة');
-    await deleteObject(storageRef(storage,path));
-  };
-  
   onAuthStateChanged(auth, async user => {
     const generation = ++authGeneration;
     stopSync();
