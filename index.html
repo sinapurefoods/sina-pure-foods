@@ -1480,7 +1480,7 @@ import {
   browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, onSnapshot, deleteDoc, getDocs, query, where, collection
+  initializeFirestore, doc, getDoc, setDoc, onSnapshot, deleteDoc, getDocs, query, where, collection
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -1539,7 +1539,7 @@ const stopSync = () => {
 try {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
-  cloud = getFirestore(app);
+  cloud = initializeFirestore(app, { ignoreUndefinedProperties: true });
   await setPersistence(auth, browserLocalPersistence);
 
   const rejectUser = async (user, reason) => {
