@@ -1,4 +1,4 @@
-Sina Pure Foods — updated package (V20)
+Sina Pure Foods — updated package (V22)
 
 Files
 - index.html: updated original application.
@@ -22,7 +22,12 @@ Important accounting limitation
 - Existing historical records are not bulk-migrated. Prices already stored on operations are preserved; only blank prices are eligible for the new backfill routine when a new price period is saved.
 
 Deployment
-Upload the contents of this folder to the existing HTTPS website document root, replacing the old application files. Keep index.html at the root. Open the app online once so the v20 service worker can install and activate.
+Upload the contents of this folder to the existing HTTPS website document root, replacing the old application files. Keep index.html at the root. Open the app online once so the v21 service worker can install and activate.
 
 Testing
 Static JavaScript syntax checks and local calculation/backfill checks were performed during packaging. A live Firebase sign-in/Firestore write/read test was not performed in this environment. PDF generation, physical printer output, and real-device mobile UI behavior require testing on the deployed site and target phone.
+
+
+V22 targeted fix
+- Hardened the quick-price save action (the “إضافة سعر جديد” card) so it reports validation/overlap errors clearly, always re-enables the save button after a failed attempt, and confirms successful additions.
+- Corrected the jalaba quick-price save path to validate the selected local/French period against the underlying period list before inserting it, rather than relying on a filtered list for the write.

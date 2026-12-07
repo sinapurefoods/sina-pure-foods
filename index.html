@@ -762,17 +762,63 @@ function refreshQuickPriceItems(){const section=$('quickPriceSection')?.value,it
 function refreshQuickPriceDetails(){const section=$('quickPriceSection')?.value,item=$('quickPriceItem')?.value,detail=$('quickPriceDetail'),config=QUICK_PRICE_CATEGORIES[section];if(!detail)return;detail.innerHTML=(config?config.details(item):[]).map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');quickPriceHistory()}
 function stopQuickPricePeriod(section,item,detail,index){const list=quickPriceList(section,item,detail),period=list[index];if(!period)return;if(!confirm('إيقاف سريان فترة السعر؟'))return;period.enabled=false;save();toast('تم إيقاف فترة السعر');quickPriceHistory()}
 function editQuickPricePeriod(section,item,detail,index){const list=quickPriceList(section,item,detail),period=list[index];if(!period)return;const field=section==='jal'?(detail==='بلدي'?'local':'french'):'price',value=prompt('السعر الجديد',String(period[field]??''));if(value===null)return;if(value.trim()===''||!Number.isFinite(Number(value))||Number(value)<0){alert('أدخل سعرًا صحيحًا غير سالب');return}period[field]=Number(value);period.updatedAt=new Date().toISOString();save();toast('تم تعديل فترة السعر دون تغيير الأسعار المحفوظة في العمليات');quickPriceHistory()}
-function saveQuickPrice(){
- const saveButton=document.querySelector('[onclick="saveQuickPrice()"]');if(saveButton?.disabled)return;if(saveButton)saveButton.disabled=true;
- const section=$('quickPriceSection').value,item=$('quickPriceItem').value,detail=$('quickPriceDetail').value,priceText=$('quickPriceValue').value,start=$('quickPriceStart').value,end=$('quickPriceEnd').value||'9999-12-31',price=Number(priceText);if(!section||!item||!detail||priceText===''||!Number.isFinite(price)||price<0||!start||start>end){alert('راجع القسم والصنف والتفاصيل والسعر وفترة السريان');if(saveButton)saveButton.disabled=false;return}
- let list,retro={updated:0,preserved:0,outside:0};
- if(section==='sales'){list=pricingList('sales',priceTypeKey(`${item}:${detail}`));if(pricePeriodOverlaps(list,start,end)||pricePeriodOverlaps(pricingList('sales',priceTypeKey(item)),start,end)){alert('الفترة تتداخل مع سعر آخر لنفس الصنف أو تفاصيله');if(saveButton)saveButton.disabled=false;return}list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});retro=applyPriceToBlankOperations('sales',price,start,end,{type:item,grade:detail})}
- else if(section==='jal'){list=pricingList('jal').filter(p=>detail==='بلدي'?p.local!==undefined&&p.local!==null:p.french!==undefined&&p.french!==null);if(pricePeriodOverlaps(list,start,end)){alert('الفترة تتداخل مع فترة سعر مفعّلة لنفس النوع في الجلابة');if(saveButton)saveButton.disabled=false;return}const period={start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()};period[detail==='بلدي'?'local':'french']=price;pricingList('jal').push(period);retro=applyPriceToBlankOperations('jal',price,start,end,{type:detail})}
- else if(section==='buy'){list=pricingList('buy',priceTypeKey(`${item}:${detail}`));if(pricePeriodOverlaps(list,start,end)||pricePeriodOverlaps(pricingList('buy',priceTypeKey(item)),start,end)){alert('الفترة تتداخل مع سعر آخر لنفس الصنف أو الدرجة');if(saveButton)saveButton.disabled=false;return}list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});retro=applyPriceToBlankOperations('buy',price,start,end,{type:item,grade:detail})}
- else if(section==='khar'){db.kharPricePeriods=db.kharPricePeriods||[];list=db.kharPricePeriods.filter(p=>p.type===detail);if(pricePeriodOverlaps(list,start,end)){alert('الفترة تتداخل مع فترة تخريط أخرى لنفس النوع');if(saveButton)saveButton.disabled=false;return}db.kharPricePeriods.push({type:detail,price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});retro=applyPriceToBlankOperations('khar',price,start,end,{type:detail})}
- else if(section==='nafar'){list=pricingList('nafar');if(pricePeriodOverlaps(list,start,end)){alert('الفترة تتداخل مع فترة يومية أخرى');if(saveButton)saveButton.disabled=false;return}list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});retro=applyPriceToBlankOperations('nafar',price,start,end,{type:'حضور'})}
- else{list=pricingList(section,priceTypeKey(item));if(pricePeriodOverlaps(list,start,end)){alert('الفترة تتداخل مع فترة سعر أخرى لنفس الصنف');if(saveButton)saveButton.disabled=false;return}list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});retro=applyPriceToBlankOperations(section,price,start,end,{type:item})}
- db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:`تسعير سريع: ${QUICK_PRICE_CATEGORIES[section].label} — ${item} — ${detail}`,price,start,end,retro});save();toast(retroSummary(retro));$('quickPriceValue').value='';quickPriceHistory();
+async function saveQuickPrice(){
+ const backup=JSON.parse(JSON.stringify(db));
+ const saveButton=document.querySelector('[onclick="saveQuickPrice()"]');
+ if(saveButton?.disabled)return;
+ if(saveButton){saveButton.disabled=true;saveButton.textContent='جارٍ حفظ السعر…'}
+ try{
+  const section=$('quickPriceSection')?.value||'',item=$('quickPriceItem')?.value||'',detail=$('quickPriceDetail')?.value||'',priceText=$('quickPriceValue')?.value??'',start=$('quickPriceStart')?.value||'',end=$('quickPriceEnd')?.value||'9999-12-31',price=Number(priceText);
+  if(!QUICK_PRICE_CATEGORIES[section]||!item||!detail||priceText.trim()===''||!Number.isFinite(price)||price<0||!start||start>end){alert('راجع القسم والصنف والتفاصيل والسعر وفترة السريان، وتأكد أن تاريخ النهاية ليس قبل البداية.');return}
+  let list,retro={updated:0,preserved:0,outside:0};
+  if(section==='sales'){
+   list=pricingList('sales',priceTypeKey(`${item}:${detail}`));
+   if(pricePeriodOverlaps(list,start,end)||pricePeriodOverlaps(pricingList('sales',priceTypeKey(item)),start,end)){alert('لم يُضَف السعر: توجد فترة متداخلة لنفس الصنف أو تفاصيله. أوقف الفترة القديمة أو اختر تاريخًا مختلفًا.');return}
+   list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});
+   retro=applyPriceToBlankOperations('sales',price,start,end,{type:item,grade:detail});
+  }else if(section==='jal'){
+   const periods=pricingList('jal'),field=detail==='بلدي'?'local':'french';
+   list=periods.filter(p=>p&&p[field]!==undefined&&p[field]!==null);
+   if(pricePeriodOverlaps(list,start,end)){alert(`لم يُضَف السعر: توجد فترة ${detail} متداخلة بالفعل في الجلابة. أوقفها أو اختر تاريخًا مختلفًا.`);return}
+   const period={start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()};period[field]=price;periods.push(period);
+   retro=applyPriceToBlankOperations('jal',price,start,end,{type:detail});
+  }else if(section==='buy'){
+   list=pricingList('buy',priceTypeKey(`${item}:${detail}`));
+   if(pricePeriodOverlaps(list,start,end)||pricePeriodOverlaps(pricingList('buy',priceTypeKey(item)),start,end)){alert('لم يُضَف السعر: توجد فترة متداخلة لنفس الصنف أو الدرجة. أوقفها أو اختر تاريخًا مختلفًا.');return}
+   list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});
+   retro=applyPriceToBlankOperations('buy',price,start,end,{type:item,grade:detail});
+  }else if(section==='khar'){
+   db.kharPricePeriods=db.kharPricePeriods||[];list=db.kharPricePeriods.filter(p=>p&&p.type===detail);
+   if(pricePeriodOverlaps(list,start,end)){alert('لم يُضَف السعر: توجد فترة متداخلة لنفس نوع التخريط.');return}
+   db.kharPricePeriods.push({type:detail,price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});
+   retro=applyPriceToBlankOperations('khar',price,start,end,{type:detail});
+  }else if(section==='nafar'){
+   list=pricingList('nafar');
+   if(pricePeriodOverlaps(list,start,end)){alert('لم يُضَف السعر: توجد فترة يومية متداخلة بالفعل.');return}
+   list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});
+   retro=applyPriceToBlankOperations('nafar',price,start,end,{type:'حضور'});
+  }else{
+   list=pricingList(section,priceTypeKey(item));
+   if(pricePeriodOverlaps(list,start,end)){alert('لم يُضَف السعر: توجد فترة متداخلة لنفس الصنف.');return}
+   list.push({price,start,end,enabled:true,source:'manual',createdAt:new Date().toISOString()});
+   retro=applyPriceToBlankOperations(section,price,start,end,{type:item});
+  }
+  db.priceHistory=db.priceHistory||[];
+  db.priceHistory.push({date:today(),mode:`تسعير سريع: ${QUICK_PRICE_CATEGORIES[section].label} — ${item} — ${detail}`,price,start,end,retro});
+  save();
+  if(typeof window.firebaseSaveNow!=='function')throw new Error('خدمة الحفظ السحابي غير جاهزة. أعد تحميل الصفحة وتأكد من تسجيل الدخول.');
+  await window.firebaseSaveNow();
+  $('quickPriceValue').value='';
+  quickPriceHistory();
+  toast('تم حفظ السعر على السحابة بنجاح. '+retroSummary(retro));
+ }catch(err){
+  console.error('saveQuickPrice:',err);
+  db=backup;
+  R();
+  alert('لم يتم حفظ السعر. '+(err?.message||'حدث خطأ غير معروف')+' — تأكد من اتصال الإنترنت وتسجيل الدخول، ثم حاول مرة أخرى.');
+ }finally{
+  if(saveButton){saveButton.disabled=false;saveButton.textContent='حفظ السعر وتطبيقه على الخانات الفارغة'}
+ }
 }
 function priceQuickCard(){return `<div class="card"><b>إضافة سعر جديد</b><p style="font-size:13px;color:var(--m)">اختار القسم ثم الصنف ثم التفاصيل؛ السعر الجديد يملأ الخانات الفارغة فقط ولا يستبدل أي سعر محفوظ.</p><div class="grid"><label>القسم<select id="quickPriceSection" onchange="refreshQuickPriceItems()"><option value="">اختر القسم</option>${Object.entries(QUICK_PRICE_CATEGORIES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></label><label>الصنف<select id="quickPriceItem" onchange="refreshQuickPriceDetails()"></select></label><label>النوع / الدرجة / التفاصيل<select id="quickPriceDetail" onchange="quickPriceHistory()"></select></label><label>السعر<input id="quickPriceValue" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر"></label><label>بداية السريان<input id="quickPriceStart" type="date" value="${today()}"></label><label>نهاية السريان (اختياري)<input id="quickPriceEnd" type="date"></label></div><button class="btn" onclick="saveQuickPrice()">حفظ السعر وتطبيقه على الخانات الفارغة</button><div id="quickPriceHistory"></div></div>`}
 function price(){
@@ -939,6 +985,28 @@ try {
     } catch (err) {
       console.error('Firebase sign-out:', err);
       alert('تعذر تسجيل الخروج: ' + (err.code || err.message));
+    }
+  };
+
+  window.firebaseSaveNow = async () => {
+    const user = auth?.currentUser;
+    if (!isAuthorized || !user || !cloud || applyingRemote) {
+      throw new Error('لا يوجد اتصال بحساب Google المعتمد. سجّل الدخول وانتظر اكتمال المزامنة ثم أعد المحاولة.');
+    }
+    const uid = user.uid;
+    const dataToSave = window.getKhrData();
+    try {
+      sst('sv');
+      await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
+        data: dataToSave, updatedAt: Date.now(), ownerEmail: user.email
+      });
+      if (auth.currentUser?.uid !== uid || !isAuthorized) throw new Error('تغير الحساب أثناء الحفظ. أعد المحاولة.');
+      sst('ok');
+      return true;
+    } catch (err) {
+      console.error('Firestore immediate save:', err);
+      sst('er');
+      throw new Error('فشل الحفظ على Firebase: ' + (err.code || err.message));
     }
   };
 

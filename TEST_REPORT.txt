@@ -1,4 +1,4 @@
-Sina Pure Foods V20 — Verification report
+Sina Pure Foods V21 — Verification report
 
 Checks performed locally
 1. JavaScript syntax: PASS for every inline JavaScript block and the Firebase module (Node.js --check).
@@ -9,7 +9,7 @@ Checks performed locally
 6. Accounting calculation unit checks: PASS — priced sales accrue independently from receipt records; receipt amount is shown separately; an unpriced operation is excluded from monetary total and counted as pending.
 7. Camera/OCR removal static check: PASS — camera/OCR control/function identifiers and getUserMedia references are absent from index.html. Manual sales-entry form remains in the sales section.
 8. Original structure preservation: PASS — all original named accounting sections remain in the application source.
-9. Firebase/PWA preservation: PASS — Firebase authentication/Firestore module, manifest, and all three original icon files are byte-for-byte unchanged; service-worker cache key alone was bumped from v19 to v20.
+9. Firebase/PWA preservation: PASS — Firebase authentication/Firestore module, manifest, and all three original icon files are byte-for-byte unchanged; service-worker cache key alone was bumped from v19 to v21.
 
 Not tested / limitations
 - No live Google sign-in or real Firestore read/write was performed; no credentials or authorized live session were used.
@@ -22,3 +22,18 @@ Accounting notes
 - There is no inventory module in the supplied project. The operating-result figure uses recorded sales less recorded purchase/operating costs and expenses; it is not an inventory valuation or statutory profit calculation. Confirm the business's period/accounting treatment before relying on it as a final financial statement.
 - Collection/payment navigation is a reporting view over existing per-account records, not a new ledger collection or a migration of old transactions.
 - Existing saved transaction prices are protected by the calculation priority and retroactive fill-only routine. New retroactive prices are applied only to blank price fields.
+
+10. Quick-price save regression test: PASS — a jalaba/بلدي period was added to the underlying period list, the success path left the save button enabled, and a second overlapping period was rejected without disabling the button.
+11. Quick-price JavaScript syntax: PASS — updated inline application script passed Node.js --check.
+
+V21 targeted fix scope
+- The quick-price save handler now uses try/catch/finally, clearer validation/overlap messages, and restores the button label/state after all outcomes.
+- Jalaba quick pricing now explicitly writes to the underlying jalaba periods array after checking overlap for the selected local/French field.
+- No live Firebase write or physical-device acceptance test was performed.
+
+V22 focused price-save reliability fix:
+- Quick pricing save now waits for a confirmed Firestore setDoc completion before showing success.
+- If the user is not authenticated/authorized or Firestore rejects the write, the UI reports the actual error and restores the pre-save in-memory data instead of silently presenting success.
+- Added an immediate awaited Firebase save path for the quick-pricing action; existing debounced sync remains for other edits.
+- JavaScript syntax validation passed for the main inline application script and Firebase module script.
+- Live Firebase write verification still requires the user's authorized Google account and runtime environment.
