@@ -1,20 +1,26 @@
-Sina Pure Foods V24 — Local verification report
+Sina Pure Foods V25 — review and verification status
 
-PASS — Source package extracted successfully.
-PASS — HTML parsed; document title, main content container, and navigation are present.
-PASS — All executable inline classic and module JavaScript blocks passed Node.js syntax checking.
-PASS — Customer photo album UI and functions are absent (no clientPhotoAlbum, client-photo-album, uploadClientPhotos, listClientPhotos, or deleteClientPhoto references).
-PASS — Firebase Storage SDK import, initialization, and storage operations are absent.
-PASS — firebase.json is valid JSON and retains Firestore rules configuration only.
-PASS — service-worker.js cache key is sina-pure-foods-shell-v24.
-PASS — Original icon assets and manifest are retained.
-PASS — Chart function now renders a responsive SVG comparison using the actual totals already calculated from the app's stored sections.
-PASS — Original project archive was not modified; work was performed on a separate extracted copy.
+SOURCE REVIEW
+- Confirmed the repository default branch is main and created an isolated working branch: chatgpt/premium-redesign-review.
+- Reviewed the V24 index.html application structure, pricing logic, operation amount calculation, account summaries, home chart, Google authentication, Firestore sync, viewer access logic, PWA manifest, service worker, and security-rule files.
+- Confirmed the app uses a single index.html renderer with separate render paths for home, customer/supplier sections, cash ledgers, pricing, settings, market, and principles pages.
+- Confirmed the chart() function is included in the home renderer; no chart was added to other sections.
+- Confirmed the customer photo album UI/functions and Firebase Storage SDK operations are absent from the current V24 source.
+- Confirmed original icon files remain in icons/: icon-192.png, icon-512.png, icon-512-maskable.png.
 
-NOT CERTIFIED LOCALLY
-- Live Google authentication and Firestore reads/writes.
-- Actual access control behavior for the four admin accounts and linked read-only viewer accounts.
-- Cross-device synchronization against the production Firebase project.
-- Physical printing and real-device mobile rendering.
+V25 CHANGES
+- Added shared CSS refinements for consistent dark emerald/champagne styling across all application sections, forms, tables, cards, account profiles, dialogs, and responsive layouts.
+- Updated the HTML theme-color and PWA background/theme colors to #091A12.
+- Updated the service-worker cache key to sina-pure-foods-shell-v25.
+- No JavaScript calculation, data schema, Google sign-in, Firestore synchronization, viewer access, or security-rule logic was intentionally changed.
 
-Important: A successful local syntax/package check is not proof of 100% production operation. Test the ZIP on a staging copy or a test device/account before replacing the live website. No GitHub or live-site deployment was performed.
+NOT YET VERIFIED
+- No browser/device visual regression test has been run in this environment.
+- No JavaScript parser/build test has been run after the V25 CSS-only source change.
+- Live Google authentication, Firestore read/write, viewer permissions, cross-device sync, and physical printing still require testing with the production Firebase project and target devices.
+- GitHub Pages deployment has not been performed.
+
+IMPORTANT
+- These changes are isolated on chatgpt/premium-redesign-review.
+- Do not merge this branch or deploy it until the user reviews the preview and staging tests pass.
+- Firebase security rules and stored data were not modified.
