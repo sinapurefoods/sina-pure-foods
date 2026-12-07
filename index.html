@@ -424,6 +424,148 @@ body{color:var(--t);background-color:var(--bg)}
   #main .card,#main .st,#main .btn,#nav a{transition:none!important}
 }
 
+
+/* V26 — dashboard-inspired visual system; presentation only */
+:root{
+  --bg:#081321;--c:#101f31;--surface2:#172b40;--t:#edf4f7;--m:#9eb2c2;
+  --b:#294258;--g:#087b68;--gd:#06483f;--au:#35c5ad;--gold:#e5b86b;
+  --r:#ff7f73;--shadow-soft:0 10px 28px rgba(0,0,0,.24);
+  --shadow-deep:0 18px 46px rgba(0,0,0,.34);
+  color-scheme:dark;
+}
+html,body{background:#081321;color:#edf4f7}
+body{
+ background:
+  radial-gradient(900px 480px at 85% -8%,rgba(27,128,119,.18),transparent 62%),
+  radial-gradient(720px 420px at 0% 40%,rgba(42,91,142,.12),transparent 65%),
+  #081321;
+}
+.top{
+ background:linear-gradient(105deg,#07111f 0%,#102b40 58%,#0a403b 100%);
+ border-bottom:1px solid rgba(68,205,181,.34);
+ box-shadow:0 10px 32px rgba(0,0,0,.28);
+}
+.top b{color:#8ce5d2}
+.top .menu{background:#1b3d51;border:1px solid #356078;color:#e8f7f5;border-radius:10px}
+nav{
+ background:linear-gradient(180deg,#071321 0%,#0b2030 58%,#0a302d 100%);
+ border-left:1px solid #24465b;
+ box-shadow:-16px 0 42px rgba(0,0,0,.2);
+}
+nav h2{color:#8ce5d2}
+nav a{
+ color:#b8cbd7;border:1px solid transparent;border-radius:11px;
+ padding:11px 13px;margin:3px 0;transition:background .18s,border-color .18s,color .18s;
+}
+nav a.on{
+ color:#061b20;background:linear-gradient(115deg,#73e0ca,#2eb69f);
+ border-color:#8ce5d2;box-shadow:0 8px 22px rgba(26,179,153,.2);
+}
+nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
+#main{max-width:1540px}
+#main>h1{color:#eaf5f7;font-size:clamp(23px,2.1vw,31px);font-weight:800}
+#main>h1:after{background:linear-gradient(90deg,#43d4bb,#e5b86b);border-radius:8px}
+#main h2,#main h3,#main h4{color:#8ce5d2}
+#main .card,#main .st,#main .pc,#main .analytics-card{
+ background:linear-gradient(145deg,rgba(20,43,63,.98),rgba(12,29,45,.98));
+ border:1px solid #29485e;color:#edf4f7;
+ box-shadow:var(--shadow-soft),inset 0 1px rgba(255,255,255,.035);
+}
+#main .card{border-radius:17px}
+#main .st{
+ border-top:2px solid #36c7ad;border-radius:15px;
+ background:linear-gradient(145deg,#17374a,#10283a);
+}
+#main .st small{color:#a9c0cd}
+#main .st b,#main [data-v]{color:#8ce5d2}
+#main .hd{
+ background:linear-gradient(120deg,#0b3340,#087b68);
+ border:1px solid #287d7c;border-bottom:3px solid #e5b86b;
+ border-radius:17px;box-shadow:var(--shadow-soft);
+}
+#main .hd .st{background:rgba(5,19,32,.32);border:1px solid rgba(150,225,215,.15)}
+#main .hero{
+ background:linear-gradient(115deg,#12344a,#0c655b);
+ border:1px solid #318b82;border-radius:20px;box-shadow:var(--shadow-deep);
+}
+#main .hero b{color:#f1d49b}
+#main .hero span{color:#c1d9df}
+#main .btn{
+ background:linear-gradient(130deg,#0d907a,#086453);
+ border:1px solid #38b99f;color:#f3fffd;border-radius:11px;
+ box-shadow:0 6px 17px rgba(0,0,0,.2);font-weight:700;
+}
+#main .btn.au{
+ background:linear-gradient(130deg,#f0cb87,#d39b4e);
+ border-color:#f5d69f;color:#1b2630;
+}
+#main .btn.l{background:transparent;color:#ff9389;border-color:transparent;box-shadow:none}
+#main .btn:hover{filter:brightness(1.09);transform:translateY(-1px)}
+#main input,#main select,#main textarea{
+ background:#091a2a!important;color:#edf4f7!important;
+ border:1px solid #34546b!important;border-radius:11px!important;
+}
+#main input::placeholder,#main textarea::placeholder{color:#829bab}
+#main input:focus,#main select:focus,#main textarea:focus{
+ outline:2px solid #42cdb4!important;border-color:#8ce5d2!important;outline-offset:1px;
+}
+#main label{color:#b4c8d3}
+#main .row{border-color:#29465b}
+#main .row small,#main .empty{color:#9eb2c2}
+#main .pc{background:linear-gradient(115deg,#16384a,#10283a);border-radius:14px}
+#main .av{background:linear-gradient(135deg,#83e4d0,#249b8a);color:#08202a}
+#main .person-profile,#main .person-history{background:linear-gradient(145deg,#15364a,#0e2739);border-color:#356178}
+#main .person-metric{background:#0b2031;border-color:#34546b}
+#main .person-balance{background:linear-gradient(135deg,#f3d9a6,#d5a95e);color:#1c2933;border-color:#f5d9a1}
+#main table{color:#eaf3f7}
+#main th{background:linear-gradient(100deg,#145b5a,#17465c);color:#baf3e8}
+#main td,#main th{border-bottom:1px solid #2c4b60}
+#main tr:nth-child(even) td{background:rgba(119,174,196,.045)}
+#main details{border-color:#2d4d62}
+#main details>summary{color:#8ce5d2}
+.analytics-card{
+ background:linear-gradient(145deg,#122e43,#0c2032)!important;
+ border-color:#326177!important;border-radius:22px;
+}
+.analytics-head h2{color:#8ce5d2!important}
+.analytics-head p,.analytics-foot{color:#9eb6c5}
+.analytics-total{background:linear-gradient(145deg,#174a4a,#15354a);border-color:#3a9187}
+.analytics-total b{color:#f0cc8c}
+.analytics-legend{color:#c0d3dd}
+.legend-dot.green{background:#43cfb5;box-shadow:0 0 12px rgba(67,207,181,.35)}
+.legend-dot.gold{background:#efbd72;box-shadow:0 0 12px rgba(239,189,114,.3)}
+.analytics-foot{border-color:#2c4b60}
+.md>div{
+ background:linear-gradient(145deg,#142f45,#0d2336);
+ border:1px solid #3b6276;color:#edf4f7;box-shadow:var(--shadow-deep);
+}
+.toast{background:#123d42;border-color:#3bc5ac;color:#eafffa}
+#authGate{
+ background:radial-gradient(850px 460px at 82% 0%,rgba(47,197,173,.16),transparent 62%),#081321;
+}
+#authGate .auth-card{
+ background:linear-gradient(145deg,#15364a,#0d2538);
+ border:1px solid #376276;border-top:4px solid #43cfb5;color:#edf4f7;
+}
+#authGate h1{color:#8ce5d2}
+#authGate p{color:#b1c6d1}
+#authGate .auth-action{background:linear-gradient(130deg,#0d907a,#086453);border-color:#38b99f}
+@media(min-width:701px){
+ #main{padding-top:30px;padding-bottom:44px}
+ #main>.grid{gap:15px}
+ #main>.card{margin-bottom:15px}
+}
+@media(max-width:700px){
+ #main>h1{font-size:23px}
+ #main .card{border-radius:15px}
+ #main .analytics-card{padding:14px}
+ nav{border-left:1px solid #31566b}
+}
+@media(prefers-reduced-motion:reduce){
+ #main .btn,nav a{transition:none!important}
+ #main .btn:hover{transform:none}
+}
+
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
