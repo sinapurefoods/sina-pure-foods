@@ -672,7 +672,25 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
     }
   }
 })();
-</script></head><body>
+</script><style>
+.page-actions{justify-content:flex-start;margin:0 0 12px}
+.page-actions .btn{min-width:112px}
+@media print{
+ @page{size:A4;margin:12mm}
+ html,body{background:#fff!important;color:#000!important;min-height:0!important}
+ body{background-image:none!important}
+ .top,nav,#splash,#authGate,.page-actions,.toast,.md,.ft,button,.btn{display:none!important}
+ main,#main{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;opacity:1!important}
+ main *{animation:none!important;transition:none!important;box-shadow:none!important}
+ .card,.st,.person-profile,.person-metric,.person-balance{break-inside:avoid;page-break-inside:avoid}
+ .person-layout{display:block!important}
+ .person-profile{color:#183b29!important;background:#fff!important;border:1px solid #ccc!important}
+ .person-identity b,.person-metric b,.person-balance b{color:#183b29!important}
+ .person-metric,.person-balance{background:#fff!important;color:#183b29!important}
+ .row{break-inside:avoid}
+ a{color:#000!important;text-decoration:none!important}
+}
+</style></head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em><button id="installApp" class="install-app" style="font-size:12px;line-height:1.3" hidden>＋ تثبيت التطبيق</button></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <div id="splash"><img alt="Sina Pure Foods"><i></i><p>Natural Quality … Better Life</p></div><nav id="nav"></nav><main id="main" class="pre"></main>
@@ -1243,7 +1261,22 @@ const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كم
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
 function souq(){return `<h1>سوق الخرشوف</h1><div class="card"><b>📣 اعرض خرشوفك أو اطلب سعر</b><p style="color:var(--m);font-size:14px">اكتب رقم واتساب ورسالتك وابعتها بضغطة واحدة.</p><label>رقم واتساب (بكود الدولة)</label><input id="wp" inputmode="tel" placeholder="20100xxxxxxx" oninput="wl()"><label>الرسالة</label><textarea id="wm" style="height:90px;font:inherit" oninput="wl()">عندي خرشوف متاح، مين محتاج؟</textarea><div class="bar" style="margin-top:10px"><a class="btn" id="wa" target="_blank" rel="noopener" style="text-decoration:none">ابعت على واتساب</a></div></div>`}
 function wl(){wa.href='https://wa.me/'+wp.value.replace(/\D/g,'')+'?text='+encodeURIComponent(wm.value)}
-function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));if(cur=='souq')wl();if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
+function printCurrentPage(){window.print()}
+async function shareCurrentPage(){
+ const main=document.getElementById('main');if(!main)return;
+ const clone=main.cloneNode(true);clone.querySelectorAll('.page-actions,button,input,select,textarea').forEach(el=>el.remove());
+ const title=(main.querySelector('h1')?.textContent||'صفحة من دفتر الحسابات').trim();
+ const holder=document.createElement('div');holder.dir='rtl';holder.style.cssText='font-family:Arial,Tahoma,sans-serif;background:#fff;color:#183b29;padding:20px;width:760px;max-width:100%;line-height:1.6';holder.innerHTML='<h2 style="text-align:center;color:#0E3B24">SINA PURE FOODS</h2>';holder.appendChild(clone);
+ try{
+  if(!window.html2pdf)throw new Error('pdf-unavailable');
+  const safeTitle=title.replace(/[\\/:*?"<>|]/g,'-');
+  const blob=await html2pdf().set({margin:8,filename:'مشاركة-'+safeTitle+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(holder).outputPdf('blob');
+  const file=new File([blob],'مشاركة-'+safeTitle+'.pdf',{type:'application/pdf'});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'مشاركة '+title,text:'مرفق ملف PDF من تطبيق Sina Pure Foods'});}
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(navigator.share)await navigator.share({title:'مشاركة '+title,text:'تم تنزيل ملف PDF. يمكنك إرفاقه في واتساب أو أي تطبيق مشاركة.'});else toast('تم تنزيل PDF. افتح واتساب وأرفق الملف.')}
+ }catch(err){if(err&&err.name==='AbortError')return;alert('تعذرت مشاركة الصفحة كملف PDF. جرّب الطباعة أو أعد المحاولة.')}
+}
+function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button>';$('main').prepend(actions);if(cur=='souq')wl();if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
