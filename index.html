@@ -345,6 +345,85 @@ label,.row small,.hero span{color:#a7b9aa}
 @media(max-width:700px){.analytics-card{padding:14px;border-radius:17px}.analytics-head h2{font-size:17px}.analytics-total{width:100%}.st b{font-size:16px}.card{padding:13px}}
 @media print{body,html{background:#fff!important;color:#111!important}.card,.st{background:#fff!important;color:#111!important;box-shadow:none!important;border:1px solid #ddd!important}.analytics-card{background:#fff!important;color:#111!important}.analytics-head h2,.analytics-total b{color:#111!important}}
 
+
+/* V25 — consistent premium finish across every application section */
+:root{
+  color-scheme:dark;
+  --g:#0b2419;--gd:#071a12;--au:#d6b15d;--gold:#e4c477;
+  --bg:#091a12;--c:#132b20;--surface2:#1a3527;
+  --t:#f2f3e9;--m:#a7b9aa;--r:#ff9389;--b:#2b4938;
+  --shadow-soft:0 8px 24px rgba(0,0,0,.22);
+  --shadow-deep:0 16px 42px rgba(0,0,0,.3);
+}
+html{background:var(--bg);color-scheme:dark}
+body{color:var(--t);background-color:var(--bg)}
+#main{max-width:1500px}
+#main>h1{font-size:clamp(22px,2vw,30px);font-weight:800;letter-spacing:.1px;margin:8px 0 20px}
+#main>h1:after{width:76px;height:4px;margin-top:9px}
+#main h2,#main h3,#main h4{color:#f0d58f}
+#main p{line-height:1.75}
+#main .card,#main .st,#main .analytics-card{
+  color:var(--t);
+  border-color:#315440;
+  box-shadow:var(--shadow-soft),inset 0 1px rgba(255,255,255,.025);
+}
+#main .card{background:linear-gradient(145deg,#173426 0%,#10271c 100%)}
+#main .st{background:linear-gradient(145deg,#1b392a,#10271c);border-top:2px solid var(--au)}
+#main .st small{color:#b5c7b8}
+#main .st b,#main [data-v]{color:#f3d991}
+#main .row{border-color:#2b4938}
+#main .row>div:first-child,#main .row>span{min-width:0}
+#main .row small{color:#a7b9aa}
+#main input,#main select,#main textarea{
+  background:#0b2117!important;color:#f4f3e9!important;
+  border:1px solid #3a5b45!important;border-radius:11px!important;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.18);
+}
+#main input::placeholder,#main textarea::placeholder{color:#82998a}
+#main input:focus,#main select:focus,#main textarea:focus{
+  outline:2px solid #d6b15d!important;outline-offset:1px;
+  border-color:#f0d58f!important;
+}
+#main select option{background:#10271c;color:#f4f3e9}
+#main label{color:#b5c7b8;font-weight:600}
+#main details{border-color:#315440}
+#main details>summary{color:#f0d58f;cursor:pointer;padding:8px 2px;font-weight:700}
+#main table{width:100%;border-collapse:separate;border-spacing:0;color:var(--t);font-size:14px}
+#main th{background:#1c4932;color:#f2d995;font-weight:700}
+#main td,#main th{border-bottom:1px solid #315440;padding:11px 10px;text-align:right}
+#main tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+#main .btn{border-radius:11px;font-weight:700;letter-spacing:.05px}
+#main .btn:hover{filter:brightness(1.08);box-shadow:0 9px 22px rgba(0,0,0,.28)}
+#main .btn:focus-visible,#nav a:focus-visible{outline:2px solid #f0d58f;outline-offset:3px}
+#main .btn.l{color:#ffaaa0}
+#main .empty{color:#a7b9aa}
+#main .pc{background:linear-gradient(110deg,#183728,#10271c);border:1px solid #315440}
+#main .person-profile{box-shadow:var(--shadow-deep);border-color:#496c51}
+#main .person-history{background:linear-gradient(145deg,#173426,#10271c)}
+#main .person-balance{box-shadow:0 8px 22px rgba(0,0,0,.2)}
+#main .analytics-card{background:linear-gradient(145deg,#142e21,#0c2117)}
+#main .hero{background:linear-gradient(120deg,#173426,#10271c);border-color:#b99443}
+#main .hero b{color:#f0d58f}
+#nav{border-left:1px solid #315440}
+#nav a{min-height:44px}
+.md>div{background:linear-gradient(145deg,#173426,#10271c);border:1px solid #49634b}
+#authGate .auth-card{box-shadow:var(--shadow-deep)}
+.toast{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@media(min-width:701px){
+  #main{padding-top:28px;padding-bottom:40px}
+  #main>.grid{gap:14px}
+  #main>.card{margin-bottom:14px}
+}
+@media(max-width:700px){
+  #main>h1{font-size:23px;margin-bottom:16px}
+  #main .card{border-radius:15px}
+  #main table{min-width:560px}
+  #main .card:has(table){overflow-x:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  #main .card,#main .st,#main .btn,#nav a{transition:none!important}
+}
+
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
