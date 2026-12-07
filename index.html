@@ -785,8 +785,14 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 .page-actions{align-items:stretch;gap:8px;flex-wrap:nowrap}
 .dash-top-metrics{display:flex;gap:8px;flex:1;min-width:0}
 .dash-top-metric{display:flex;flex:1;min-width:0;min-height:58px;flex-direction:column;justify-content:center;align-items:center;padding:5px 9px;border:1px solid var(--b);border-radius:10px;background:var(--c);text-align:center;line-height:1.35}
-.dash-top-metric small{font-size:11px;color:var(--m);white-space:nowrap}
+.dash-top-metric.capital-metric{background:linear-gradient(145deg,#e8f5ec,#d5eadb);border-color:#8dbb9b;color:#155b32}
+.dash-top-metric.liquidity-metric{background:linear-gradient(145deg,#e8f1fb,#d7e7f7);border-color:#8eafd2;color:#174f83}
+.dash-top-metric.capital-metric small{color:#39744e}
+.dash-top-metric.liquidity-metric small{color:#416b91}
 .dash-top-metric b{font-size:clamp(13px,2.2vw,18px);font-weight:800;white-space:nowrap}
+@media(prefers-color-scheme:dark){.dash-top-metric.capital-metric{background:linear-gradient(145deg,#183b29,#204a33);border-color:#397b50;color:#b9e7c7}.dash-top-metric.liquidity-metric{background:linear-gradient(145deg,#19334d,#214363);border-color:#426f99;color:#c4e0fb}.dash-top-metric.capital-metric small{color:#a4d3b2}.dash-top-metric.liquidity-metric small{color:#a9cbea}}
+:root[data-theme=dark] .dash-top-metric.capital-metric{background:linear-gradient(145deg,#183b29,#204a33);border-color:#397b50;color:#b9e7c7}
+:root[data-theme=dark] .dash-top-metric.liquidity-metric{background:linear-gradient(145deg,#19334d,#214363);border-color:#426f99;color:#c4e0fb}
 @media(max-width:520px){.page-actions .btn{min-width:0;padding:8px 9px;font-size:12px}.dash-top-metric{padding:4px 5px}.dash-top-metric small{font-size:10px}.dash-top-metric b{font-size:12px}}
 @media print{
  @page{size:A4;margin:12mm}
@@ -1216,7 +1222,7 @@ function dashboardDetailsPage(){
  const rowsHtml=rows.map(r=>{const isPending=r.amount===null;const amountText=isPending?'غير محدد':(dashDetail===6||dashDetail===7||dashDetail===8?(r.signed>0?'+':r.signed<0?'−':'')+fm(Math.abs(r.signed)):fm(r.amount));return `<div class="row dash-detail-row"><div><b>${esc(r.person.name)}</b><small>${esc(r.section.n)} · ${esc(desc(r.section,r.e)||r.section.op)} · ${esc(dayDate(r.e.date||''))}</small></div><b class="${isPending?'bad':r.signed<0?'bad':r.e.k==='pay'?'ok':''}">${amountText}</b></div>`}).join('');
  return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div><h1>${def.title}</h1><div class="card dash-detail-total"><small>إجمالي ${esc(def.title)}</small><b>${fm(values[dashDetail])}</b><small>${rows.length} حركة مسجلة</small></div><div class="card"><div class="row"><b>تفاصيل العمليات</b><b>المبلغ</b></div>${rows.length?rowsHtml:'<div class="empty">لا توجد عمليات مسجلة في هذا البند حتى الآن</div>'}</div>`;
 }
-function dashboardTopMetrics(){const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0),expenses=g('exp').t,ownersList=companyOwners(),capital=ownersList.reduce((a,o)=>a+ownerTotals(o).net,0),liquidity=moneyVal(collections-payments-expenses+capital);return '<div class="dash-top-metrics"><div class="dash-top-metric"><small>إجمالي رأس المال</small><b>'+fm(capital)+'</b></div><div class="dash-top-metric"><small>إجمالي السيولة</small><b>'+fm(liquidity)+'</b></div></div>'}
+function dashboardTopMetrics(){const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0),expenses=g('exp').t,ownersList=companyOwners(),capital=ownersList.reduce((a,o)=>a+ownerTotals(o).net,0),liquidity=moneyVal(collections-payments-expenses+capital);return '<div class="dash-top-metrics"><div class="dash-top-metric capital-metric"><small>إجمالي رأس المال</small><b>'+fm(capital)+'</b></div><div class="dash-top-metric liquidity-metric"><small>إجمالي السيولة</small><b>'+fm(liquidity)+'</b></div></div>'}
 function home(){
  if(dashDetail!==null)return dashboardDetailsPage();
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
