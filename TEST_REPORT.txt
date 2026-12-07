@@ -1,26 +1,28 @@
-Sina Pure Foods V25 — review and verification status
+Sina Pure Foods V26 — change and verification report
 
 SOURCE REVIEW
-- Confirmed the repository default branch is main and created an isolated working branch: chatgpt/premium-redesign-review.
-- Reviewed the V24 index.html application structure, pricing logic, operation amount calculation, account summaries, home chart, Google authentication, Firestore sync, viewer access logic, PWA manifest, service worker, and security-rule files.
-- Confirmed the app uses a single index.html renderer with separate render paths for home, customer/supplier sections, cash ledgers, pricing, settings, market, and principles pages.
-- Confirmed the chart() function is included in the home renderer; no chart was added to other sections.
-- Confirmed the customer photo album UI/functions and Firebase Storage SDK operations are absent from the current V24 source.
-- Confirmed original icon files remain in icons/: icon-192.png, icon-512.png, icon-512-maskable.png.
+- Confirmed the repository default branch is main.
+- Reviewed the current index.html, shared styles, home renderer, chart function, PWA manifest, and service worker before making the update.
+- Confirmed chart() is called only from home(); no chart is rendered in customer, supplier, sales, purchase, expense, pricing, settings, or other sections.
 
-V25 CHANGES
-- Added shared CSS refinements for consistent dark emerald/champagne styling across all application sections, forms, tables, cards, account profiles, dialogs, and responsive layouts.
-- Updated the HTML theme-color and PWA background/theme colors to #091A12.
-- Updated the service-worker cache key to sina-pure-foods-shell-v25.
-- No JavaScript calculation, data schema, Google sign-in, Firestore synchronization, viewer access, or security-rule logic was intentionally changed.
+V26 CHANGES
+- Added a shared dark navy visual layer with emerald/turquoise accents and restrained champagne/orange highlights.
+- Refined navigation, cards, metric tiles, forms, buttons, tables, dialogs, profiles, and responsive layouts.
+- Updated the browser theme color and PWA theme/background colors to #081321.
+- Updated the service-worker cache key to sina-pure-foods-shell-v26.
+- Kept changes to the application renderer and business logic out of scope; the V26 index.html change is CSS and theme metadata only.
 
-NOT YET VERIFIED
-- No browser/device visual regression test has been run in this environment.
-- No JavaScript parser/build test has been run after the V25 CSS-only source change.
-- Live Google authentication, Firestore read/write, viewer permissions, cross-device sync, and physical printing still require testing with the production Firebase project and target devices.
-- GitHub Pages deployment has not been performed.
+STATIC CHECKS
+- Confirmed the V26 CSS marker exists in index.html.
+- Confirmed the home renderer still contains the sole chart() call.
+- Confirmed the service-worker cache key and PWA theme colors match V26.
+- Confirmed Firebase configuration, Firestore rules, and data-handling scripts were not edited in this change set.
+
+NOT TESTED HERE
+- No real browser visual regression test on Android/desktop.
+- No live Google sign-in, Firestore read/write, viewer permission, cross-device synchronization, or print workflow test.
+- GitHub Pages deployment completion must be checked after merge.
 
 IMPORTANT
-- These changes are isolated on chatgpt/premium-redesign-review.
-- Do not merge this branch or deploy it until the user reviews the preview and staging tests pass.
-- Firebase security rules and stored data were not modified.
+- This is a presentation-focused change. Do not interpret the static checks as proof that all production workflows have been tested.
+- No stored data or Firebase security rules were modified.
