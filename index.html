@@ -156,6 +156,11 @@ nav a:hover{transform:translateX(-4px)}
 #authGate .auth-status{min-height:24px;margin-top:14px;font-size:13px;color:#6b7a70;overflow-wrap:anywhere}
 body.auth-locked #authGate{display:flex}
 body.auth-locked>.top,body.auth-locked>#nav,body.auth-locked>#main,body.auth-locked>#splash{display:none!important}
+body.viewer-mode .photo-editor,body.viewer-mode #viewerAdminPanel,body.viewer-mode #backupExportPanel,body.viewer-mode #backupImportPanel{display:none!important}
+body.viewer-mode #main button[onclick*="add"],body.viewer-mode #main button[onclick*="save"],body.viewer-mode #main button[onclick*="edit"],body.viewer-mode #main button[onclick*="del"],body.viewer-mode #main button[onclick*="remove"],body.viewer-mode #main button[onclick*="stop"],body.viewer-mode #main button[onclick*="restore"]{display:none!important}
+body.viewer-mode .client-photo-album .btn.l{display:none!important}
+.client-photo-album img{background:var(--bg)}
+
 @media(prefers-color-scheme:dark){#authGate{background:#101a14;color:#e8efe9}#authGate .auth-card{background:#18271e;border-color:#2a3d31}#authGate h1{color:#9fd3b0}#authGate p{color:#9bb0a2}}
 
 /* واجهة الهاتف: تخطيط موبايل حقيقي مستقل عن تخطيط الكمبيوتر */
@@ -568,6 +573,43 @@ function editE(sid,pi,id){
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
 const stats=(a)=>`<div class="grid">${a.map(([l,v,c])=>`<div class="st"><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b></div>`).join('')}</div>`;
+function clientPhotoAlbum(s,p){
+ return `<div class="card client-photo-album"><h3>📷 ألبوم صور العميل</h3><p style="font-size:13px;color:var(--m)">احفظ صور الكارته والعربية والنايلون والبضاعة والإيصالات والمستندات داخل حساب العميل.</p><div id="clientPhotoList" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px"><small>جارٍ تحميل الصور…</small></div><div class="photo-editor"><label>اسم / نوع الصور (اختياري)<input id="clientPhotoLabel" placeholder="مثال: كارته / عربية / إيصال"></label><label>اختيار الصور من الهاتف أو الكاميرا<input id="clientPhotoFiles" type="file" accept="image/*" multiple capture="environment"></label><button class="btn" onclick="uploadCurrentClientPhotos()">＋ إضافة الصور المحددة</button></div></div>`;
+}
+async function loadCurrentClientPhotos(){
+ const target=$('clientPhotoList');if(!target||!pid||cur!=='sales'||!window.listClientPhotos)return;
+ target.innerHTML='<small>جارٍ تحميل الصور…</small>';
+ try{
+  const photos=await window.listClientPhotos('sales',pid);
+  if(!target.isConnected)return;
+  target.innerHTML='';
+  if(!photos.length){target.innerHTML='<div class="empty">لا توجد صور محفوظة لهذا العميل حتى الآن</div>';return;}
+  photos.forEach(photo=>{
+   const card=document.createElement('div');card.className='card';card.style.cssText='padding:8px;min-width:0';
+   const img=document.createElement('img');img.src=photo.url;img.alt=photo.label||'صورة العميل';img.loading='lazy';img.style.cssText='width:100%;height:125px;object-fit:cover;border-radius:8px;cursor:zoom-in';img.onclick=()=>{const w=window.open('','_blank');if(w){w.document.write(`<img src="${photo.url}" style="max-width:100%;height:auto;display:block;margin:auto">`);w.document.close();}};
+   const caption=document.createElement('div');caption.textContent=photo.label||'صورة بدون اسم';caption.style.cssText='font-size:12px;margin:6px 0;overflow-wrap:anywhere';
+   card.append(img,caption);
+   if(!document.body.classList.contains('viewer-mode')){const del=document.createElement('button');del.className='btn l';del.textContent='حذف';del.style.width='100%';del.onclick=()=>deleteClientPhoto(encodeURIComponent(photo.path));card.append(del)}
+   target.append(card);
+  });
+ }catch(err){console.error('Client photo load:',err);if(target.isConnected)target.innerHTML='<small style="color:var(--bad)">تعذر تحميل الصور. تأكد من تفعيل Firebase Storage ونشر قواعد الحماية.</small>';}
+}
+async function uploadCurrentClientPhotos(){
+ const input=$('clientPhotoFiles'),label=$('clientPhotoLabel')?.value?.trim()||'',files=[...(input?.files||[])];
+ if(!files.length){alert('اختار صورة واحدة على الأقل');return}
+ if(!window.uploadClientPhotos){alert('خدمة تخزين الصور غير جاهزة');return}
+ try{await window.uploadClientPhotos('sales',pid,files,label);if(input)input.value='';if($('clientPhotoLabel'))$('clientPhotoLabel').value='';toast('تم حفظ الصور في حساب العميل');await loadCurrentClientPhotos();}
+ catch(err){console.error(err);alert('تعذر حفظ الصور: '+(err?.message||err));}
+}
+async function deleteClientPhoto(path){
+ if(document.body.classList.contains('viewer-mode'))return;
+ if(!confirm('هل تريد حذف الصورة نهائيًا؟'))return;
+ try{await window.deleteClientPhoto(decodeURIComponent(path));toast('تم حذف الصورة');await loadCurrentClientPhotos();}
+ catch(err){console.error(err);alert('تعذر حذف الصورة: '+(err?.message||err));}
+}
+function addViewerAccount(){const email=$('viewerEmail')?.value?.trim().toLowerCase();if(!email||!/^[^\s@]+@gmail\.com$/i.test(email)){alert('اكتب بريد Gmail صحيحًا');return}if(!window.createViewerAccount){alert('إدارة الحسابات الفرعية غير جاهزة');return}window.createViewerAccount(email).then(()=>{$('viewerEmail').value='';toast('تمت إضافة حساب العرض والطباعة');loadViewerAccounts()}).catch(e=>alert('تعذرت إضافة الحساب: '+(e?.message||e)));}
+function loadViewerAccounts(){if(window.loadViewerAccountsCloud)window.loadViewerAccountsCloud().then(items=>{const el=$('viewerAccounts');if(!el)return;el.innerHTML=items.length?items.map(x=>`<div class="row"><span>${esc(x.email)}</span><button class="btn l" onclick="revokeViewerAccount('${encodeURIComponent(x.email)}')">إلغاء الصلاحية</button></div>`).join(''):'<small>لا توجد حسابات فرعية مضافة.</small>'}).catch(e=>{const el=$('viewerAccounts');if(el)el.textContent='تعذر تحميل الحسابات: '+(e?.message||e)})}
+function revokeViewerAccount(email){if(!confirm('إلغاء صلاحية حساب العرض والطباعة؟'))return;window.revokeViewerAccountCloud(decodeURIComponent(email)).then(()=>{toast('تم إلغاء الصلاحية');loadViewerAccounts()}).catch(e=>alert('تعذر إلغاء الصلاحية: '+(e?.message||e)));}
 function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -610,6 +652,7 @@ function detail(s,p){
    <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
    <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
   </div>
+  ${s.id==='sales'?clientPhotoAlbum(s,p):''}
   <div class="card person-history"><h3>📋 سجل الحساب</h3>${es.length?es.map(e=>`<div class="row"><div><b>${desc(s,e)||s.op}</b><small>${dayDate(e.date)}${e.k!=='pay'&&hasSavedPrice(e)?' · مصدر السعر: '+(e.priceSource==='automatic'?'تلقائي':e.manualPrice===true?'يدوي':'محفوظ') : ''}</small></div><div><b class="${e.k=='pay'?'ok':''}">${e.k=='pay'?'−':''}${amt(s,e)===null?'السعر غير محدد':fm(amt(s,e))}</b> <button class="btn" onclick="editE('${s.id}',${p.id},${e.id})">تعديل</button> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></div></div>`).join(''):'<div class="empty">مفيش عمليات لسه</div>'}</div>
  </div>
 </div>
@@ -847,14 +890,22 @@ function savePrices(){
 function stopSeasonPricePlan(){if(db.seasonPricePlan)db.seasonPricePlan.enabled=false;save();toast('تم إيقاف تسعير الموسم');R()}
 function addFixedTrip(){const from=$('tripFrom').value.trim(),to=$('tripTo').value.trim(),price=+$('tripPrice').value;if(!from||!to||price<0||!$('tripPrice').value){alert('اكتب مكان البداية والنهاية والسعر');return}db.fixedTrips=db.fixedTrips||[];db.fixedTrips.push({from,to,price});save();R()}
 function removeFixedTrip(i){db.fixedTrips.splice(i,1);save();R()}
-function setp(){return`<h1>الإعدادات والنسخ الاحتياطي</h1><div class="card"><b>☁️ المزامنة بحساب Google</b><p style="font-size:14px;color:var(--m)">سجّل الدخول بنفس حساب Google على كل أجهزتك لمزامنة دفتر الحسابات تلقائيًا.</p><div class="bar"><button class="btn" id="googleLogin" onclick="googleLogin()">الدخول باستخدام Google</button><button class="btn au" id="googleLogout" style="display:none" onclick="googleLogout()">تسجيل الخروج</button></div><p id="googleStatus" style="font-size:13px;color:var(--m)">جارٍ التحقق من إعدادات Google…</p></div><div class="card"><b>انسخ البيانات واحفظها في مكان آمن</b><textarea id="bk" readonly>${esc(JSON.stringify(db))}</textarea><div class="bar" style="margin-top:8px"><button class="btn" onclick="bk.select();document.execCommand('copy')">نسخ</button></div></div>
-<div class="card"><b>استرجاع من نسخة</b><textarea id="rs" placeholder="الصق النسخة هنا"></textarea><div class="bar" style="margin-top:8px"><button class="btn au" onclick="try{db=JSON.parse(rs.value);db.d=db.d||{};db.pr=db.pr||{};save();R();alert('تم الاسترجاع')}catch(e){alert('النسخة غير صالحة')}">استرجاع</button></div></div>`}
+function setp(){return`<h1>الإعدادات والنسخ الاحتياطي</h1><div class="card"><b>☁️ المزامنة بحساب Google</b><p style="font-size:14px;color:var(--m)">سجّل الدخول بنفس حساب Google على كل أجهزتك لمزامنة دفتر الحسابات تلقائيًا.</p><div class="bar"><button class="btn" id="googleLogin" onclick="googleLogin()">الدخول باستخدام Google</button><button class="btn au" id="googleLogout" style="display:none" onclick="googleLogout()">تسجيل الخروج</button></div><p id="googleStatus" style="font-size:13px;color:var(--m)">جارٍ التحقق من إعدادات Google…</p></div><div class="card" id="viewerAdminPanel"><b>👁️ حسابات العرض والطباعة التابعة لهذا الحساب</b><p style="font-size:13px;color:var(--m)">أضف بريد Gmail ليشاهد دفتر هذا الحساب ويطبع التقارير فقط. يمكن إضافة أكثر من حساب، وإلغاء الصلاحية في أي وقت.</p><div class="bar"><input id="viewerEmail" type="email" placeholder="example@gmail.com"><button class="btn" onclick="addViewerAccount()">＋ إضافة حساب</button></div><div id="viewerAccounts"><small>جارٍ تحميل الحسابات…</small></div></div><div class="card" id="backupExportPanel"><b>انسخ البيانات واحفظها في مكان آمن</b><textarea id="bk" readonly>${esc(JSON.stringify(db))}</textarea><div class="bar" style="margin-top:8px"><button class="btn" onclick="bk.select();document.execCommand('copy')">نسخ</button></div></div>
+<div class="card" id="backupImportPanel"><b>استرجاع من نسخة</b><textarea id="rs" placeholder="الصق النسخة هنا"></textarea><div class="bar" style="margin-top:8px"><button class="btn au" onclick="try{db=JSON.parse(rs.value);db.d=db.d||{};db.pr=db.pr||{};save();R();alert('تم الاسترجاع')}catch(e){alert('النسخة غير صالحة')}">استرجاع</button></div></div>`}
 const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كمية وسعر ودفعة، ومتأجلش الكتابة لبكرة.'],['الميزان الوافي','وزّن بالعدل وخد حقك بالعدل، والثقة هي رأس مالك الحقيقي.'],['تجارة عن تراضٍ','اتفق على السعر والخصم قبل التسليم، عشان محدش يزعل بعدين.'],['أحلّ الله البيع','اكسب من البيع الحلال، وابعد عن الغش والتلاعب في الدرجة أو الوزن.'],['أمهل المتعسّر','لو حد متأخر في الدفع، اديله مهلة معقولة وسجّلها في الملاحظات.'],['الكلمة عهد','التزم بمواعيد التوريد والدفع، وسمعتك في السوق أهم من أي صفقة.'],['القوي الأمين','اختار العمال والجلابة الأقوياء الأمناء، وراجع الأنفار كل يوم.'],['اشكر ربنا','ادّي من الربح للمحتاجين، والبركة هتفضل في شغلك.'],['وزّع المخاطرة','متعتمدش على مصنع واحد أو جلاب واحد، نوّع عملاءك وموردينك.'],['راجع كل أسبوع','اقفل حساب الأسبوع، وقارن الأسعار والمصاريف عشان تعرف ربحك الفعلي.']];
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
 function souq(){return `<h1>سوق الخرشوف</h1><div class="card"><b>📣 اعرض خرشوفك أو اطلب سعر</b><p style="color:var(--m);font-size:14px">اكتب رقم واتساب ورسالتك وابعتها بضغطة واحدة.</p><label>رقم واتساب (بكود الدولة)</label><input id="wp" inputmode="tel" placeholder="20100xxxxxxx" oninput="wl()"><label>الرسالة</label><textarea id="wm" style="height:90px;font:inherit" oninput="wl()">عندي خرشوف متاح، مين محتاج؟</textarea><div class="bar" style="margin-top:10px"><a class="btn" id="wa" target="_blank" rel="noopener" style="text-decoration:none">ابعت على واتساب</a></div></div>`}
 function wl(){wa.href='https://wa.me/'+wp.value.replace(/\D/g,'')+'?text='+encodeURIComponent(wm.value)}
-function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));if(cur=='souq')wl();if(cur=='set'&&window.refreshGoogleUI)window.refreshGoogleUI()}
+function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='souq'?souq():cur=='mab'?mab():sec(S.find(s=>s.id==cur));if(cur=='souq')wl();if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}if(cur==='sales'&&pid!==null)setTimeout(loadCurrentClientPhotos,0)}
 R();
+document.addEventListener('click',event=>{
+ if(!document.body.classList.contains('viewer-mode'))return;
+ const el=event.target.closest('[onclick]');if(!el)return;
+ const code=el.getAttribute('onclick')||'';
+ if(/\b(add|save|edit|del|remove|stop|restore|upload|delete|revoke)[A-Za-z_$]*/i.test(code)){
+  event.preventDefault();event.stopImmediatePropagation();toast('هذا الحساب مخصص للمشاهدة والطباعة فقط');
+ }
+},true);
 const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pg(){const m=$('main');m.classList.remove('pre','an');void m.offsetWidth;m.classList.add('an');if(rm)return;m.querySelectorAll('[data-v]').forEach(el=>{const v=+el.dataset.v,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1800),e=1-Math.pow(1-k,3);el.textContent=fm(v*e);if(k<1)requestAnimationFrame(f)})(t0)})}
 const sty=document.createElement('style');sty.textContent=Array.from({length:16},(_,i)=>`nav.in a:nth-child(${i+2}){animation-delay:${1.0+i*.08}s}`).join('')+Array.from({length:8},(_,i)=>`main.an>*:nth-child(${i+1}){animation-delay:${i*.15}s}main.an .grid>*:nth-child(${i+1}){animation-delay:${.2+i*.13}s}`).join('');document.head.appendChild(sty);
@@ -880,8 +931,9 @@ import {
   browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, onSnapshot
+  getFirestore, doc, getDoc, setDoc, onSnapshot, deleteDoc, getDocs, query, where, collection
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getStorage, ref as storageRef, uploadBytes, listAll, getMetadata, getBlob, deleteObject } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDHLmLZGqSloGIkHtofYuAqdX_AdzZW6jA',
@@ -899,9 +951,9 @@ const ALLOWED_EMAILS = new Set([
   'm27046790@gmail.com',
   'sinapurefoods@gmail.com'
 ]);
-let auth, cloud, stopWatch = null, saveTimer = null;
-let applyingRemote = false, currentUid = null, authGeneration = 0;
-let lastUser = null, isAuthorized = false;
+let auth, cloud, storage, stopWatch = null, stopViewerWatch = null, saveTimer = null;
+let applyingRemote = false, currentUid = null, currentOwnerUid = null, authGeneration = 0;
+let lastUser = null, isAuthorized = false, isReadOnly = false;
 const emptyBook = () => ({ d: {}, pr: {} });
 const gateStatus = msg => {
   const a = document.getElementById('gateStatus');
@@ -910,12 +962,14 @@ const gateStatus = msg => {
   if (b) b.textContent = msg;
 };
 const lockSite = message => {
-  isAuthorized = false;
+  isAuthorized = false; isReadOnly = false; currentOwnerUid = null;
+  document.body.classList.remove('viewer-mode');
   document.body.classList.add('auth-locked');
   gateStatus(message || 'سجّل الدخول بحساب Google معتمد للمتابعة.');
 };
 const unlockSite = user => {
   isAuthorized = true;
+  document.body.classList.toggle('viewer-mode', isReadOnly);
   document.body.classList.remove('auth-locked');
   const label = user?.email || 'حساب Google';
   gateStatus('تم التحقق من الحساب: ' + label);
@@ -931,6 +985,7 @@ const buttons = user => {
 };
 const stopSync = () => {
   if (stopWatch) { stopWatch(); stopWatch = null; }
+  if (stopViewerWatch) { stopViewerWatch(); stopViewerWatch = null; }
   clearTimeout(saveTimer);
 };
 
@@ -938,6 +993,7 @@ try {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   cloud = getFirestore(app);
+  storage = getStorage(app);
   await setPersistence(auth, browserLocalPersistence);
 
   const rejectUser = async (user, reason) => {
@@ -990,7 +1046,7 @@ try {
 
   window.firebaseSaveNow = async () => {
     const user = auth?.currentUser;
-    if (!isAuthorized || !user || !cloud || applyingRemote) {
+    if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) {
       throw new Error('لا يوجد اتصال بحساب Google المعتمد. سجّل الدخول وانتظر اكتمال المزامنة ثم أعد المحاولة.');
     }
     const uid = user.uid;
@@ -1012,7 +1068,7 @@ try {
 
   window.firebaseSave = () => {
     const user = auth?.currentUser;
-    if (!isAuthorized || !user || !cloud || applyingRemote) return;
+    if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) return;
     const uid = user.uid;
     const dataToSave = window.getKhrData();
     clearTimeout(saveTimer);
@@ -1036,6 +1092,63 @@ try {
     }, 650);
   };
 
+  window.createViewerAccount = async email => {
+    if (!isAuthorized || isReadOnly || !auth.currentUser) throw new Error('يجب تسجيل الدخول بالحساب الأساسي');
+    const normalized = String(email||'').trim().toLowerCase();
+    if (!/^[^\s@]+@gmail\.com$/.test(normalized)) throw new Error('بريد Gmail غير صحيح');
+    if (ALLOWED_EMAILS.has(normalized)) throw new Error('هذا البريد من الحسابات الأساسية الأربعة ولا يمكن ربطه كحساب فرعي');
+    const target = doc(cloud,'viewerAccess',normalized);
+    const existing = await getDoc(target);
+    if (existing.exists()) throw new Error('هذا البريد مرتبط بالفعل بحساب آخر أو موجود مسبقًا. ألغِ ارتباطه أولًا.');
+    await setDoc(target,{ownerUid:currentOwnerUid,ownerEmail:auth.currentUser.email,viewerEmail:normalized,active:true,createdAt:Date.now()});
+  };
+  window.loadViewerAccountsCloud = async () => {
+    if (!isAuthorized || isReadOnly || !currentOwnerUid) return [];
+    const snap = await getDocs(query(collection(cloud,'viewerAccess'),where('ownerUid','==',currentOwnerUid)));
+    return snap.docs.map(d=>({email:d.id,...d.data()})).filter(x=>x.active!==false).sort((a,b)=>a.email.localeCompare(b.email));
+  };
+  window.revokeViewerAccountCloud = async email => {
+    if (!isAuthorized || isReadOnly || !currentOwnerUid) throw new Error('غير مصرح');
+    const target=doc(cloud,'viewerAccess',String(email||'').trim().toLowerCase());
+    const snap=await getDoc(target);
+    if(!snap.exists()||snap.data().ownerUid!==currentOwnerUid)throw new Error('الحساب غير تابع لهذا الحساب الأساسي');
+    await deleteDoc(target);
+  };
+  window.listClientPhotos = async (section,clientId) => {
+    if(!isAuthorized||!currentOwnerUid||!storage)throw new Error('الحساب غير متصل');
+    const folder=storageRef(storage,`users/${currentOwnerUid}/clients/${section}/${clientId}`);
+    const listing=await listAll(folder);
+    const results=[];
+    for(const item of listing.items){
+      const [meta,blob]=await Promise.all([getMetadata(item),getBlob(item)]);
+      results.push({path:item.fullPath,label:meta.customMetadata?.label||'',url:URL.createObjectURL(blob),createdAt:Number(meta.customMetadata?.createdAt||0)});
+    }
+    return results.sort((a,b)=>b.createdAt-a.createdAt);
+  };
+  window.uploadClientPhotos = async (section,clientId,files,label) => {
+    if(!isAuthorized||isReadOnly||!currentOwnerUid||!storage)throw new Error('هذا الحساب لا يملك صلاحية إضافة الصور');
+    const uploaded=[];
+    try {
+      for(let i=0;i<files.length;i++){
+        const file=files[i];
+        if(!file.type.startsWith('image/'))throw new Error('يمكن رفع الصور فقط');
+        if(file.size>8*1024*1024)throw new Error('حجم الصورة الواحدة يجب ألا يتجاوز 8 ميجابايت');
+        const safeName=file.name.replace(/[^\w.\-\u0600-\u06FF]/g,'_').slice(0,80)||'image';
+        const path=`users/${currentOwnerUid}/clients/${section}/${clientId}/${Date.now()}_${i}_${Math.random().toString(36).slice(2,8)}_${safeName}`;
+        const uploadedRef=storageRef(storage,path);
+        await uploadBytes(uploadedRef,file,{contentType:file.type,customMetadata:{label:String(label||''),createdAt:String(Date.now()),uploaderEmail:auth.currentUser?.email||''}});
+        uploaded.push(uploadedRef);
+      }
+    } catch (uploadError) {
+      await Promise.allSettled(uploaded.map(item=>deleteObject(item)));
+      throw uploadError;
+    }
+  };
+  window.deleteClientPhoto = async path => {
+    if(!isAuthorized||isReadOnly||!currentOwnerUid||!String(path).startsWith(`users/${currentOwnerUid}/clients/`))throw new Error('غير مصرح بحذف هذه الصورة');
+    await deleteObject(storageRef(storage,path));
+  };
+  
   onAuthStateChanged(auth, async user => {
     const generation = ++authGeneration;
     stopSync();
@@ -1053,17 +1166,37 @@ try {
     }
 
     const email = (user.email || '').toLowerCase().trim();
-    if (!user.emailVerified || !ALLOWED_EMAILS.has(email)) {
+    if (!user.emailVerified) {
       buttons(null);
-      await rejectUser(user, 'هذا الحساب غير مصرح له بالدخول. استخدم أحد حسابات Google المعتمدة للشركة.');
+      await rejectUser(user, 'يجب تأكيد البريد الإلكتروني قبل الدخول.');
       return;
+    }
+
+    let ownerUid = null;
+    if (ALLOWED_EMAILS.has(email)) {
+      ownerUid = user.uid;
+      isReadOnly = false;
+    } else {
+      try {
+        const link = await getDoc(doc(cloud,'viewerAccess',email));
+        if (link.exists() && link.data().active === true && link.data().viewerEmail === email && typeof link.data().ownerUid === 'string') {
+          ownerUid = link.data().ownerUid;
+          isReadOnly = true;
+        }
+      } catch (linkErr) { console.error('Viewer authorization lookup:',linkErr); }
+      if (!ownerUid) {
+        buttons(null);
+        await rejectUser(user, 'هذا الحساب غير مصرح له. اطلب من الحساب الأساسي إضافته للعرض والطباعة.');
+        return;
+      }
     }
 
     const uid = user.uid;
     currentUid = uid;
-    // Keep the application locked until this user's own Firestore book is loaded.
+    currentOwnerUid = ownerUid;
+    // Keep the application locked until the owner's notebook is loaded.
     isAuthorized = false;
-    const ref = doc(cloud, 'users', uid, 'account', 'main');
+    const ref = doc(cloud, 'users', ownerUid, 'account', 'main');
     try {
       const snap = await getDoc(ref);
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
@@ -1098,7 +1231,23 @@ try {
         }
       });
       sst('ok');
-      status('تم تسجيل الدخول والمزامنة: ' + email);
+      status((isReadOnly?'دخول عرض وطباعة: ':'تم تسجيل الدخول والمزامنة: ') + email);
+      if (isReadOnly) {
+        const viewerLinkRef = doc(cloud,'viewerAccess',email);
+        stopViewerWatch = onSnapshot(viewerLinkRef, linkSnapshot => {
+          const linkData = linkSnapshot.exists() ? linkSnapshot.data() : null;
+          if (!linkData || linkData.active !== true || linkData.ownerUid !== currentOwnerUid) {
+            stopSync(); currentUid = null; currentOwnerUid = null; isAuthorized = false; isReadOnly = false;
+            db = emptyBook(); R(); lockSite('تم إلغاء صلاحية حساب العرض والطباعة. سجّل الدخول بعد الحصول على صلاحية جديدة.');
+            signOut(auth).catch(err=>console.error('Viewer revoke sign-out:',err));
+          }
+        }, linkErr => {
+          console.error('Viewer access listener:',linkErr);
+          stopSync(); currentUid = null; currentOwnerUid = null; isAuthorized = false; isReadOnly = false;
+          db = emptyBook(); R(); lockSite('تعذر التحقق من صلاحية العرض. سجّل الدخول مرة أخرى.');
+          signOut(auth).catch(err=>console.error('Viewer access error sign-out:',err));
+        });
+      }
     } catch (err) {
       applyingRemote = false;
       console.error('Account sync:', err);

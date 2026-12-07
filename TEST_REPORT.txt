@@ -1,39 +1,26 @@
-Sina Pure Foods V21 — Verification report
+Sina Pure Foods V23 — Local verification report
 
-Checks performed locally
-1. JavaScript syntax: PASS for every inline JavaScript block and the Firebase module (Node.js --check).
-2. HTML parse smoke check: PASS (Python HTMLParser completed without a fatal parse exception).
-3. Price protection unit checks: PASS — an existing manual price remains unchanged; an existing stored automatic price remains unchanged; a scheduled price can fill a blank field; a blank price with no applicable schedule returns an unknown/null amount rather than zero.
-4. Retroactive pricing unit checks: PASS — only blank-price operations matching section/type/grade and date range were filled; existing prices were preserved; a different type was ignored; an operation outside the period was not changed; update/preserved/outside counters matched expected synthetic values.
-5. Period-overlap unit checks: PASS for overlapping and non-overlapping synthetic periods.
-6. Accounting calculation unit checks: PASS — priced sales accrue independently from receipt records; receipt amount is shown separately; an unpriced operation is excluded from monetary total and counted as pending.
-7. Camera/OCR removal static check: PASS — camera/OCR control/function identifiers and getUserMedia references are absent from index.html. Manual sales-entry form remains in the sales section.
-8. Original structure preservation: PASS — all original named accounting sections remain in the application source.
-9. Firebase/PWA preservation: PASS — Firebase authentication/Firestore module, manifest, and all three original icon files are byte-for-byte unchanged; service-worker cache key alone was bumped from v19 to v21.
+Checks completed in this environment
+1. ZIP integrity: PASS — the source V22 archive passed zipfile.testzip() with no damaged entry.
+2. Project structure: PASS — index.html, PWA manifest, service worker, and the three original icon assets are present.
+3. JavaScript syntax: PASS — all executable inline classic/module JavaScript blocks passed Node.js --check after the V23 edits.
+4. HTML parser smoke check: PASS — Python HTMLParser completed without a fatal parse exception.
+5. JSON validation: PASS — manifest.webmanifest, firebase.json, and cors.json parse as valid JSON.
+6. Accounting synthetic checks: PASS — priced sales amount, discount, separate receipt accounting, remaining balance, and pending unpriced operation were checked using the current source calculation functions.
+7. Retroactive price protection synthetic checks: PASS — existing prices remained unchanged, only matching blank-price operations in the selected date range were filled, and payment records were ignored.
+8. Price-period overlap synthetic checks: PASS — overlapping periods were rejected by the source overlap function and adjacent non-overlapping periods were accepted.
+9. V23 photo album code: ADDED — multiple images, optional label, per-customer Storage folder, image preview, viewer-only display, admin upload/delete, and 8 MB per-image limit.
+10. V23 viewer accounts code: ADDED — each of the four existing owner accounts can add multiple Gmail viewer accounts, each linked to that owner's UID; viewer login opens the owner's book read-only; revocation is watched and forces the viewer session to sign out when the link is removed.
+11. Security configuration files: ADDED — firestore.rules, storage.rules, firebase.json, and cors.json. Existing four administrator email addresses and per-UID account paths are retained in the proposed rules.
+12. PWA cache: UPDATED — service-worker shell cache version is v23 to force a fresh app shell after deployment.
 
-Not tested / limitations
-- No live Google sign-in or real Firestore read/write was performed; no credentials or authorized live session were used.
-- PDF generation, actual printer output, and WhatsApp share flow were not exercised end-to-end.
-- Real Android/iOS device layout and PWA install/update behavior were not exercised on a physical phone.
-- Browser end-to-end smoke testing could not run in this environment because Chromium navigation was blocked by the execution environment.
-- Synthetic tests do not replace testing against a copy of the actual company data. Do not run first on the only production account without a controlled acceptance test.
+Not verified / required before production
+- Firebase rules have NOT been deployed or compiled by the Firebase Rules emulator in this environment.
+- Firebase Storage has NOT been enabled or tested against the live project.
+- The CORS configuration has NOT been applied to the live bucket.
+- No live Google sign-in, Firestore read/write, viewer sign-in, viewer revocation, Storage upload/download/delete, or cross-device synchronization test was possible because this environment has no authorized Firebase session.
+- Real phone camera selection, large image handling, physical printing, and PDF output still require acceptance testing on the target device.
+- The existing application has no inventory quantities/valuation module; the operating result remains sales minus recorded costs/expenses, not an inventory-costing or statutory net-profit calculation.
 
-Accounting notes
-- There is no inventory module in the supplied project. The operating-result figure uses recorded sales less recorded purchase/operating costs and expenses; it is not an inventory valuation or statutory profit calculation. Confirm the business's period/accounting treatment before relying on it as a final financial statement.
-- Collection/payment navigation is a reporting view over existing per-account records, not a new ledger collection or a migration of old transactions.
-- Existing saved transaction prices are protected by the calculation priority and retroactive fill-only routine. New retroactive prices are applied only to blank price fields.
-
-10. Quick-price save regression test: PASS — a jalaba/بلدي period was added to the underlying period list, the success path left the save button enabled, and a second overlapping period was rejected without disabling the button.
-11. Quick-price JavaScript syntax: PASS — updated inline application script passed Node.js --check.
-
-V21 targeted fix scope
-- The quick-price save handler now uses try/catch/finally, clearer validation/overlap messages, and restores the button label/state after all outcomes.
-- Jalaba quick pricing now explicitly writes to the underlying jalaba periods array after checking overlap for the selected local/French field.
-- No live Firebase write or physical-device acceptance test was performed.
-
-V22 focused price-save reliability fix:
-- Quick pricing save now waits for a confirmed Firestore setDoc completion before showing success.
-- If the user is not authenticated/authorized or Firestore rejects the write, the UI reports the actual error and restores the pre-save in-memory data instead of silently presenting success.
-- Added an immediate awaited Firebase save path for the quick-pricing action; existing debounced sync remains for other edits.
-- JavaScript syntax validation passed for the main inline application script and Firebase module script.
-- Live Firebase write verification still requires the user's authorized Google account and runtime environment.
+Production gate
+Do NOT deploy the V23 app to the live website until Storage is enabled, firestore.rules and storage.rules are published, cors.json is applied to the bucket, and the acceptance tests are completed using a test owner account and a test customer. Keep the original V22 ZIP as rollback copy.

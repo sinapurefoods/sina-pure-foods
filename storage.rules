@@ -1,0 +1,43 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function approvedAdmin(uid) {
+      return signedIn()
+        && request.auth.uid == uid
+        && request.auth.token.email in [
+          'mahehoud012@gmail.com',
+          'hawaryfresh10@gmail.com',
+          'm27046790@gmail.com',
+          'sinapurefoods@gmail.com'
+        ];
+    }
+
+    function linkedViewer(uid) {
+      return signedIn() && viewerLinkMatches(uid);
+    }
+
+    function viewerLinkMatches(uid) {
+      let link = firestore.get(/databases/(default)/documents/viewerAccess/$(request.auth.token.email));
+      return link.data.active == true
+        && link.data.viewerEmail == request.auth.token.email
+        && link.data.ownerUid == uid;
+    }
+
+    match /users/{uid}/clients/{section}/{clientId}/{fileName} {
+      allow read: if approvedAdmin(uid) || linkedViewer(uid);
+      allow create: if approvedAdmin(uid)
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if approvedAdmin(uid);
+      allow update: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

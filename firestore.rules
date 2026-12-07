@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function companyAdmin() {
+      return signedIn() && request.auth.token.email in [
+        'mahehoud012@gmail.com',
+        'hawaryfresh10@gmail.com',
+        'm27046790@gmail.com',
+        'sinapurefoods@gmail.com'
+      ];
+    }
+
+    function approvedAdmin(uid) {
+      return companyAdmin() && request.auth.uid == uid;
+    }
+
+    function linkedViewer(uid) {
+      return signedIn() && viewerLinkMatches(uid);
+    }
+
+    function viewerLinkMatches(uid) {
+      let link = get(/databases/$(database)/documents/viewerAccess/$(request.auth.token.email));
+      return link.data.active == true
+        && link.data.viewerEmail == request.auth.token.email
+        && link.data.ownerUid == uid;
+    }
+
+    match /users/{uid}/account/{accountId} {
+      allow read: if accountId == 'main' && (approvedAdmin(uid) || linkedViewer(uid));
+      allow create, update, delete: if accountId == 'main' && approvedAdmin(uid);
+    }
+
+    match /viewerAccess/{email} {
+      allow get: if signedIn() && (
+        request.auth.token.email == email ||
+        (companyAdmin() && (!exists(/databases/$(database)/documents/viewerAccess/$(email)) ||
+          get(/databases/$(database)/documents/viewerAccess/$(email)).data.ownerUid == request.auth.uid))
+      );
+      allow list: if signedIn()
+        && request.auth.token.email in [
+          'mahehoud012@gmail.com',
+          'hawaryfresh10@gmail.com',
+          'm27046790@gmail.com',
+          'sinapurefoods@gmail.com'
+        ]
+        && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.auth.token.email in [
+          'mahehoud012@gmail.com',
+          'hawaryfresh10@gmail.com',
+          'm27046790@gmail.com',
+          'sinapurefoods@gmail.com'
+        ]
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.viewerEmail == email
+        && email.matches('^[^@]+@gmail\\.com$')
+        && request.resource.data.active == true;
+      allow update: if signedIn()
+        && request.auth.token.email in [
+          'mahehoud012@gmail.com',
+          'hawaryfresh10@gmail.com',
+          'm27046790@gmail.com',
+          'sinapurefoods@gmail.com'
+        ]
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.viewerEmail == email;
+      allow delete: if signedIn()
+        && request.auth.token.email in [
+          'mahehoud012@gmail.com',
+          'hawaryfresh10@gmail.com',
+          'm27046790@gmail.com',
+          'sinapurefoods@gmail.com'
+        ]
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
