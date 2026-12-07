@@ -608,6 +608,19 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 
 #main .stats-grid .st b.bad{color:#ff5b65!important}
 
+
+/* V41 — dashboard statistic cards open transaction details */
+#main .stats-grid .st-clickable{cursor:pointer;position:relative;transition:transform .18s ease,border-color .18s ease}
+#main .stats-grid .st-clickable:active{transform:scale(.98)}
+#main .stats-grid .st-clickable:focus-visible{outline:2px solid #d6a52f;outline-offset:3px}
+#main .stats-grid .st-clickable .st-hint{display:block;margin-top:5px;color:#9eb6c5;font-size:10px;font-weight:700}
+#main .dash-detail-total{display:flex;flex-direction:column;gap:7px;margin:12px 0}
+#main .dash-detail-total b{font-size:clamp(25px,5vw,34px);color:#f0cc8c;font-variant-numeric:tabular-nums}
+#main .dash-detail-row{align-items:center;gap:12px}
+#main .dash-detail-row>div{min-width:0;flex:1}
+#main .dash-detail-row small{display:block;color:var(--m);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+#main .dash-detail-row>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+
 /* V31 — number-aware dashboard cards and responsive chart */
 #main .stats-grid{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
 #main .stats-grid .st{flex:1 1 var(--stat-width,180px);min-width:min(100%,160px);max-width:100%;min-height:82px;padding:13px 12px;display:flex;flex-direction:column;justify-content:center}
@@ -679,7 +692,7 @@ const S=[
 {id:'debt',n:'المديونات',p:'شخص',op:'مديونية جديدة',pay:'سداد',f:[txt('note','ملاحظة'),num('price','المبلغ')],calc:e=>+e.price||0}
 ];
 document.body.classList.add('auth-locked');
-let db={d:{},pr:{}},cur='home',pid=null,tab=0;
+let db={d:{},pr:{}},cur='home',pid=null,tab=0,dashDetail=null;
 const save=()=>{if(window.sched)sched()};
 const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -917,7 +930,7 @@ function editE(sid,pi,id){
 }
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
-const stats=(a)=>`<div class="grid stats-grid">${a.map(([l,v,c])=>{const digits=String(fm(v)).replace(/[^0-9]/g,'').length;const width=Math.min(310,Math.max(165,145+digits*10));return `<div class="st" style="--stat-width:${width}px"><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b></div>`}).join('')}</div>`;
+const stats=(a,clickable=false)=>`<div class="grid stats-grid">${a.map(([l,v,c],i)=>{const digits=String(fm(v)).replace(/[^0-9]/g,'').length;const width=Math.min(310,Math.max(165,145+digits*10));return `<div class="st ${clickable?'st-clickable':''}" style="--stat-width:${width}px" ${clickable?`role="button" tabindex="0" onclick="dashboardDetail(${i})"`:''}><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b>${clickable?'<span class="st-hint">اضغط لعرض التفاصيل ←</span>':''}</div>`}).join('')}</div>`;
 function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -1027,10 +1040,37 @@ function quickSearch(){
  found.sort((a,b)=>(b.e.date||'').localeCompare(a.e.date||''));const target=$('quickSearchResults');if(!target)return;
  target.innerHTML=found.length?found.slice(0,30).map(({s,person,e})=>{const value=amt(s,e);return `<div class="row"><div><b>${esc(person.name)}</b><small>${esc(s.n)} · ${esc(desc(s,e)||s.op)} · ${esc(e.date||'')}</small></div><b>${value===null?'السعر غير محدد':fm(value)}</b><button class="btn" onclick="go('${s.id}');pid=${Number(person.id)||0};R()">فتح</button></div>`}).join(''):`<div class="empty">لا توجد نتائج مطابقة</div>`;
 }
+function dashboardDetail(index){dashDetail=index;R();pg();scrollTo(0,0)}
+function dashboardDetailsPage(){
+ const g=id=>sum(S.find(s=>s.id===id)),sl=g('sales'),bu=g('buy'),d=g('debt');
+ const costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0);
+ const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
+ const collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);
+ const values=[sl.t,collections,moneyVal(bu.t+g('jal').t),g('nawala').t+g('khar').t+g('nafar').t,payments,g('exp').t,payable,moneyVal(sl.t-costs),d.t-d.pd,S.reduce((n,s)=>n+(sum(s).pending||0),0)];
+ const defs=[
+  {title:'إجمالي المبيعات',sections:['sales'],test:(s,e)=>e.k!=='pay'},
+  {title:'التحصيلات الفعلية',sections:['sales','debt'],test:(s,e)=>e.k==='pay'},
+  {title:'إجمالي المشتريات والجلابة',sections:['buy','jal'],test:(s,e)=>e.k!=='pay'},
+  {title:'تكلفة العمالة',sections:['nawala','khar','nafar'],test:(s,e)=>e.k!=='pay'},
+  {title:'المدفوعات الفعلية',sections:['jal','buy','nawala','khar','nafar'],test:(s,e)=>e.k==='pay'},
+  {title:'المصروفات والعربيات',sections:['exp'],test:(s,e)=>e.k!=='pay'},
+  {title:'المستحق للموردين والعمالة',sections:['jal','buy','nawala','khar','nafar'],test:(s,e)=>true},
+  {title:'صافي التشغيل',sections:['sales','jal','buy','nawala','khar','nafar','exp'],test:(s,e)=>e.k!=='pay'},
+  {title:'المديونات المتبقية',sections:['debt'],test:(s,e)=>true},
+  {title:'عمليات أسعارها غير محددة',sections:S.map(s=>s.id),test:(s,e)=>amt(s,e)===null}
+ ];
+ const def=defs[dashDetail];if(!def)return '';
+ const rows=[];
+ def.sections.forEach(id=>{const section=S.find(x=>x.id===id);if(!section)return;P(section).forEach(person=>(person.e||[]).forEach(e=>{if(!def.test(section,e))return;const amount=amt(section,e);let signed=amount;if(dashDetail===6&&e.k==='pay')signed=-amount;if(dashDetail===7)signed=section.id==='sales'?amount:-amount;if(dashDetail===8&&e.k==='pay')signed=-amount;rows.push({section,person,e,amount,signed})}))});
+ rows.sort((a,b)=>(b.e.date||'').localeCompare(a.e.date||'')||(b.e.id||0)-(a.e.id||0));
+ const rowsHtml=rows.map(r=>{const isPending=r.amount===null;const amountText=isPending?'غير محدد':(dashDetail===6||dashDetail===7||dashDetail===8?(r.signed>0?'+':r.signed<0?'−':'')+fm(Math.abs(r.signed)):fm(r.amount));return `<div class="row dash-detail-row"><div><b>${esc(r.person.name)}</b><small>${esc(r.section.n)} · ${esc(desc(r.section,r.e)||r.section.op)} · ${esc(dayDate(r.e.date||''))}</small></div><b class="${isPending?'bad':r.signed<0?'bad':r.e.k==='pay'?'ok':''}">${amountText}</b></div>`}).join('');
+ return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div><h1>${def.title}</h1><div class="card dash-detail-total"><small>إجمالي ${esc(def.title)}</small><b>${fm(values[dashDetail])}</b><small>${rows.length} حركة مسجلة</small></div><div class="card"><div class="row"><b>تفاصيل العمليات</b><b>المبلغ</b></div>${rows.length?rowsHtml:'<div class="empty">لا توجد عمليات مسجلة في هذا البند حتى الآن</div>'}</div>`;
+}
 function home(){
+ if(dashDetail!==null)return dashboardDetailsPage();
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
- return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']])+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+ return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
 function seasonPriceKey(group,item){return `${group}:${item}`}
 function seasonScheduledPrice(section,type,date){
