@@ -576,6 +576,32 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 #main .analytics-legend{font-size:14px;font-weight:650}
 #main .pro-chart{min-width:760px}
 @media(max-width:700px){#main .st{min-height:80px;padding:12px 9px}#main .st small{font-size:12px}#main .st b{font-size:20px}#main .analytics-total b{font-size:27px}#main .pro-chart{min-width:680px}}
+
+/* V29 — large, high-contrast numeric display and chart */
+#main .st{min-height:100px;padding:17px 15px;gap:9px}
+#main .st small{font-size:15px;font-weight:750;line-height:1.5}
+#main .st b,#main [data-v]{font-size:clamp(26px,2.8vw,36px)!important;line-height:1.2;font-weight:950!important;letter-spacing:.35px;font-variant-numeric:tabular-nums lining-nums}
+#main .analytics-total b{font-size:clamp(32px,3.2vw,42px)!important;line-height:1.2;font-weight:950;font-variant-numeric:tabular-nums lining-nums}
+#main .row> b,#main .row b:not(:first-child){font-size:clamp(20px,2vw,25px);font-weight:900;font-variant-numeric:tabular-nums lining-nums}
+#main td{font-size:17px;font-variant-numeric:tabular-nums lining-nums}
+#main input[type=number]{font-size:20px!important;font-weight:750;font-variant-numeric:tabular-nums lining-nums}
+.chart-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+#main .pro-chart{display:block;width:100%;min-width:1100px;max-width:none;height:auto;overflow:visible}
+#main .analytics-head h2{font-size:25px;line-height:1.45}
+#main .analytics-head p{font-size:15px}
+#main .analytics-legend{font-size:16px;font-weight:800}
+#main .analytics-foot{font-size:13px}
+@media(max-width:700px){
+ #main .st{min-height:94px;padding:14px 11px}
+ #main .st small{font-size:14px}
+ #main .st b,#main [data-v]{font-size:clamp(25px,7vw,32px)!important}
+ #main .analytics-total b{font-size:36px!important}
+ #main .row> b,#main .row b:not(:first-child){font-size:21px}
+ #main td{font-size:17px}
+ #main .pro-chart{width:1100px;min-width:1100px}
+ #main .analytics-head h2{font-size:22px}
+}
+
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
@@ -663,10 +689,10 @@ function fq(v){document.querySelectorAll('.pc').forEach(c=>c.style.display=c.tex
 function chart(){
  const rows=S.filter(s=>s.id!=='debt'&&s.id!=='gear').map(s=>({name:s.n,value:sum(s).t,income:!!s.in}));
  const total=rows.reduce((a,x)=>a+x.value,0),max=Math.max(1,...rows.map(x=>x.value));
- const W=1080,H=Math.max(270,rows.length*66+78),left=22,right=220,plot=W-left-right,top=34,rowH=66;
- const ticks=5,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="20" x2="${x}" y2="${H-38}" stroke="#42624d" stroke-width="1.2" stroke-dasharray="5 7"/><text x="${x}" y="${H-12}" fill="#c0d0c3" font-size="19" font-weight="800" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
- const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(4,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)';return `<g><text x="${W-14}" y="${y+25}" fill="#f5f7f1" font-size="21" font-weight="800" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y+2}" width="${plot}" height="32" rx="16" fill="#213d2d"/><rect x="${left}" y="${y+2}" width="${w}" height="32" rx="16" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text x="${Math.min(left+w+12,left+plot-5)}" y="${y+25}" fill="#fff0bd" font-size="22" font-weight="900" text-anchor="${w>plot*.82?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
- return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="chart-scroll"><svg class="pro-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم"><defs><linearGradient id="goldBar" x1="0" x2="1"><stop offset="0" stop-color="#9f7627"/><stop offset="1" stop-color="#f0cf79"/></linearGradient><linearGradient id="greenBar" x1="0" x2="1"><stop offset="0" stop-color="#17613d"/><stop offset="1" stop-color="#56a878"/></linearGradient></defs>${grid}${bars}</svg></div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
+ const W=1200,H=Math.max(300,rows.length*84+90),left=30,right=285,plot=W-left-right,top=42,rowH=84,barH=44;
+ const ticks=5,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="24" x2="${x}" y2="${H-42}" stroke="#55758a" stroke-width="1.8" stroke-dasharray="6 7"/><text x="${x}" y="${H-12}" fill="#e0edf4" font-size="24" font-weight="900" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
+ const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(5,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)',labelX=Math.min(left+w+16,left+plot-8),inside=w>210;return `<g><text x="${W-16}" y="${y+barH/2+9}" fill="#f7fbff" font-size="25" font-weight="900" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y}" width="${plot}" height="${barH}" rx="18" fill="#213d50"/><rect x="${left}" y="${y}" width="${w}" height="${barH}" rx="18" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text x="${inside?Math.max(left+12,left+w-12):labelX}" y="${y+barH/2+9}" fill="${inside?'#071b24':'#fff0bd'}" font-size="29" font-weight="950" text-anchor="${inside?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
+ return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="chart-scroll"><svg class="pro-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم"><defs><linearGradient id="goldBar" x1="0" x2="1"><stop offset="0" stop-color="#b78231"/><stop offset="1" stop-color="#ffe09a"/></linearGradient><linearGradient id="greenBar" x1="0" x2="1"><stop offset="0" stop-color="#087b68"/><stop offset="1" stop-color="#62e0c4"/></linearGradient></defs>${grid}${bars}</svg></div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
 }
 function recent(){const a=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>a.push({s,p,e}))));a.sort((x,y)=>y.e.date.localeCompare(x.e.date)||y.e.id-x.e.id);
 return `<div class="card"><b>آخر العمليات</b>`+(a.length?a.slice(0,8).map(({s,p,e})=>{const v=amt(s,e);return `<div class="row"><div><b>${esc(p.name)}</b><small>${s.n} · ${desc(s,e)||s.op} · ${dayDate(e.date)}</small></div><b class="${e.k=='pay'?'ok':''}">${v===null?'السعر غير محدد':fm(v)}</b></div>`}).join(''):'<div class="empty">لسه مفيش عمليات</div>')+`</div>`}
