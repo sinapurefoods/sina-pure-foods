@@ -576,6 +576,28 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 #main .analytics-legend{font-size:14px;font-weight:650}
 #main .pro-chart{min-width:760px}
 @media(max-width:700px){#main .st{min-height:80px;padding:12px 9px}#main .st small{font-size:12px}#main .st b{font-size:20px}#main .analytics-total b{font-size:27px}#main .pro-chart{min-width:680px}}
+
+/* V29 — readable English digits and larger figures throughout the app */
+#main .st b{font-size:clamp(25px,2.5vw,31px)!important;line-height:1.2;font-weight:900;font-variant-numeric:tabular-nums}
+#main .row b{font-size:clamp(18px,1.65vw,22px);font-weight:850;font-variant-numeric:tabular-nums}
+#main .person-metric b{font-size:clamp(25px,2.2vw,30px)}
+#main .person-balance b{font-size:clamp(31px,2.6vw,37px)}
+#main .analytics-total b{font-size:clamp(31px,3vw,37px)!important;font-weight:900}
+#main td{font-variant-numeric:tabular-nums}
+#main .pro-chart .chart-tick{font-size:22px!important;font-weight:800}
+#main .pro-chart .chart-label{font-size:24px!important;font-weight:850}
+#main .pro-chart .chart-value{font-size:27px!important;font-weight:900}
+@media(max-width:700px){
+ #main .st b{font-size:23px!important}
+ #main .row b{font-size:18px}
+ #main .person-metric b{font-size:24px}
+ #main .person-balance b{font-size:29px}
+ #main .analytics-total b{font-size:30px!important}
+ #main .pro-chart .chart-tick{font-size:22px!important}
+ #main .pro-chart .chart-label{font-size:24px!important}
+ #main .pro-chart .chart-value{font-size:27px!important}
+}
+
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
@@ -664,8 +686,8 @@ function chart(){
  const rows=S.filter(s=>s.id!=='debt'&&s.id!=='gear').map(s=>({name:s.n,value:sum(s).t,income:!!s.in}));
  const total=rows.reduce((a,x)=>a+x.value,0),max=Math.max(1,...rows.map(x=>x.value));
  const W=1080,H=Math.max(270,rows.length*66+78),left=22,right=220,plot=W-left-right,top=34,rowH=66;
- const ticks=5,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="20" x2="${x}" y2="${H-38}" stroke="#42624d" stroke-width="1.2" stroke-dasharray="5 7"/><text x="${x}" y="${H-12}" fill="#c0d0c3" font-size="19" font-weight="800" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
- const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(4,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)';return `<g><text x="${W-14}" y="${y+25}" fill="#f5f7f1" font-size="21" font-weight="800" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y+2}" width="${plot}" height="32" rx="16" fill="#213d2d"/><rect x="${left}" y="${y+2}" width="${w}" height="32" rx="16" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text x="${Math.min(left+w+12,left+plot-5)}" y="${y+25}" fill="#fff0bd" font-size="22" font-weight="900" text-anchor="${w>plot*.82?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
+ const ticks=5,grid=Array.from({length:ticks+1},(_,i)=>{const x=left+plot*i/ticks;return `<line x1="${x}" y1="20" x2="${x}" y2="${H-38}" stroke="#42624d" stroke-width="1.2" stroke-dasharray="5 7"/><text class="chart-tick" x="${x}" y="${H-12}" fill="#c0d0c3" font-size="19" font-weight="800" text-anchor="middle">${fm(max*i/ticks)}</text>`}).join('');
+ const bars=rows.map((r,i)=>{const y=top+i*rowH,w=Math.max(4,plot*r.value/max),fill=r.income?'url(#goldBar)':'url(#greenBar)';return `<g><text class="chart-label" x="${W-14}" y="${y+25}" fill="#f5f7f1" font-size="21" font-weight="800" text-anchor="end">${esc(r.name)}</text><rect x="${left}" y="${y+2}" width="${plot}" height="32" rx="16" fill="#213d2d"/><rect x="${left}" y="${y+2}" width="${w}" height="32" rx="16" fill="${fill}"><animate attributeName="width" from="0" to="${w}" dur=".8s" fill="freeze"/></rect><text class="chart-value" x="${Math.min(left+w+12,left+plot-5)}" y="${y+25}" fill="#fff0bd" font-size="22" font-weight="900" text-anchor="${w>plot*.82?'end':'start'}">${fm(r.value)}</text></g>`}).join('');
  return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="chart-scroll"><svg class="pro-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم"><defs><linearGradient id="goldBar" x1="0" x2="1"><stop offset="0" stop-color="#9f7627"/><stop offset="1" stop-color="#f0cf79"/></linearGradient><linearGradient id="greenBar" x1="0" x2="1"><stop offset="0" stop-color="#17613d"/><stop offset="1" stop-color="#56a878"/></linearGradient></defs>${grid}${bars}</svg></div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
 }
 function recent(){const a=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>a.push({s,p,e}))));a.sort((x,y)=>y.e.date.localeCompare(x.e.date)||y.e.id-x.e.id);
@@ -738,7 +760,38 @@ function stmt(sid,pi,mode='share'){
   try{
    if(mode==='print'){
     printWindow.document.open();
-    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff} @page{size:A4;margin:12mm} table{page-break-inside:auto} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
+    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff} @page{size:A4;margin:12mm} table{page-break-inside:auto} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>
+<script>
+/* Keep every displayed digit Latin without changing stored values or calculations. */
+(function(){
+ const main=document.getElementById('main');
+ if(!main)return;
+ const latinize=value=>String(value).replace(/[٠-٩۰-۹]/g,ch=>{
+   const code=ch.charCodeAt(0);
+   return String(code>=0x06f0?code-0x06f0:code-0x0660);
+ });
+ const normalize=root=>{
+   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+   let node;
+   while((node=walker.nextNode())){
+     const next=latinize(node.nodeValue);
+     if(next!==node.nodeValue)node.nodeValue=next;
+   }
+ };
+ normalize(main);
+ const observer=new MutationObserver(()=>normalize(main));
+ observer.observe(main,{subtree:true,childList:true,characterData:true});
+ document.addEventListener('input',event=>{
+   const el=event.target;
+   if(el&&typeof el.value==='string'){
+     const next=latinize(el.value);
+     if(next!==el.value)el.value=next;
+   }
+ },true);
+})();
+</script>
+
+</body></html>');
     printWindow.document.close();
    }else if(window.html2pdf){
     const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(report).outputPdf('blob');
