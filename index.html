@@ -782,6 +782,12 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 </script><style>
 .page-actions{justify-content:flex-start;margin:0 0 12px}
 .page-actions .btn{min-width:112px}
+.page-actions{align-items:stretch;gap:8px;flex-wrap:nowrap}
+.dash-top-metrics{display:flex;gap:8px;flex:1;min-width:0}
+.dash-top-metric{display:flex;flex:1;min-width:0;min-height:58px;flex-direction:column;justify-content:center;align-items:center;padding:5px 9px;border:1px solid var(--b);border-radius:10px;background:var(--c);text-align:center;line-height:1.35}
+.dash-top-metric small{font-size:11px;color:var(--m);white-space:nowrap}
+.dash-top-metric b{font-size:clamp(13px,2.2vw,18px);font-weight:800;white-space:nowrap}
+@media(max-width:520px){.page-actions .btn{min-width:0;padding:8px 9px;font-size:12px}.dash-top-metric{padding:4px 5px}.dash-top-metric small{font-size:10px}.dash-top-metric b{font-size:12px}}
 @media print{
  @page{size:A4;margin:12mm}
  html,body{background:#fff!important;color:#000!important;min-height:0!important}
@@ -1210,7 +1216,7 @@ function dashboardDetailsPage(){
  const rowsHtml=rows.map(r=>{const isPending=r.amount===null;const amountText=isPending?'غير محدد':(dashDetail===6||dashDetail===7||dashDetail===8?(r.signed>0?'+':r.signed<0?'−':'')+fm(Math.abs(r.signed)):fm(r.amount));return `<div class="row dash-detail-row"><div><b>${esc(r.person.name)}</b><small>${esc(r.section.n)} · ${esc(desc(r.section,r.e)||r.section.op)} · ${esc(dayDate(r.e.date||''))}</small></div><b class="${isPending?'bad':r.signed<0?'bad':r.e.k==='pay'?'ok':''}">${amountText}</b></div>`}).join('');
  return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div><h1>${def.title}</h1><div class="card dash-detail-total"><small>إجمالي ${esc(def.title)}</small><b>${fm(values[dashDetail])}</b><small>${rows.length} حركة مسجلة</small></div><div class="card"><div class="row"><b>تفاصيل العمليات</b><b>المبلغ</b></div>${rows.length?rowsHtml:'<div class="empty">لا توجد عمليات مسجلة في هذا البند حتى الآن</div>'}</div>`;
 }
-function home(){
+function dashboardTopMetrics(){const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0),expenses=g('exp').t,ownersList=companyOwners(),capital=ownersList.reduce((a,o)=>a+ownerTotals(o).net,0),liquidity=moneyVal(collections-payments-expenses+capital);return '<div class="dash-top-metrics"><div class="dash-top-metric"><small>إجمالي رأس المال</small><b>'+fm(capital)+'</b></div><div class="dash-top-metric"><small>إجمالي السيولة</small><b>'+fm(liquidity)+'</b></div></div>'}\nfunction home(){
  if(dashDetail!==null)return dashboardDetailsPage();
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
@@ -1416,7 +1422,7 @@ async function shareCurrentPage(){
   else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(navigator.share)await navigator.share({title:'مشاركة '+title,text:'تم تنزيل ملف PDF. يمكنك إرفاقه في واتساب أو أي تطبيق مشاركة.'});else toast('تم تنزيل PDF. افتح واتساب وأرفق الملف.')}
  }catch(err){if(err&&err.name==='AbortError')return;alert('تعذرت مشاركة الصفحة كملف PDF. جرّب الطباعة أو أعد المحاولة.')}
 }
-function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button>';$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
+function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
