@@ -1062,6 +1062,7 @@ function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPric
  const m=document.createElement('div');m.className='md';
  m.innerHTML=`<div><b>${title}</b><form onsubmit="return false"><label>التاريخ</label><input type="date" name="date" value="${esc(initialDate||today())}">`+fields.map(f=>`<label>${f.l}${f.req?' *':''}</label>`+(f.t=='sel'?`<select name="${f.k}">${[...f.o,...(f.v!==undefined&&!f.o.includes(f.v)?[f.v]:[])].map(o=>`<option ${String(f.v??'')===String(o)?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${f.k}" ${f.k==='price'?'type="text" inputmode="decimal" autocomplete="off"':f.t=='num'?'type="number" min="0" step="any" inputmode="decimal"':''} value="${esc(f.v??'')}">`)).join('')+(preview?`<div id="calcPreview" style="margin:12px 0;padding:12px;border:1px solid var(--b);border-right:4px solid var(--au);border-radius:9px;background:var(--bg)"><small style="color:var(--m)">${cur==='gear'?'إجمالي العدد':'الإجمالي المحسوب تلقائيًا'}</small><b id="calcPreviewValue" style="display:block;font-size:22px;color:var(--g)">0</b></div>`:'')+`<div class="bar" style="margin-top:14px"><button class="btn" style="flex:1" id="ok">${btn||'حفظ'}</button><button class="btn au" id="no">إلغاء</button></div></form></div>`;
  document.body.appendChild(m);const g=n=>m.querySelector(`[name=${n}]`);
+ const firstDataField=fields.map(f=>g(f.k)).find(el=>el&&!el.disabled&&!el.readOnly);if(firstDataField)requestAnimationFrame(()=>{if(m.isConnected)firstDataField.focus()});
  const read=()=>Object.fromEntries(fields.map(f=>{let value=g(f.k)?.value??'';if(f.k==='price')value=value.trim().replace(',','.');return [f.k,value]}));
  const updatePreview=()=>{if(!preview)return;const v=read(),priceField=g('price');if(cur!=='gear'&&priceField&&priceField.value.trim()===''&&cur!=='nafar'){m.querySelector('#calcPreviewValue').textContent='السعر غير محدد — العملية معلّقة ماليًا';return}const value=moneyVal(preview(v));m.querySelector('#calcPreviewValue').textContent=fm(value)};
  fields.forEach(f=>{const el=g(f.k);if(el){el.addEventListener('input',updatePreview);el.addEventListener('change',updatePreview)}});
@@ -1101,7 +1102,7 @@ function addAccountBatch(s,p){
  r.querySelectorAll('input,select').forEach(el=>{el.addEventListener('input',()=>{if(el.dataset.f==='price')el.dataset.manual='1';refresh()});el.addEventListener('change',()=>{if(el.tagName==='SELECT')auto()})});
  r.querySelector('.sb-remove').onclick=()=>{r.remove();if(!rows.children.length)add();refresh()};auto()};
  m.querySelector('#abDate').onchange=()=>{rows.querySelectorAll('.sales-batch-row').forEach(r=>{const el=r.querySelector('[data-f="price"]');if(el&&!el.dataset.manual){const v={};fs.forEach(f=>v[f.k]=val(r,f.k));const n=effectiveOperationPrice(s,{...v,date:m.querySelector('#abDate').value,price:''});el.value=n==null?'':n}});refresh()};
- add();m.querySelector('#abAdd').onclick=add;m.querySelector('#abCancel').onclick=()=>m.remove();
+ add();const firstBatchField=rows.querySelector('.sales-batch-row input:not([disabled]),.sales-batch-row select:not([disabled])');if(firstBatchField)requestAnimationFrame(()=>{if(m.isConnected)firstBatchField.focus()});m.querySelector('#abAdd').onclick=add;m.querySelector('#abCancel').onclick=()=>m.remove();
  m.querySelector('#abSave').onclick=()=>{const date=m.querySelector('#abDate').value;if(!date)return alert('حدد التاريخ أولاً');const items=[...rows.querySelectorAll('.sales-batch-row')].map(r=>{const v={};fs.forEach(f=>v[f.k]=val(r,f.k).trim());return v}).filter(v=>fs.some(f=>v[f.k]!==''));if(!items.length)return alert('أدخل بيانات سطر واحد على الأقل');
  for(const v of items){if(fs.some(f=>f.req&&!v[f.k]))return alert('أكمل البيانات المطلوبة');if(v.qty!==undefined&&v.qty!==''&&(!Number.isFinite(+v.qty)||+v.qty<=0))return alert('راجع الكميات والأعداد');if(v.price!==undefined&&v.price!==''&&(!Number.isFinite(+v.price)||+v.price<0))return alert('راجع الأسعار والمبالغ');if(v.disc!==undefined&&v.disc!==''&&(!Number.isFinite(+v.disc)||+v.disc<0||+v.disc>100))return alert('الخصم من 0 إلى 100%')}
  const bid=Date.now();items.forEach((v,i)=>{if(s.id==='nafar'){if(v.type!=='حضور')v.price='';else{const n=effectiveOperationPrice(s,{...v,date,price:''});v.price=n==null?'':Number(n);if(v.price!=='')v.priceSource='automatic'}}else if(v.price!==undefined&&v.price===''){const n=effectiveOperationPrice(s,{...v,date,price:''});if(n!==''&&n!=null){v.price=Number(n);v.priceSource='automatic';v.manualPrice=false}}else if(v.price!==undefined){v.priceSource='manual';v.manualPrice=true}p.e.push({k:'op',id:bid+i,date,...v,batchId:bid,batchLabel:title,manualPrice:v.manualPrice===true})});m.remove();save();R();toast('تم حفظ المجموعة كاملة ✓')};
@@ -1452,21 +1453,6 @@ async function saveQuickPrice(){
   console.error('saveQuickPrice:',err);
   db=backup;
   R();
-// دعم Enter بشكل موحّد في نماذج التطبيق وعمليات الإدخال.
-document.addEventListener('keydown',event=>{
- if(event.key!=='Enter'||event.isComposing||event.shiftKey||event.ctrlKey||event.altKey)return;
- const field=event.target;
- if(!field?.matches('input,select')||field.disabled||field.readOnly)return;
- if(field.type==='button'||field.type==='submit')return;
- const modal=field.closest('.md');
- const form=field.closest('form');
- const saveButton=modal?.querySelector('#ok,#abSave,[data-enter-save],button[type="submit"]')
-   ||form?.querySelector('#ok,[data-enter-save],button[type="submit"],input[type="submit"]');
- if(!saveButton||saveButton.disabled)return;
- event.preventDefault();
- event.stopImmediatePropagation();
- saveButton.click();
-},true);
   alert('لم يتم حفظ السعر. '+(err?.message||'حدث خطأ غير معروف')+' — تأكد من اتصال الإنترنت وتسجيل الدخول، ثم حاول مرة أخرى.');
  }finally{
   if(saveButton){saveButton.disabled=false;saveButton.textContent='حفظ السعر وتطبيقه على الخانات الفارغة'}
@@ -1680,6 +1666,21 @@ try{
   }catch(e){console.error('D1 account sync:',e);if(gen===authGeneration){const key='sina-pure-offline-v1:'+uid,copy=readLocalBook(key);if(copy&&ALLOWED_EMAILS.has(email)){localBookKey=key;db=copy;R();isAuthorized=true;isReadOnly=false;currentOwnerUid=uid;localDirty=readLocalDirty(key);buttons(u);unlockSite(u);sst('off');status('أنت تعمل على النسخة المحفوظة على الجهاز. ستتم المزامنة عند عودة الاتصال.')}else if(!navigator.onLine){db=emptyBook();R();lockSite('لا توجد نسخة محفوظة على هذا الجهاز بعد. اتصل بالإنترنت مرة واحدة لفتح دفتر الحسابات.');sst('off')}else{await rejectUser(u,'تعذر تحميل دفتر الحسابات من Cloudflare D1: '+e.message);sst('er')}}}
  });
 }catch(e){console.error('Authentication initialization:',e);sst('er');lockSite('خطأ في تهيئة تسجيل الدخول: '+(e.code||e.message))}
+</script>
+// تحكم موحّد بلوحة المفاتيح: Enter يحفظ النموذج المفتوح، ويفعّل الحفظ في كل أقسام التطبيق.
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Enter'||event.isComposing||event.shiftKey||event.ctrlKey||event.altKey)return;
+ const field=event.target;
+ if(!field?.matches('input,select')||field.disabled||field.readOnly||field.tagName==='TEXTAREA')return;
+ if(field.type==='button'||field.type==='submit')return;
+ const modal=field.closest('.md');
+ if(!modal)return;
+ const saveButton=modal.querySelector('#ok,#abSave,[data-enter-save],button[type="submit"]');
+ if(!saveButton||saveButton.disabled)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ saveButton.click();
+},true);
 </script>
 <script>
 // PWA shell: install prompt and offline app-shell caching.
