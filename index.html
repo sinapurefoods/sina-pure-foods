@@ -891,7 +891,7 @@ const LOGO="data:image/webp;base64,UklGRjaXAABXRUJQVlA4WAoAAAAQAAAALwIA0QAAQUxQS
 const sel=(k,l,o)=>({k,l,t:'sel',o}),num=(k,l,req)=>({k,l,t:'num',req}),txt=(k,l,req)=>({k,l,t:'txt',req});
 const TY=['فرنساوي','بلدي','شروه','قطع','قرص','حشو','كاسات','شرائح'],SALES_TY=['فريش (صادر)','قطع','قرص','حشو','كاسات','شرائح'],GR=['درجة أولى','درجة ثانية'];
 const S=[
-{id:'sales',n:'المبيعات',p:'مصنع / تاجر',op:'كارتة مبيعات',pay:'تحصيل',in:1,f:[sel('type','النوع',SALES_TY),sel('grade','الدرجة',GR),num('qty','الكمية (كيلو)',1),num('price','سعر صافي'),num('disc','نسبة الخصم %')]},
+{id:'sales',n:'المبيعات',p:'مصنع / تاجر',op:'كارتة مبيعات',pay:'تحصيل',in:1,f:[sel('type','النوع',SALES_TY),sel('grade','الدرجة',GR),num('qty','الكمية (كيلو)',1),num('price','سعر صافي'),num('disc','نسبة الخصم %'),num('barrelsOut','براميل سلّمناها للعميل'),num('barrelsIn','براميل استلمناها من العميل')]},
 {id:'jal',n:'الجلابة',p:'جلاب',op:'توريد جديد',pay:'دفعت',f:[sel('type','نوع الخرشوف',['فرنساوي','بلدي','غير ذلك']),num('qty','الكمية (كوز)',1),num('price','سعر صافي'),num('disc','نسبة الخصم %')]},
 {id:'buy',n:'المشتريات',p:'بائع',op:'كارتة مشتريات',pay:'دفعت',f:[sel('type','النوع',TY),sel('grade','الدرجة',GR),num('qty','الكمية (كوز)',1),num('price','سعر صافي'),num('disc','نسبة الخصم %')]},
 {id:'nawala',n:'النوالات',p:'عاملة',op:'تقشير جديد',pay:'دفعت',f:[sel('type','الصنف',['هارت','كاسات','حشو']),num('qty','العدد',1),num('price','سعر الألف')]},
@@ -937,6 +937,7 @@ const amt=(s,e)=>s.id==='gear'?(e.k==='gear_paid'||e.k==='gear_received'?numVal(
 const tot=(s,p)=>{let t=0,pd=0,pending=0;p.e.forEach(e=>{const value=amt(s,e);if(value===null){pending++;return}if(s.id==='gear'){if(e.k!=='gear_paid'&&e.k!=='gear_received')t+=value;if(e.k==='gear_paid')pd+=value}else if(e.k==='pay')pd+=value;else t+=value});t=moneyVal(t);pd=moneyVal(pd);return{t,pd,n:moneyVal(t-pd),pending}};
 const sum=s=>P(s).reduce((a,p)=>{const x=tot(s,p);a.t+=x.t;a.pd+=x.pd;a.pending=(a.pending||0)+x.pending;return a},{t:0,pd:0,pending:0});
 const gearReceived=(p)=>p.e.filter(e=>e.k==='gear_received').reduce((a,e)=>a+numVal(e.qty),0);
+const salesBarrelTotals=(p)=>{const out=(p?.e||[]).reduce((a,e)=>a+(e.k==='pay'?0:numVal(e.barrelsOut)),0),inside=(p?.e||[]).reduce((a,e)=>a+(e.k==='pay'?0:numVal(e.barrelsIn)),0);return{out,inside,balance:out-inside}};
 
 const desc=(s,e)=>s.id==='gear'&&e.k==='gear_paid'?'المدفوع'+(e.note?' — '+e.note:''):s.id==='gear'&&e.k==='gear_received'?'المستلم'+(e.note?' — '+e.note:''):e.k=='pay'?(s.pay+(e.note?' — '+e.note:'')):s.f.filter(x=>x.t=='sel'||x.k=='qty').map(x=>e[x.k]).filter(Boolean).concat(e.note&&s.id!='exp'?[e.note]:[]).join(' · ');
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
@@ -979,6 +980,8 @@ function stmt(sid,pi,mode='share'){
    else { total+=amt(s,e); if(e.qty!==undefined&&e.qty!==null&&e.qty!==''){ quantityTotal+=(+e.qty||0); hasQuantity=true; } }
   });
   const net=total-paid;
+  const barrelTotals=s.id==='sales'?salesBarrelTotals({e:entries}):null;
+  const barrelSummaryHtml=barrelTotals?`<div style="border:1px solid #ddd;padding:12px;margin:0 0 18px"><b style="display:block;margin-bottom:8px;color:#0E3B24">حركة البراميل</b><div>سلّمنا للعميل: <b>${fm(barrelTotals.out)}</b> برميل · استلمنا من العميل: <b>${fm(barrelTotals.inside)}</b> برميل</div><div>الرصيد: <b>${fm(Math.abs(barrelTotals.balance))}</b> ${barrelTotals.balance>0?'برميل على العميل':barrelTotals.balance<0?'برميل للعميل عندنا':'برميل — الحساب متوازن'}</div></div>`:'';
   // ملخص إجمالي العدد لكل نوع على حدة داخل كشف الطباعة/PDF فقط
   const typeTotals={};
   entries.forEach(e=>{
@@ -989,11 +992,12 @@ function stmt(sid,pi,mode='share'){
   const typeTotalsHtml=Object.keys(typeTotals).length?`<div style="border:1px solid #ddd;padding:12px;margin:0 0 18px"><b style="display:block;margin-bottom:8px;color:#0E3B24">إجمالي العدد حسب النوع</b><div style="display:flex;gap:10px;flex-wrap:wrap">${Object.entries(typeTotals).map(([type,count])=>`<div style="border:1px solid #ddd;padding:9px 12px;min-width:105px;flex:1">${esc(type)}<br><b>${fm(count)}</b></div>`).join('')}</div></div>`:'';
   const rows=entries.map(e=>{
    const isGearMove=s.id==='gear'&&(e.k==='gear_paid'||e.k==='gear_received'),isPay=e.k==='pay',amount=amt(s,e);
+   const barrelDetails=s.id==='sales'&&(numVal(e.barrelsOut)||numVal(e.barrelsIn))?`<div><b>حركة البراميل:</b> ${numVal(e.barrelsOut)?'سلّمنا '+fm(e.barrelsOut)+' للعميل ':''}${numVal(e.barrelsIn)?'استلمنا '+fm(e.barrelsIn)+' من العميل':''}</div>`:'';
    const details=isGearMove
     ? `<b>${e.k==='gear_paid'?'المدفوع':'المستلم'}</b>${e.note?`<div>ملاحظة: ${esc(e.note)}</div>`:''}`
     : isPay
      ? `<b>${esc(s.pay||'دفعة')}</b>${e.note?`<div>ملاحظة: ${esc(e.note)}</div>`:''}`
-     : s.f.map(f=>({f,v:e[f.k]})).filter(x=>x.v!==undefined&&x.v!==null&&String(x.v).trim()!==''&& !['qty','price','disc'].includes(x.f.k)).map(x=>`<div><b>${esc(x.f.l)}:</b> ${esc(x.v)}</div>`).join('') || `<b>${esc(s.op)}</b>`;
+     : (s.f.map(f=>({f,v:e[f.k]})).filter(x=>x.v!==undefined&&x.v!==null&&String(x.v).trim()!==''&& !['qty','price','disc','barrelsOut','barrelsIn'].includes(x.f.k)).map(x=>`<div><b>${esc(x.f.l)}:</b> ${esc(x.v)}</div>`).join('') || `<b>${esc(s.op)}</b>`)+barrelDetails;
    const qty=(isGearMove||(!isPay&&e.qty!==undefined&&e.qty!==''))?fm(+e.qty||0):'—';
    const appliedPrice=effectiveOperationPrice(s,e);
    const price=s.id==='gear'?'—':!isPay&&appliedPrice!==undefined&&appliedPrice!==''?fm(+appliedPrice||0):'—';
@@ -1002,7 +1006,7 @@ function stmt(sid,pi,mode='share'){
   }).join('');
   const report=document.createElement('div');
   report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px;max-width:100%;font-size:12px;line-height:1.6';
-  report.innerHTML=`<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h2 style="margin:0;color:#0E3B24">SINA PURE FOODS</h2><h3>كشف حساب تفصيلي: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
+  report.innerHTML=`${barrelSummaryHtml}<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h2 style="margin:0;color:#0E3B24">SINA PURE FOODS</h2><h3>كشف حساب تفصيلي: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
   <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap">${s.id==='gear'?`
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العدد<br><b>${fm(total)}</b></div>
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المستحق<br><b>${fm(net)}</b></div>
@@ -1209,9 +1213,10 @@ function detail(s,p){
   const value=amt(s,e),price=!isPay&&!isGearPaid&&!isGearReceived?effectiveOperationPrice(s,e):'';
   const type=isGearPaid?'مدفوع':isGearReceived?'مستلم':isPay?(s.pay||'دفعة'):(e.type||s.op||'—');
   const note=e.note&&s.id!=='nafar'?e.note:'';
+  const barrelNote=s.id==='sales'&&(numVal(e.barrelsOut)||numVal(e.barrelsIn))?`<small class="ledger-note">${numVal(e.barrelsOut)?'سلّمنا '+fm(e.barrelsOut)+' برميل':''}${numVal(e.barrelsOut)&&numVal(e.barrelsIn)?' · ':''}${numVal(e.barrelsIn)?'استلمنا '+fm(e.barrelsIn)+' برميل':''}</small>`:'';
   return `<tr>
    <td>${esc(dayDate(e.date)||'—')}</td>
-   <td>${esc(type)}${note?`<small class="ledger-note">${esc(note)}</small>`:''}</td>
+   <td>${esc(type)}${note?`<small class="ledger-note">${esc(note)}</small>`:''}${barrelNote}</td>
    ${hideGradeDiscount?'':`<td>${esc(e.grade||'—')}</td>`}
    <td>${price!==''&&price!==null&&price!==undefined?fm(price):'—'}</td>
    ${hideQuantity?'':`<td>${e.qty!==undefined&&e.qty!==null&&e.qty!==''?fm(e.qty):'—'}</td>`}
@@ -1238,6 +1243,7 @@ function detail(s,p){
      ${s.pay?`<div class="person-metric"><small>المدفوع</small><b>${fm(x.pd)}</b></div>`:''}
      <div class="person-metric"><small>${s.pay?lbl:'إجمالي العمليات'}</small><b>${fm(s.pay?x.n:x.t)}</b></div>
     `}
+    ${s.id==='sales'?(()=>{const b=salesBarrelTotals(p);return `<div class="person-metric"><small>براميل سلّمناها للعميل</small><b>${fm(b.out)}</b></div><div class="person-metric"><small>براميل استلمناها من العميل</small><b>${fm(b.inside)}</b></div><div class="person-metric"><small>${b.balance>0?'براميل متبقية على العميل':b.balance<0?'براميل متبقية للعميل عندنا':'رصيد البراميل'}</small><b>${fm(Math.abs(b.balance))}</b></div>`})():''}
     ${s.id==='nafar'?`<div class="person-metric"><small>عدد أيام الحضور</small><b>${fm(p.e.filter(e=>e.k!=='pay'&&e.type==='حضور').length)}</b></div>`:''}
     ${s.id==='khar'?`
      <div class="person-metric"><small>إجمالي عدد البراميل</small><b>${fm(p.e.filter(e=>e.k!=='pay').reduce((a,e)=>a+(+e.qty||0),0))}</b></div>
@@ -1270,7 +1276,7 @@ function sec(s){
  const a=sum(s);
  const summary=s.id==='gear'?(()=>{const ps=P(s),received=ps.reduce((n,p)=>n+gearReceived(p),0);return [['إجمالي العدد',a.t],['إجمالي المستحق',a.t-a.pd,'bad'],['إجمالي المدفوع',a.pd],['إجمالي المستلم',received]]})():[['الإجمالي',a.t],...(s.pay?[['المدفوع',a.pd],['الباقي',a.t-a.pd,'bad']]:[])];
  return`<h1>${s.n}</h1>`+stats(summary)+`<div class="bar"><button class="btn" onclick="addParty(S.find(x=>x.id=='${s.id}'))">+ إضافة ${s.p}</button><input placeholder="🔍 بحث بالاسم" oninput="fq(this.value)" style="flex:1;min-width:140px"></div>`+
- (ps.length?ps.map(p=>{const x=tot(s,p);return`<div class="card pc" onclick="pid=${p.id};R()"><span class="av">${esc(p.name).slice(0,1)}</span><b style="flex:1;margin:0 10px">${esc(p.name)}</b><span>${s.pay?`الباقي <b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b>`:`<b>${fm(x.t)}</b>`}</span></div>`}).join(''):'<div class="card empty">لسه مفيش حسابات — اضغط «إضافة»</div>')}
+ (ps.length?ps.map(p=>{const x=tot(s,p),b=s.id==='sales'?salesBarrelTotals(p):null;return`<div class="card pc" onclick="pid=${p.id};R()"><span class="av">${esc(p.name).slice(0,1)}</span><b style="flex:1;margin:0 10px">${esc(p.name)}</b><span>${s.pay?`الباقي <b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b>`:`<b>${fm(x.t)}</b>`}${b?`<small style="display:block;color:var(--m);font-size:11px">البراميل: ${b.balance>0?'عليه لك ':b.balance<0?'لك عنده ':''}${fm(Math.abs(b.balance))}</small>`:''}</span></div>`}).join(''):'<div class="card empty">لسه مفيش حسابات — اضغط «إضافة»</div>')}
 function filterCashLedger(){const q=($('cashSearch')?.value||'').toLowerCase(),d=$('cashDate')?.value||'';document.querySelectorAll('.cash-row').forEach(x=>x.style.display=(x.textContent.toLowerCase().includes(q)&&(!d||x.dataset.date===d))?'':'none')}
 function cashLedger(kind){
  const rows=[];const sourceSections=kind==='collections'?['sales','debt']:['jal','buy','nawala','khar','nafar','exp'];
