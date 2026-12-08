@@ -1465,16 +1465,17 @@ function clearPricingConfiguration(){
  save();
 }
 function variablePriceRows(list,section,key){
- return (list||[]).map((p,i)=>`<div class="row"><span>${fm(p.price)} جنيه · ${esc(p.start)} إلى ${esc(p.end)} · ${p.enabled===false?'موقوف':'مفعّل'}</span><span><button class="btn" onclick="editVariablePrice('${section}','${key}',${i})">تعديل</button>${p.enabled===false?'':`<button class="btn au" onclick="stopVariablePrice('${section}','${key}',${i})">إيقاف</button>`}</span></div>`).join('')||'<small class="empty">لا توجد فترات أسعار مضافة.</small>';
+ const root=section==='jal'?pricingList('jal'):list,filtered=section==='jal'?root.map((p,i)=>({p,i})).filter(x=>x.p&&x.p.type===key):list.map((p,i)=>({p,i}));
+ return filtered.map(({p,i})=>`<div class="row"><span>${fm(p.price)} جنيه · ${esc(p.start)} إلى ${esc(p.end)} · ${p.enabled===false?'موقوف':'مفعّل'}</span><span><button class="btn" onclick="editVariablePrice('${section}','${key}',${i})">تعديل</button>${p.enabled===false?'':`<button class="btn au" onclick="stopVariablePrice('${section}','${key}',${i})">إيقاف</button>`}</span></div>`).join('')||'<small class="empty">لا توجد فترات أسعار مضافة.</small>';
 }
 function variablePriceEditor(section,key,label){
- const list=pricingList(section,priceTypeKey(key)),id=encodeURIComponent(section+'|'+key);
+ const all=pricingList(section,priceTypeKey(key)),list=section==='jal'?all.filter(p=>p&&p.type===key):all,id=encodeURIComponent(section+'|'+key);
  return `<details style="border-top:1px solid var(--b);padding:10px 0"><summary style="font-weight:700;cursor:pointer">${esc(label)} <small style="color:var(--m)">(${list.filter(p=>p.enabled!==false).length} فترة مفعّلة)</small></summary><div class="grid"><label>السعر<input id="vpPrice_${id}" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر"></label><label>من يوم<input id="vpStart_${id}" type="date" value="${today()}"></label><label>إلى يوم<input id="vpEnd_${id}" type="date" value="${today()}"></label></div><button class="btn" onclick="saveVariablePrice('${section}','${key}')">إضافة فترة سعر</button>${variablePriceRows(list,section,key)}</details>`;
 }
 function saveVariablePrice(section,key){
  const id=encodeURIComponent(section+'|'+key),priceText=$('vpPrice_'+id)?.value??'',start=$('vpStart_'+id)?.value||'',end=$('vpEnd_'+id)?.value||'',price=Number(priceText);
  if(priceText===''||!Number.isFinite(price)||price<0||!start||!end||end<start){alert('اكتب سعرًا صحيحًا وحدد فترة صحيحة من يوم إلى يوم');return}
- const list=pricingList(section,priceTypeKey(key));
+ const all=pricingList(section,priceTypeKey(key)),list=section==='jal'?all.filter(p=>p&&p.type===key):all;
  if(pricePeriodOverlaps(list,start,end)){alert('الفترة متداخلة مع فترة سعر مفعّلة لنفس الاختيار. أوقف الفترة القديمة أو اختر تاريخًا مختلفًا.');return}
  if(section==='jal')list.push({type:key,price,start,end,enabled:true,createdAt:new Date().toISOString()});
  else list.push({price,start,end,enabled:true,createdAt:new Date().toISOString()});
@@ -1482,13 +1483,13 @@ function saveVariablePrice(section,key){
  db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:`تسعير متغير: ${section==='sales'?'المبيعات':section==='jal'?'الجلابة':'المشتريات'} — ${key}`,count:retro.updated,start,end,price,retro});
  save();toast(retroSummary(retro));R();
 }
-function stopVariablePrice(section,key,index){const list=pricingList(section,priceTypeKey(key));if(list[index])list[index].enabled=false;save();toast('تم إيقاف فترة السعر');R()}
-function editVariablePrice(section,key,index){const list=pricingList(section,priceTypeKey(key)),p=list[index];if(!p)return;const value=prompt('السعر الجديد',String(p.price??''));if(value===null)return;if(value.trim()===''||!Number.isFinite(Number(value))||Number(value)<0){alert('أدخل سعرًا صحيحًا غير سالب');return}p.price=Number(value);p.updatedAt=new Date().toISOString();save();toast('تم تعديل السعر');R()}
+function stopVariablePrice(section,key,index){const all=pricingList(section,priceTypeKey(key)),list=section==='jal'?all.filter(p=>p&&p.type===key):all,p=list[index];if(p)p.enabled=false;save();toast('تم إيقاف فترة السعر');R()}
+function editVariablePrice(section,key,index){const all=pricingList(section,priceTypeKey(key)),list=section==='jal'?all.filter(p=>p&&p.type===key):all,p=list[index];if(!p)return;const value=prompt('السعر الجديد',String(p.price??''));if(value===null)return;if(value.trim()===''||!Number.isFinite(Number(value))||Number(value)<0){alert('أدخل سعرًا صحيحًا غير سالب');return}p.price=Number(value);p.updatedAt=new Date().toISOString();save();toast('تم تعديل السعر');R()}
 function price(){
  clearPricingConfiguration();
  return `<h1>التسعير 🏷️</h1>
  <div class="card"><b>التسعيرات المتغيرة</b><p style="font-size:13px;color:var(--m)">حدد سعر كل صنف وفترة سريانه. السعر التلقائي يُستخدم حسب تاريخ العملية، والأسعار المسجلة بالفعل لا يتم استبدالها.</p>
- <details open><summary style="font-weight:700;color:var(--g);cursor:pointer">المبيعات</summary>${SALES_TY.map(type=>variablePriceEditor('sales',type+':'+(type==='فريش (صادر)'?'بلدي':'درجة أولى'),type)).join('')}</details>
+ <details open><summary style="font-weight:700;color:var(--g);cursor:pointer">المبيعات</summary>${SALES_TY.map(type=>(type==='فريش (صادر)'?['بلدي','فرنساوي']:GR).map(grade=>variablePriceEditor('sales',type+':'+grade,type+' — '+grade)).join('')).join('')}</details>
  <details><summary style="font-weight:700;color:var(--g);cursor:pointer">المشتريات</summary><b>الجلابة</b>${['بلدي','فرنساوي','غير ذلك'].map(type=>variablePriceEditor('jal',type,type)).join('')}<b>مشتريات الرصيف</b>${TY.map(type=>GR.map(grade=>variablePriceEditor('buy',type+':'+grade,type+' — '+grade)).join('')).join('')}</details>
  </div>`;
 }
