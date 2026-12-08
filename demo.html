@@ -944,7 +944,8 @@ const S=[
 ];
 /* Demo mode: no authentication gate. */
 let db={d:{},pr:{}},cur='home',pid=null,ownerPid=null,tab=0,dashDetail=null;
-const save=()=>{if(window.persistLocalBook)window.persistLocalBook(db,true);if(window.sched)sched()};
+// Demo: البيانات في الذاكرة فقط وتختفي عند إغلاق الصفحة أو تحديثها.
+const save=()=>{};
 const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fm=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Math.round((Number(n)||0)*100)/100);
@@ -1541,11 +1542,9 @@ async function saveQuickPrice(){
   db.priceHistory=db.priceHistory||[];
   db.priceHistory.push({date:today(),mode:`تسعير سريع: ${QUICK_PRICE_CATEGORIES[section].label} — ${item} — ${detail}`,price,start,end,retro});
   save();
-  if(typeof window.firebaseSaveNow!=='function')throw new Error('خدمة الحفظ السحابي غير جاهزة. أعد تحميل الصفحة وتأكد من تسجيل الدخول.');
-  await window.firebaseSaveNow();
   $('quickPriceValue').value='';
   quickPriceHistory();
-  toast('تم حفظ السعر على السحابة بنجاح. '+retroSummary(retro));
+  toast('تم تطبيق السعر داخل التجربة فقط؛ لن يتم حفظه بعد إغلاق الصفحة. '+retroSummary(retro));
  }catch(err){
   console.error('saveQuickPrice:',err);
   db=backup;
@@ -1734,11 +1733,12 @@ splash.onclick=hs;setTimeout(hs,rm?0:3000);
 window.getKhrData=()=>db;
 window.setKhrData=(v)=>{db=v||{d:{},pr:{}};R()};
 function sst(k){const e=$('sy');if(e)e.textContent={ok:'☁️ متزامن',sv:'⏳ جاري الحفظ…',off:'📴 محلي فقط',er:'⚠️ تعذّرت المزامنة'}[k]||'📴 محلي فقط'}
-window.sched=()=>{if(window.firebaseSave)window.firebaseSave()};
+window.sched=()=>{};
 window.googleLogin=()=>window.firebaseLogin&&window.firebaseLogin();
 window.googleLogout=()=>window.firebaseLogout&&window.firebaseLogout();
 </script>
 <!-- Demo build: Firebase / Cloudflare sync intentionally removed. -->
+<style>/* Demo safety: لا دخول ولا إعدادات حسابات أو نسخ احتياطي محلي. */ #authGate,.authGate,#viewerAdminPanel,#backupExportPanel,#backupImportPanel{display:none!important} #googleLogin,#googleLogout{display:none!important}</style>
 <script>
 // Enter موحّد: حفظ النماذج العادية والجماعية من أي خانة إدخال داخل نافذة الإضافة.
 window.addEventListener('keydown',event=>{
