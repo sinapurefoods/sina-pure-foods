@@ -1037,7 +1037,7 @@ function stmt(sid,pi,mode='share'){
   m.remove();
  };
 }
-const EX={home:'الرئيسية',collections:'التحصيلات',payments:'المدفوعات',price:'التسعير',owners:'ملاك الشركة',mab:'مبادئ تجارتي',set:'الإعدادات والنسخ الاحتياطي'},ORD=['home','sales','collections','jal','buy','payments','nawala','khar','nafar','exp','gear','price','debt','owners','mab','set'],IC={home:'▦',sales:'🧾',collections:'💰',payments:'💸',jal:'🚚',buy:'🚛',nawala:'🌿',khar:'🔨',nafar:'👤',exp:'💳',gear:'📦',price:'🏷️',debt:'🙍',owners:'👥',mab:'📖',set:'⚙️'};
+const EX={home:'الرئيسية',collections:'التحصيلات',payments:'المدفوعات',price:'التسعير',owners:'ملاك الشركة',mab:'مبادئ تجارتي',set:'الإعدادات والنسخ الاحتياطي'},ORD=['home','inventory','sales','collections','jal','buy','payments','nawala','khar','nafar','exp','gear','price','debt','owners','mab','set'],IC={inventory:'📦',home:'▦',sales:'🧾',collections:'💰',payments:'💸',jal:'🚚',buy:'🚛',nawala:'🌿',khar:'🔨',nafar:'👤',exp:'💳',gear:'📦',price:'🏷️',debt:'🙍',owners:'👥',mab:'📖',set:'⚙️'};
 const NV=()=>ORD.map(i=>[i,IC[i]+' '+(EX[i]||S.find(s=>s.id==i).n)]);
 function nv(){$('nav').innerHTML='<div class="brand"><img src="'+LOGO+'" alt="Sina Pure Foods"></div>'+NV().map(([i,n])=>`<a class="${cur==i?'on':''}" onclick="go('${i}')">${n}</a>`).join('')+'<div class="ft">Natural Quality … Better Life</div>'}
 function go(i){cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
@@ -1632,7 +1632,39 @@ async function shareCurrentPage(){
   else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(navigator.share)await navigator.share({title:'مشاركة '+title,text:'تم تنزيل ملف PDF. يمكنك إرفاقه في واتساب أو أي تطبيق مشاركة.'});else toast('تم تنزيل PDF. افتح واتساب وأرفق الملف.')}
  }catch(err){if(err&&err.name==='AbortError')return;alert('تعذرت مشاركة الصفحة كملف PDF. جرّب الطباعة أو أعد المحاولة.')}
 }
-function R(){nv();$('main').innerHTML=cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
+
+// المخزون: رصيد افتتاحي + مشتريات ومبيعات مطابقة للصنف والدرجة + تسويات الجرد.
+function inventoryRows(){
+ const keys=new Map(),buy=S.find(x=>x.id==='buy'),sales=S.find(x=>x.id==='sales');
+ const add=(type,grade)=>{const key=type+'|'+(grade||'');if(!keys.has(key))keys.set(key,{key,type,grade:grade||'',inQty:0,outQty:0,qty:0,value:0,avg:0,moves:[]});return keys.get(key)};
+ (db.inventoryOpening||{}); 
+ (db.d?.buy||[]).forEach(p=>(p.e||[]).forEach(e=>{if(e.k==='pay'||!e.type||!Number(e.qty))return;const x=add(e.type,e.grade);x.moves.push({date:e.date||'',id:e.id||0,dir:1,qty:Number(e.qty)||0,price:Number(e.price)||0,hasPrice:e.price!==undefined&&e.price!==''})}));
+ (db.d?.sales||[]).forEach(p=>(p.e||[]).forEach(e=>{if(e.k==='pay'||!e.type||!Number(e.qty))return;const x=add(e.type,e.grade);x.moves.push({date:e.date||'',id:e.id||0,dir:-1,qty:Number(e.qty)||0})}));
+ const opening=db.inventoryOpening||{},adjustments=db.inventoryAdjustments||[];
+ Object.values(opening).forEach(o=>add(o.type,o.grade));
+ adjustments.forEach(a=>add(a.type,a.grade));
+ return [...keys.values()].map(x=>{
+  const o=opening[x.key]||{qty:0,value:0};x.qty=Number(o.qty)||0;x.value=Number(o.value)||0;
+  x.moves.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+  x.moves.forEach(m=>{if(m.dir>0){x.inQty+=m.qty;if(m.hasPrice){const cost=m.qty*m.price;x.value+=cost;x.qty+=m.qty}}else{x.outQty+=m.qty;x.qty-=m.qty;if(x.qty>0&&x.value>0)x.value=Math.max(0,x.value-m.qty*(x.value/(x.qty+m.qty)));else if(x.qty<=0)x.value=0}});
+  adjustments.filter(a=>a.type===x.type&&(a.grade||'')===x.grade).forEach(a=>{x.qty+=Number(a.qty)||0;if(Number(a.value))x.value+=Number(a.value)});
+  x.avg=x.qty>0?x.value/x.qty:0;return x;
+ }).sort((a,b)=>a.type.localeCompare(b.type,'ar')||a.grade.localeCompare(b.grade,'ar'));
+}
+function inventoryPage(){
+ const rows=inventoryRows(),totalQty=rows.reduce((n,x)=>n+x.qty,0),totalValue=rows.reduce((n,x)=>n+x.value,0),low=rows.filter(x=>x.qty>0&&x.qty<=Number(db.inventoryMin?.[x.key]||0)).length;
+ return '<h1>إدارة المخزون</h1><p style="color:var(--m)">الرصيد يتحدث من المشتريات والمبيعات المطابقة للصنف والدرجة، مع الأرصدة الافتتاحية وتسويات الجرد.</p>'+stats([['إجمالي الكميات',totalQty],['قيمة المخزون التقديرية',totalValue],['أصناف مسجلة',rows.length],['أصناف وصلت لحد التنبيه',low,'bad']])+
+ '<div class="bar" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="inventoryOpeningForm()">＋ رصيد افتتاحي</button><button class="btn au" onclick="inventoryAdjustForm()">＋ تسوية / جرد</button></div>'+
+ (rows.length?'<div class="card" style="overflow:auto"><table style="width:100%;min-width:650px"><thead><tr><th>الصنف</th><th>الدرجة</th><th>وارد</th><th>منصرف</th><th>الرصيد الحالي</th><th>متوسط التكلفة</th><th>قيمة المخزون</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.type)+'</b></td><td>'+esc(x.grade||'—')+'</td><td>'+fm(x.inQty)+'</td><td>'+fm(x.outQty)+'</td><td><b class="'+(x.qty<0?'bad':'ok')+'">'+fm(x.qty)+'</b></td><td>'+fm(x.avg)+'</td><td>'+fm(x.value)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="card empty">لا توجد أرصدة مخزون بعد. ابدأ بإدخال الرصيد الافتتاحي، وبعدها ستظهر الحركات المطابقة من المشتريات والمبيعات.')+
+ '<div class="card"><b>ملاحظات مهمة</b><p>المشتريات والمبيعات القديمة تدخل في الحساب عند تطابق اسم الصنف والدرجة. الأصناف التي تختلف تسميتها لن تُدمج تلقائيًا.</p><p>قيمة المخزون تقديرية وتعتمد على أسعار الشراء المسجلة؛ العمليات التي بلا سعر لا تضيف قيمة مالية.</p></div>';
+}
+function inventoryOpeningForm(){
+ const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>تسجيل رصيد افتتاحي</b><label>الصنف</label><select id="invType">'+[...new Set([...(S.find(x=>x.id==='buy').f.find(f=>f.k==='type').o),...(S.find(x=>x.id==='sales').f.find(f=>f.k==='type').o)])].map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><label>الدرجة</label><select id="invGrade"><option>درجة أولى</option><option>درجة ثانية</option></select><label>الكمية الحالية بالكيلو</label><input id="invQty" type="number" min="0" step="any" value="0"><label>إجمالي تكلفة الرصيد الافتتاحي</label><input id="invValue" type="number" min="0" step="any" value="0"><div class="bar"><button class="btn" id="invSave">حفظ</button><button class="btn au" id="invCancel">إلغاء</button></div></div>';document.body.appendChild(m);m.querySelector('#invCancel').onclick=()=>m.remove();m.querySelector('#invSave').onclick=()=>{const type=m.querySelector('#invType').value,grade=m.querySelector('#invGrade').value,qty=Number(m.querySelector('#invQty').value),value=Number(m.querySelector('#invValue').value);if(!Number.isFinite(qty)||qty<0||!Number.isFinite(value)||value<0){alert('راجع الكمية والتكلفة');return}db.inventoryOpening=db.inventoryOpening||{};db.inventoryOpening[type+'|'+grade]={type,grade,qty,value,updatedAt:new Date().toISOString()};m.remove();save();R();toast('تم حفظ الرصيد الافتتاحي')};
+}
+function inventoryAdjustForm(){
+ const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>تسوية المخزون / الجرد</b><label>الصنف</label><select id="adjType">'+[...new Set([...(S.find(x=>x.id==='buy').f.find(f=>f.k==='type').o),...(S.find(x=>x.id==='sales').f.find(f=>f.k==='type').o)])].map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><label>الدرجة</label><select id="adjGrade"><option>درجة أولى</option><option>درجة ثانية</option></select><label>فرق الجرد بالكيلو (زيادة موجب / عجز سالب)</label><input id="adjQty" type="number" step="any" value="0"><label>قيمة تكلفة الفرق (اختياري)</label><input id="adjValue" type="number" min="0" step="any" value="0"><label>ملاحظة</label><input id="adjNote"><div class="bar"><button class="btn" id="adjSave">حفظ التسوية</button><button class="btn au" id="adjCancel">إلغاء</button></div></div>';document.body.appendChild(m);m.querySelector('#adjCancel').onclick=()=>m.remove();m.querySelector('#adjSave').onclick=()=>{const type=m.querySelector('#adjType').value,grade=m.querySelector('#adjGrade').value,qty=Number(m.querySelector('#adjQty').value),value=Number(m.querySelector('#adjValue').value);if(!Number.isFinite(qty)||!Number.isFinite(value)||value<0||qty===0){alert('أدخل فرق جرد صحيحًا');return}db.inventoryAdjustments=db.inventoryAdjustments||[];db.inventoryAdjustments.push({id:Date.now(),date:today(),type,grade,qty,value,note:m.querySelector('#adjNote').value});m.remove();save();R();toast('تم حفظ تسوية المخزون')};
+}
+function R(){nv();$('main').innerHTML=cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
