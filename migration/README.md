@@ -58,3 +58,18 @@ Routes:
 3. Confirm a primary Google-authenticated session can call `GET /api/me`, read `GET /api/book`, and perform a test save with revision checks.
 4. Do not open a real primary account on a preview build before cutover: the first login imports the current Firestore book into the configured Turso database. If a preview test is needed, use a separate test Turso database and test data.
 5. Do not merge this branch until all account, viewer, offline, and cross-device tests pass.
+
+## Deploy the test Worker without manual code copying
+
+The repository includes `migration/wrangler.toml` and the Worker source so the existing test Worker can deploy from GitHub:
+
+1. In Cloudflare, open **Workers & Pages** and select only `sina-pure-api-test` (not the original `sina-pure-api`).
+2. Open **Settings > Builds > Connect** and authorize the GitHub integration if prompted.
+3. Select repository `sinapurefoods/sina-pure-foods`.
+4. Set the repository branch to `turso-migration-staging`.
+5. Set the project path/root directory to `migration`.
+6. Set the deploy command to `npx wrangler deploy`; no build command is needed.
+7. Confirm the Worker name is `sina-pure-api-test`, matching `wrangler.toml`.
+8. Confirm the existing Production bindings `TURSO_DATABASE_URL` and Secret `TURSO_AUTH_TOKEN` are still configured on this test Worker, then save/connect.
+
+Do not connect the original production Worker. Connecting the separate test Worker lets Cloudflare deploy the staged Worker source from this branch without pasting a long file in the mobile editor.
