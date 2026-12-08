@@ -120,12 +120,12 @@ async function readJson(request) {
 function validViewerEmail(email) {
   return typeof email === "string" &&
     email.length <= 254 &&
-    /^[^\\s@]+@gmail\\.com$/i.test(email);
+    /^[^\s@]+@gmail\.com$/i.test(email);
 }
 
 async function handleApi(request, env) {
   const url = new URL(request.url);
-  const path = url.pathname.replace(/\\/+$/, "") || "/";
+  const path = url.pathname.replace(/\/+$/, "") || "/";
 
   if (path === "/api/health" && request.method === "GET") {
     return json({ ok: true, service: "sina-pure-d1", database: Boolean(env.DB) });
