@@ -785,6 +785,10 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
 }
 
 .price-fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:28px}.price-fold>summary::-webkit-details-marker{display:none}.price-fold>summary::before{content:'▸';font-size:16px;color:var(--m);display:inline-block;transition:transform .15s}.price-fold[open]>summary::before{content:'▾'}.price-fold>summary:focus-visible{outline:2px solid var(--au);outline-offset:3px;border-radius:5px}
+
+/* أرقام أوضح مع تمييز القيم السالبة */
+.app-number{display:inline-block;font-size:1.12em;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35}
+.app-number.negative{color:var(--r)!important}
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
@@ -976,7 +980,36 @@ function stmt(sid,pi,mode='share'){
   try{
    if(mode==='print'){
     printWindow.document.open();
-    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff} @page{size:A4;margin:12mm} table{page-break-inside:auto} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
+    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff} @page{size:A4;margin:12mm} table{page-break-inside:auto} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>
+<script>
+// إبراز الأرقام المعروضة فقط دون التأثير على قيم الإدخال أو الحسابات.
+(()=>{
+ const numberPattern=/^−?\d[\d,]*(?:\.\d+)?$|^-\d[\d,]*(?:\.\d+)?$/;
+ const scan=root=>{
+  if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];let node;
+  while((node=walker.nextNode())){
+   const parent=node.parentElement;
+   if(!parent||parent.closest('script,style,textarea,input,select,option,.app-number'))continue;
+   if(numberPattern.test(node.nodeValue.trim()))nodes.push(node);
+  }
+  nodes.forEach(n=>{
+   const value=n.nodeValue.trim(),span=document.createElement('span');
+   span.className='app-number'+(/^[-−]/.test(value)?' negative':'');
+   span.textContent=value;n.replaceWith(span);
+  });
+ };
+ const start=()=>{
+  scan(document.body);
+  new MutationObserver(records=>records.forEach(record=>{
+   record.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE)scan(node.parentElement);else if(node.nodeType===Node.ELEMENT_NODE)scan(node)});
+  })).observe(document.body,{childList:true,subtree:true});
+ };
+ if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
+})();
+</script>
+</body></html>');
     printWindow.document.close();
    }else if(window.html2pdf){
     const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(report).outputPdf('blob');
