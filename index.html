@@ -1066,21 +1066,33 @@ function addAccountBatch(s,p){
 }
 function addParty(s){
  const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>إضافة عدة ${esc(s.p)} مرة واحدة</b><p style="color:var(--m);font-size:13px;margin:8px 0">اكتب اسم كل ${esc(s.p)} في سطر مستقل.</p><label>الأسماء</label><textarea id="partyNames" rows="8" style="height:190px;font:inherit;font-size:15px;resize:vertical" placeholder="الاسم الأول&#10;الاسم الثاني&#10;الاسم الثالث"></textarea><small id="partyCount" style="display:block;color:var(--m);margin-top:6px">عدد الأسماء: 0</small><div class="bar" style="margin-top:14px"><button type="button" class="btn" id="partySave" style="flex:1">إضافة الكل</button><button type="button" class="btn au" id="partyCancel">إلغاء</button></div></div>`;
+ m.innerHTML=`<div style="max-width:560px"><b>إضافة عدة حسابات ${esc(s.p)} مرة واحدة</b><p style="color:var(--m);font-size:13px;margin:8px 0">أضف كل شخص في خانة مستقلة. كل شخص هيتعمل له حساب منفصل تقدر تفتح سجله وتسجل عملياته لوحده.</p><div id="partyRows" style="display:grid;gap:9px"></div><button type="button" class="btn au" id="partyAddRow" style="width:100%;margin-top:12px">＋ إضافة شخص آخر</button><small id="partyCount" style="display:block;color:var(--m);margin-top:8px">عدد الحسابات: 1</small><div class="bar" style="margin-top:14px"><button type="button" class="btn" id="partySave" style="flex:1">حفظ كل الحسابات</button><button type="button" class="btn au" id="partyCancel">إلغاء</button></div></div>`;
  document.body.appendChild(m);
- const names=m.querySelector('#partyNames'),count=m.querySelector('#partyCount'),saveButton=m.querySelector('#partySave');
- const getNames=()=>names.value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
- names.addEventListener('input',()=>{count.textContent='عدد الأسماء: '+getNames().length});
+ const rows=m.querySelector('#partyRows'),count=m.querySelector('#partyCount'),saveButton=m.querySelector('#partySave');
+ const addRow=(value='')=>{
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:7px;align-items:center';
+  const input=document.createElement('input');input.type='text';input.placeholder='اسم الشخص';input.value=value;input.autocomplete='off';input.style.flex='1';input.setAttribute('aria-label','اسم الشخص');
+  const remove=document.createElement('button');remove.type='button';remove.className='btn l';remove.textContent='حذف';
+  remove.onclick=()=>{if(rows.children.length===1){input.value='';input.focus();return}row.remove();updateCount()};
+  input.addEventListener('input',updateCount);
+  row.append(input,remove);rows.appendChild(row);updateCount();input.focus();
+ };
+ const getNames=()=>[...rows.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean);
+ function updateCount(){count.textContent='عدد الحسابات: '+getNames().length}
+ m.querySelector('#partyAddRow').onclick=()=>addRow();
  m.querySelector('#partyCancel').onclick=()=>m.remove();
  saveButton.onclick=()=>{
   if(saveButton.disabled)return;
-  const list=getNames();
-  if(!list.length){alert('اكتب اسم شخص واحد على الأقل');names.focus();return}
+  const inputs=[...rows.querySelectorAll('input')],list=getNames();
+  if(!list.length){alert('اكتب اسم شخص واحد على الأقل');inputs[0]?.focus();return}
+  const empty=inputs.find(x=>!x.value.trim());
+  if(empty){alert('اكتب اسم كل شخص أو احذف الخانة الفارغة');empty.focus();return}
   saveButton.disabled=true;
-  const people=P(s),base=Date.now();
+  const people=P(s),base=Math.max(Date.now(),...people.map(x=>Number(x.id)||0))+1;
   list.forEach((name,i)=>people.push({id:base+i,name,e:[]}));
-  m.remove();save();R();
+  m.remove();save();R();toast('تم إنشاء '+list.length+' حساب مستقل ✓');
  };
+ addRow();
 }
 function addOp(s,p){
  const fields=s.f.map(f=>{if(f.k!=='price')return f;const t=s.f.find(x=>x.k==='type')?.o?.[0]||'';if(['jal','nawala','khar','buy','sales'].includes(s.id))return {...f,v:db.pr[s.id+':'+t]??db.pr[s.id+':'+(t==='كاسات'?'كسات':t)]??''};return f});
