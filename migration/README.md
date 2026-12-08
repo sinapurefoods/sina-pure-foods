@@ -38,9 +38,9 @@ Routes:
 - Do not point the live site at this Worker yet.
 - Do not disable or delete Firebase.
 - Do not delete Firestore documents or viewerAccess records.
-- The frontend adapter and migration flow are not yet implemented.
-- The current API book write is last-write-wins; concurrency/version checks and a full multi-device sync test are still required before production.
-- The Worker source has been syntax-checked, but it has not yet been deployed to Cloudflare or tested against the user's live Turso database.
+- A frontend adapter and first-login migration flow are staged in `index.html` on this branch. They are configured to use the test Worker URL and are not live.
+- Book writes use a revision check so a stale device cannot silently overwrite a newer version. Conflict recovery/UI and a full multi-device sync test are still required before production.
+- The Worker source and app module have passed JavaScript syntax checks, but the Worker source has not yet been deployed to Cloudflare and the branch app has not been runtime-tested against the live Turso database.
 - A real migration must preserve dirty local data and must not clear the local dirty marker until Turso confirms the save.
 
 ## Required next work
@@ -50,3 +50,11 @@ Routes:
 3. On first owner login, read the Firestore book and viewer links, then call `POST /api/migrate`; the endpoint must not overwrite an existing Turso book.
 4. Test primary accounts, read-only viewers, revocation, offline save/reconnect, simultaneous devices, and restoration from Firebase.
 5. Only after all tests pass, review and merge this branch and deploy the production Worker.
+
+## Staging deployment order
+
+1. Deploy the Worker source from `migration/worker-sina-pure-api.js` to the separate test Worker, keeping the same two Turso bindings.
+2. Confirm `GET /health` returns success.
+3. Confirm a primary Google-authenticated session can call `GET /api/me`, read `GET /api/book`, and perform a test save with revision checks.
+4. Publish this branch only to a preview environment, not the live GitHub Pages branch, and test the migration flow with a backup.
+5. Do not merge this branch until all account, viewer, offline, and cross-device tests pass.
