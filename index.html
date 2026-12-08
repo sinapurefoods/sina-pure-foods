@@ -756,6 +756,33 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 
 /* صفوف كارتة المبيعات الأفقية */
 .sales-batch-modal{max-width:900px!important}.sales-batch-head,.sales-batch-row{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(110px,1fr) minmax(95px,.9fr) minmax(105px,1fr) minmax(82px,.7fr) minmax(85px,.8fr) 34px;gap:7px;align-items:center;min-width:760px}.sales-batch-head{font-size:11px;color:var(--m);font-weight:700;padding:10px 4px 5px}.sales-batch-row{background:var(--c);border:1px solid var(--b);border-radius:9px;padding:7px;margin:0 0 7px}.sales-batch-row label{margin:0;min-width:0}.sales-batch-row input,.sales-batch-row select{padding:8px 6px;font-size:12px;min-width:0}.sales-batch-row .sb-total{text-align:center;font-size:13px;white-space:nowrap}.sales-batch-summary{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--b);border-radius:9px;padding:11px 14px;margin-top:9px}.sales-batch-summary b{font-size:18px;color:var(--g)}.sales-batch-scroll{overflow-x:auto;padding-bottom:3px}#salesBatchRows{padding-bottom:3px}
+
+/* حركة موحدة وناعمة لكل أزرار التطبيق */
+button,.btn,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],nav a{
+  -webkit-tap-highlight-color:transparent;
+  transform-origin:center;
+  transition:transform .38s cubic-bezier(.22,.75,.25,1),box-shadow .38s cubic-bezier(.22,.75,.25,1),filter .38s ease,background-color .38s ease;
+}
+button:not(:disabled):active,.btn:active,input[type="button"]:active,input[type="submit"]:active,input[type="reset"]:active,[role="button"]:active,nav a:active{
+  transform:scale(.965) translateY(1px);
+  filter:brightness(.94);
+}
+@media (hover:hover) and (pointer:fine){
+  button:not(:disabled):hover,.btn:hover,input[type="button"]:hover,input[type="submit"]:hover,input[type="reset"]:hover,[role="button"]:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 16px rgba(14,59,36,.16);
+  }
+  nav a:hover{transform:translateX(-3px)}
+}
+button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input[type="submit"]:focus-visible,[role="button"]:focus-visible,nav a:focus-visible{
+  outline:2px solid var(--au);
+  outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce){
+  button,.btn,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],nav a{
+    transition:none!important;
+  }
+}
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
