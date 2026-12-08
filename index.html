@@ -1784,6 +1784,7 @@ try{
  const readLocalDirty=k=>{try{return localStorage.getItem(k+':dirty')==='1'}catch(_){return false}};
  window.firebaseSaveNow=async()=>{const u=auth?.currentUser;if(!isAuthorized||isReadOnly||!u||applyingRemote)throw Error('لا يوجد اتصال بحساب Google المعتمد.');const uid=u.uid,d=window.getKhrData();try{sst('sv');await api('/api/account',{method:'PUT',body:{data:d}});if(auth.currentUser?.uid!==uid||!isAuthorized)throw Error('تغير الحساب أثناء الحفظ.');lastRemoteUpdatedAt=Date.now();window.persistLocalBook(d,false);sst('ok');return true}catch(e){console.error('D1 immediate save:',e);sst('er');throw Error('فشل الحفظ على Cloudflare D1: '+e.message)}};
  window.firebaseSave=()=>{const u=auth?.currentUser;if(!isAuthorized||isReadOnly||!u||applyingRemote)return;const uid=u.uid,d=window.getKhrData();window.persistLocalBook(d,true);if(!navigator.onLine){sst('off');return}clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{if(!isAuthorized||applyingRemote||auth.currentUser?.uid!==uid)return;try{sst('sv');await api('/api/account',{method:'PUT',body:{data:d}});if(auth.currentUser?.uid===uid&&isAuthorized){lastRemoteUpdatedAt=Date.now();window.persistLocalBook(d,false);sst('ok')}}catch(e){console.error('D1 save:',e);if(auth.currentUser?.uid===uid){sst('er');status('تعذر الحفظ في Cloudflare D1: '+e.message)}}},650)};
+ window.firebaseSyncNow=async()=>{const u=auth?.currentUser;if(!isAuthorized||isReadOnly||!u){sst('off');status('لا يمكن بدء المزامنة: سجّل الدخول بحساب الشركة المعتمد أولًا.');return false}if(!navigator.onLine){sst('off');status('لا يوجد اتصال بالإنترنت.');return false}const uid=u.uid;try{clearTimeout(saveTimer);sst('sv');status('جارٍ إعادة فحص المزامنة…');if(localDirty){await window.firebaseSaveNow();status('تم رفع التعديلات المحلية ومزامنتها بنجاح.');return true}const latest=await api('/api/account');if(auth.currentUser?.uid!==uid||!isAuthorized)return false;if(!latest.data||typeof latest.data!=='object')throw Error('لم تصل بيانات دفتر الحسابات من قاعدة البيانات.');applyingRemote=true;try{window.setKhrData(latest.data);window.persistLocalBook(latest.data,false);lastRemoteUpdatedAt=Number(latest.updatedAt||Date.now())}finally{applyingRemote=false}sst('ok');status('اكتمل فحص المزامنة وتم تحديث البيانات من Cloudflare D1.');return true}catch(e){console.error('Manual D1 sync:',e);sst('er');status('تعذرت إعادة المزامنة: '+e.message);alert('تعذرت إعادة المزامنة: '+e.message);return false}};
  window.addEventListener('online',()=>{if(!isAuthorized&&auth?.currentUser){window.location.reload();return}if(isAuthorized&&!isReadOnly&&localDirty){status('عاد الاتصال. جارٍ مزامنة التعديلات المحفوظة…');window.firebaseSave()}});
  window.addEventListener('offline',()=>{if(isAuthorized)sst('off')});
  window.createViewerAccount=async email=>{if(!isAuthorized||isReadOnly||!auth.currentUser)throw Error('يجب تسجيل الدخول بالحساب الأساسي');const e=String(email||'').trim().toLowerCase();if(!/^[^\s@]+@gmail\.com$/.test(e))throw Error('بريد Gmail غير صحيح');if(ALLOWED_EMAILS.has(e))throw Error('هذا البريد من الحسابات الأساسية الأربعة ولا يمكن ربطه كحساب فرعي');await api('/api/viewers',{method:'POST',body:{email:e}})};
@@ -1809,7 +1810,7 @@ try{
 }catch(e){console.error('Authentication initialization:',e);sst('er');lockSite('خطأ في تهيئة تسجيل الدخول: '+(e.code||e.message))}
 </script>
 <script>
-// Enter موحّد: حفظ النماذج العادية والجماعية من أي خانة إدخال داخل نافذة الإضافة.
+// Enter موحّد: تنفيذ زر الحفظ الأساسي داخل النوافذ، مع ترك textarea لسطر جديد.
 window.addEventListener('keydown',event=>{
  if(event.key!=='Enter'||event.isComposing||event.shiftKey||event.ctrlKey||event.altKey)return;
  const field=event.target;
@@ -1817,12 +1818,14 @@ window.addEventListener('keydown',event=>{
  if(field.type==='button'||field.type==='submit')return;
  const modal=field.closest('.md');
  if(!modal)return;
- const saveButton=modal.querySelector('#ok,#abSave,[data-enter-save]');
+ const saveButton=modal.querySelector('#ok,#abSave,#partySave,[data-enter-save]')||[...modal.querySelectorAll('button')].find(b=>!b.disabled&&!/إلغاء|حذف|إضافة شخص آخر/.test(b.textContent||''));
  if(!saveButton||saveButton.disabled)return;
  event.preventDefault();
  event.stopImmediatePropagation();
  saveButton.click();
 },true);
+const syncBadge=document.getElementById('sy');
+if(syncBadge){syncBadge.setAttribute('role','button');syncBadge.setAttribute('tabindex','0');syncBadge.title='اضغط لإعادة فحص المزامنة';syncBadge.style.cursor='pointer';const runSync=()=>{if(typeof window.firebaseSyncNow==='function')window.firebaseSyncNow();else alert('خدمة المزامنة لم تجهز بعد. أعد تحميل الصفحة.');};syncBadge.addEventListener('click',runSync);syncBadge.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();runSync();}});}
 </script>
 <script>
 // PWA shell: install prompt and offline app-shell caching.
