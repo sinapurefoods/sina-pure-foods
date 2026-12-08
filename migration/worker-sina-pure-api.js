@@ -182,7 +182,7 @@ async function handle(request, env) {
     const viewerList = Array.isArray(body.viewers) ? body.viewers.slice(0, 500) : [];
     for (const item of viewerList) {
       const email = String(item && (item.email || item.viewerEmail) || "").trim().toLowerCase();
-      if (!/^[^\\s@]+@gmail\\.com$/.test(email) || ALLOWED_EMAILS.has(email)) continue;
+      if (!/^[^\s@]+@gmail\.com$/.test(email) || ALLOWED_EMAILS.has(email)) continue;
       const inserted = await tursoExecute(env,
         "INSERT OR IGNORE INTO viewers (viewer_email, owner_uid, owner_email, active, created_at) VALUES (?, ?, ?, 1, ?)",
         [textArg(email), textArg(identity.uid), textArg(identity.email), integerArg(Number(item.createdAt) || Date.now())]);
