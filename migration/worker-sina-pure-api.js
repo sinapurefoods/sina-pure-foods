@@ -118,7 +118,7 @@ async function resolveAccess(env, identity) {
     "SELECT owner_uid FROM viewers WHERE viewer_email = ? AND active = 1 LIMIT 1",
     [textArg(identity.email)]);
   const row = result.rows && result.rows[0];
-  if (!row) throw new Error("Forbidden");
+  if (!row) return null;
   return { ownerUid: String(cellValue(row[0])), isAdmin: false, readOnly: true };
 }
 function isObject(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
@@ -146,7 +146,11 @@ async function handle(request, env) {
   await ensureSchema(env);
   let access;
   try { access = await resolveAccess(env, identity); }
-  catch (_) { return response({ ok: false, error: "Forbidden" }, 403, origin); }
+  catch (error) {
+    console.error("Access lookup failed:", error && error.message ? error.message : "Unknown error");
+    return response({ ok: false, error: "Access check failed" }, 500, origin);
+  }
+  if (!access) return response({ ok: false, error: "Forbidden" }, 403, origin);
 
   if (url.pathname === "/api/me" && request.method === "GET") {
     return response({ ok: true, uid: identity.uid, email: identity.email,
