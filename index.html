@@ -1043,7 +1043,7 @@ function modal(title,fields,ok,btn,preview,initialDate=today(),initialManualPric
  const saveButton=m.querySelector('#ok');saveButton.onclick=()=>{if(saveButton.disabled)return;saveButton.disabled=true;const v={date:g('date').value,manualPrice:g('price')?.dataset.manualEdited==='1',priceSource:g('price')?.dataset.manualEdited==='1'?'manual':g('price')?.dataset.autoPrice==='1'?'automatic':g('price')?.dataset.initialPriceSource||undefined};
   for(const f of fields){v[f.k]=g(f.k).value.trim();if(f.k==='price')v[f.k]=v[f.k].replace(',','.');if(f.req&&!v[f.k]){saveButton.disabled=false;g(f.k).focus();return}if(f.t=='num'&&v[f.k]!==''&&(!Number.isFinite(Number(v[f.k]))||Number(v[f.k])<0)){saveButton.disabled=false;g(f.k).focus();return}}
   if(v.disc!==undefined&&v.disc!==''&&Number(v.disc)>100){alert('نسبة الخصم لازم تكون من 0 إلى 100%');saveButton.disabled=false;return g('disc').focus()}
-  m.remove();ok(v);save();R();toast('تم الحفظ ✓')}}
+  m.remove();ok(v);save();R()}}
 function addAccountBatch(s,p){
  const fs=s.f||[],m=document.createElement('div');m.className='md';
  const title=s.id==='sales'?'كارتة مبيعات كاملة':(s.op||'مجموعة عمليات');
