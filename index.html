@@ -1594,7 +1594,10 @@ const startApiPolling = (generation, uid) => {
       await apiRequest('/api/me');
       const remote = await apiRequest('/api/book');
       const remoteTime = Number(remote.updatedAt || 0);
-      if (remote.exists && remote.data && remoteTime > lastRemoteUpdatedAt && !localDirty && !applyingRemote) {
+      const remoteRevision = Number(remote.revision || 0);
+      if (remote.exists && remote.data &&
+          (remoteTime > lastRemoteUpdatedAt || remoteRevision > lastRemoteRevision) &&
+          !localDirty && !applyingRemote) {
         applyingRemote = true;
         try {
           window.setKhrData(remote.data);
@@ -1808,6 +1811,8 @@ try {
   onAuthStateChanged(auth, async user => {
     const generation = ++authGeneration;
     stopSync();
+    lastRemoteUpdatedAt = 0;
+    lastRemoteRevision = 0;
     currentUid = null;
     currentOwnerUid = null;
     isAuthorized = false;
