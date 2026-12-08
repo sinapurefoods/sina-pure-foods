@@ -833,7 +833,7 @@ const S=[
 ];
 document.body.classList.add('auth-locked');
 let db={d:{},pr:{}},cur='home',pid=null,ownerPid=null,tab=0,dashDetail=null;
-const save=()=>{if(window.sched)sched()};
+const save=()=>{if(window.persistLocalBook)window.persistLocalBook(db,true);if(window.sched)sched()};
 const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fm=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Math.round((Number(n)||0)*100)/100);
@@ -1279,7 +1279,7 @@ function home(){
  if(dashDetail!==null)return dashboardDetailsPage();
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
- return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+ return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['إجمالي التكلفة',costs],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
 function seasonPriceKey(group,item){return `${group}:${item}`}
 function seasonScheduledPrice(section,type,date){
@@ -1516,7 +1516,7 @@ import {
   browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  initializeFirestore, doc, getDoc, setDoc, onSnapshot, deleteDoc, getDocs, query, where, collection
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, onSnapshot, deleteDoc, getDocs, query, where, collection
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -1535,6 +1535,7 @@ const ALLOWED_EMAILS = new Set([
   'sinapurefoods@gmail.com'
 ]);
 let auth, cloud, stopWatch = null, stopViewerWatch = null, saveTimer = null;
+let localBookKey = null, localDirty = false;
 let applyingRemote = false, currentUid = null, currentOwnerUid = null, authGeneration = 0;
 let lastUser = null, isAuthorized = false, isReadOnly = false;
 const emptyBook = () => ({ d: {}, pr: {} });
@@ -1575,7 +1576,12 @@ const stopSync = () => {
 try {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
-  cloud = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  try {
+    cloud = initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  } catch (cacheErr) {
+    console.warn('Persistent Firestore cache unavailable; using memory cache:', cacheErr);
+    cloud = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  }
   await setPersistence(auth, browserLocalPersistence);
 
   const rejectUser = async (user, reason) => {
@@ -1648,11 +1654,26 @@ try {
     }
   };
 
+  window.persistLocalBook = (data, dirty = true) => {
+    if (!localBookKey || !isAuthorized || isReadOnly) return;
+    try {
+      localStorage.setItem(localBookKey, JSON.stringify(data || emptyBook()));
+      if (dirty) localDirty = true;
+      if (!navigator.onLine) sst('off');
+    } catch (err) { console.error('Local offline backup:', err); }
+  };
+  const readLocalBook = key => {
+    try { const raw = localStorage.getItem(key); if (!raw) return null; const value = JSON.parse(raw); return value && typeof value === 'object' ? value : null; }
+    catch (err) { console.warn('Local offline backup could not be read:', err); return null; }
+  };
+
   window.firebaseSave = () => {
     const user = auth?.currentUser;
     if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) return;
     const uid = user.uid;
     const dataToSave = window.getKhrData();
+    window.persistLocalBook(dataToSave, true);
+    if (!navigator.onLine) { sst('off'); return; }
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       if (!isAuthorized || applyingRemote || auth.currentUser?.uid !== uid) return;
@@ -1663,7 +1684,7 @@ try {
           updatedAt: Date.now(),
           ownerEmail: user.email
         });
-        if (auth.currentUser?.uid === uid && isAuthorized) sst('ok');
+        if (auth.currentUser?.uid === uid && isAuthorized) { localDirty = false; window.persistLocalBook(dataToSave, false); sst('ok'); }
       } catch (err) {
         console.error('Firestore save:', err);
         if (auth.currentUser?.uid === uid) {
@@ -1673,6 +1694,14 @@ try {
       }
     }, 650);
   };
+
+  window.addEventListener('online', () => {
+    if (isAuthorized && !isReadOnly && localDirty) {
+      status('عاد الاتصال. جارٍ مزامنة التعديلات المحفوظة…');
+      window.firebaseSave();
+    }
+  });
+  window.addEventListener('offline', () => { if (isAuthorized) sst('off'); });
 
   window.createViewerAccount = async email => {
     if (!isAuthorized || isReadOnly || !auth.currentUser) throw new Error('يجب تسجيل الدخول بالحساب الأساسي');
@@ -1744,18 +1773,24 @@ try {
     // Keep the application locked until the owner's notebook is loaded.
     isAuthorized = false;
     const ref = doc(cloud, 'users', ownerUid, 'account', 'main');
+    localBookKey = 'sina-pure-offline-v1:' + ownerUid;
     try {
       const snap = await getDoc(ref);
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
       if (!snap.exists()) {
-        // New account starts with a completely empty notebook; no local data is imported.
-        await setDoc(ref, { data: emptyBook(), updatedAt: Date.now(), ownerEmail: email });
-        db = emptyBook();
+        const localCopy = readLocalBook(localBookKey);
+        if (!navigator.onLine && localCopy) { db = localCopy; localDirty = true; }
+        else {
+          if (!navigator.onLine) throw new Error('offline-no-cached-account');
+          await setDoc(ref, { data: emptyBook(), updatedAt: Date.now(), ownerEmail: email });
+          db = emptyBook();
+        }
         R();
       } else {
         const remote = snap.data().data;
-        db = remote && typeof remote === 'object' ? remote : emptyBook();
+        db = remote && typeof remote === 'object' ? remote : (readLocalBook(localBookKey) || emptyBook());
         R();
+        window.persistLocalBook(db, false);
       }
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
       isAuthorized = true;
@@ -1766,7 +1801,7 @@ try {
         const remote = snapshot.data().data;
         if (remote) {
           applyingRemote = true;
-          try { window.setKhrData(remote); }
+          try { window.setKhrData(remote); window.persistLocalBook(remote, false); localDirty = false; }
           finally { applyingRemote = false; }
           sst('ok');
         }
@@ -1799,8 +1834,15 @@ try {
       applyingRemote = false;
       console.error('Account sync:', err);
       if (generation === authGeneration) {
-        await rejectUser(user, 'تعذر تحميل دفتر الحسابات. تأكد من نشر قواعد أمان Firestore: ' + (err.code || err.message));
-        sst('er');
+        const localCopy = localBookKey ? readLocalBook(localBookKey) : null;
+        if (localCopy && ALLOWED_EMAILS.has(email)) {
+          db = localCopy; R(); isAuthorized = true; isReadOnly = false; localDirty = true;
+          buttons(user); unlockSite(user); sst('off');
+          status('أنت تعمل على النسخة المحفوظة في الجهاز. ستتم المزامنة تلقائيًا عند عودة الإنترنت.');
+        } else {
+          await rejectUser(user, 'تعذر تحميل دفتر الحسابات. اتصل بالإنترنت مرة واحدة على الأقل لفتح النسخة المحفوظة.');
+          sst('er');
+        }
       }
     }
   });
