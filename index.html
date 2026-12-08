@@ -1206,6 +1206,20 @@ function editE(sid,pi,id){
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
 const stats=(a,clickable=false)=>`<div class="grid stats-grid">${a.map(([l,v,c],i)=>{const digits=String(fm(v)).replace(/[^0-9]/g,'').length;const width=Math.min(310,Math.max(165,145+digits*10));return `<div class="st ${clickable?'st-clickable':''}" style="--stat-width:${width}px" ${clickable?`role="button" tabindex="0" onclick="dashboardDetail(${i})"`:''}><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b>${clickable?'<span class="st-hint">اضغط لعرض التفاصيل ←</span>':''}</div>`}).join('')}</div>`;
+function barrelLedgerHTML(s,p){
+ const sales=s.id==='sales';
+ const rows=(p.e||[]).filter(e=>e.k!=='pay'&&(sales?(numVal(e.barrelsOut)||numVal(e.barrelsIn)):(numVal(e.barrelsReceived)||numVal(e.barrelsReturned)))).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.id||0)-(b.id||0));
+ let balance=0;
+ const body=rows.map(e=>{
+  const received=sales?numVal(e.barrelsOut):numVal(e.barrelsReceived);
+  const returned=sales?numVal(e.barrelsIn):numVal(e.barrelsReturned);
+  balance+=received-returned;
+  const status=balance>0?(sales?'على العميل':'للمورد عندنا'):balance<0?(sales?'للعميل عندنا':'لنا عند المورد'):'متوازن';
+  return '<tr><td>'+esc(dayDate(e.date)||'—')+'</td><td>'+fm(received)+'</td><td>'+fm(returned)+'</td><td class="ledger-amount">'+fm(Math.abs(balance))+' <small class="ledger-note">'+status+'</small></td><td class="ledger-actions"><button class="btn" onclick="editE(\''+s.id+'\','+p.id+','+e.id+')">تعديل</button> <button class="btn l" onclick="delE(\''+s.id+'\','+p.id+','+e.id+')">✕</button></td></tr>';
+ }).join('');
+ const totals=sales?salesBarrelTotals(p):purchaseBarrelTotals(p);
+ return '<div class="card barrel-history"><h3>🛢️ سجل حساب البراميل</h3><div class="barrel-summary"><span>إجمالي '+(sales?'التسليم':'الاستلام')+': <b>'+fm(sales?totals.out:totals.received)+'</b></span><span>إجمالي '+(sales?'الاستلام من العميل':'اللي رجّعناه للمورد')+': <b>'+fm(sales?totals.inside:totals.returned)+'</b></span><span>الرصيد: <b class="net-value">'+fm(Math.abs(totals.balance))+'</b></span></div><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>التاريخ</th><th>'+(sales?'سلّمنا للعميل':'استلمنا من المورد')+'</th><th>'+(sales?'استلمنا من العميل':'رجّعنا للمورد')+'</th><th>الرصيد بعد الحركة</th><th>إجراءات</th></tr></thead><tbody>'+(body||'<tr><td colspan="5" class="ledger-empty">لا توجد حركات براميل حتى الآن</td></tr>')+'</tbody></table></div></div>';
+}
 function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -1258,7 +1272,7 @@ function detail(s,p){
     `:''}
    </div>
    ${s.pay?`<div class="person-balance"><small>الحساب المتبقي</small><b class="net-value">${fm(x.n)}</b></div>`:''}
-   ${['sales','buy'].includes(s.id)?(()=>{const sales=s.id==='sales',rows=(p.e||[]).filter(e=>e.k!=='pay'&&(sales?(numVal(e.barrelsOut)||numVal(e.barrelsIn)):(numVal(e.barrelsReceived)||numVal(e.barrelsReturned)))).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.id||0)-(b.id||0));let balance=0;const body=rows.map(e=>{const received=sales?numVal(e.barrelsOut):numVal(e.barrelsReceived),returned=sales?numVal(e.barrelsIn):numVal(e.barrelsReturned);balance+=received-returned;return \`<tr><td>${esc(dayDate(e.date)||'—')}</td><td>${fm(received)}</td><td>${fm(returned)}</td><td class="ledger-amount">${fm(Math.abs(balance))} <small class="ledger-note">${balance>0?(sales?'على العميل':'للمورد عندنا'):balance<0?(sales?'للعميل عندنا':'لنا عند المورد'):'متوازن'}</small></td><td class="ledger-actions"><button class="btn" onclick="editE('${s.id}',${p.id},${e.id})">تعديل</button> <button class="btn l" onclick="delE('${s.id}',${p.id},${e.id})">✕</button></td></tr>\`}).join(''),totals=sales?salesBarrelTotals(p):purchaseBarrelTotals(p);return \`<div class="card barrel-history"><h3>🛢️ سجل حساب البراميل</h3><div class="barrel-summary"><span>إجمالي ${sales?'التسليم':'الاستلام'}: <b>${fm(sales?totals.out:totals.received)}</b></span><span>إجمالي ${sales?'الاستلام من العميل':'اللي رجّعناه للمورد'}: <b>${fm(sales?totals.inside:totals.returned)}</b></span><span>الرصيد: <b class="net-value">${fm(Math.abs(totals.balance))}</b></span></div><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>التاريخ</th><th>${sales?'سلّمنا للعميل':'استلمنا من المورد'}</th><th>${sales?'استلمنا من العميل':'رجّعنا للمورد'}</th><th>الرصيد بعد الحركة</th><th>إجراءات</th></tr></thead><tbody>${body||'<tr><td colspan="5" class="ledger-empty">لا توجد حركات براميل حتى الآن</td></tr>'}</tbody></table></div></div>\`})():''}
+   ${['sales','buy'].includes(s.id)?barrelLedgerHTML(s,p):''}
  </section>
  <div class="person-side">
   <div class="person-actions">
