@@ -1710,6 +1710,19 @@ function inventoryOpeningForm(){
 function inventoryAdjustForm(){
  const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>تسوية المخزون / الجرد</b><label>الصنف</label><select id="adjType">'+[...new Set([...(S.find(x=>x.id==='buy').f.find(f=>f.k==='type').o),...(S.find(x=>x.id==='sales').f.find(f=>f.k==='type').o)])].map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><label>الدرجة</label><select id="adjGrade"><option>درجة أولى</option><option>درجة ثانية</option></select><label>فرق الجرد بالكيلو (زيادة موجب / عجز سالب)</label><input id="adjQty" type="number" step="any" value="0"><label>قيمة تكلفة الفرق (اختياري)</label><input id="adjValue" type="number" min="0" step="any" value="0"><label>ملاحظة</label><input id="adjNote"><div class="bar"><button class="btn" id="adjSave">حفظ التسوية</button><button class="btn au" id="adjCancel">إلغاء</button></div></div>';document.body.appendChild(m);m.querySelector('#adjCancel').onclick=()=>m.remove();m.querySelector('#adjSave').onclick=()=>{const type=m.querySelector('#adjType').value,grade=m.querySelector('#adjGrade').value,qty=Number(m.querySelector('#adjQty').value),value=Number(m.querySelector('#adjValue').value);if(!Number.isFinite(qty)||!Number.isFinite(value)||value<0||qty===0){alert('أدخل فرق جرد صحيحًا');return}db.inventoryAdjustments=db.inventoryAdjustments||[];db.inventoryAdjustments.push({id:Date.now(),date:today(),type,grade,qty,value,note:m.querySelector('#adjNote').value});m.remove();save();R();toast('تم حفظ تسوية المخزون')};
 }
+// تشغيل شاشة البداية والشعار قبل رسم الصفحة حتى لا تبقى الشاشة الخضراء إذا حدث خطأ في العرض.
+(function(){
+ const splash=document.getElementById('splash'),logo=document.querySelector('#splash img');
+ if(logo)logo.src=LOGO;
+ window.addEventListener('error',function(ev){
+  const main=document.getElementById('main');
+  if(main&&!main.innerHTML.trim()){
+   main.classList.remove('pre');
+   main.innerHTML='<div class="card" style="margin:20px auto;max-width:600px"><h2>تعذر تشغيل النسخة التجريبية</h2><p style="direction:ltr;text-align:left;overflow-wrap:anywhere">'+String(ev.message||'خطأ JavaScript')+'</p><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div>';
+  }
+ });
+ setTimeout(()=>{if(splash)splash.remove();const main=document.getElementById('main');if(main)main.classList.remove('pre')},2200);
+})();
 function R(){nv();$('main').innerHTML=cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
@@ -1724,10 +1737,7 @@ const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pg(){const m=$('main');m.classList.remove('pre','an');void m.offsetWidth;m.classList.add('an');if(rm)return;m.querySelectorAll('[data-v]').forEach(el=>{const v=+el.dataset.v,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1800),e=1-Math.pow(1-k,3);el.textContent=fm(v*e);if(k<1)requestAnimationFrame(f)})(t0)})}
 const sty=document.createElement('style');sty.textContent=Array.from({length:16},(_,i)=>`nav.in a:nth-child(${i+2}){animation-delay:${1.0+i*.08}s}`).join('')+Array.from({length:8},(_,i)=>`main.an>*:nth-child(${i+1}){animation-delay:${i*.15}s}main.an .grid>*:nth-child(${i+1}){animation-delay:${.2+i*.13}s}`).join('');document.head.appendChild(sty);
 $('nav').classList.add('in');setTimeout(()=>$('nav').classList.remove('in'),3600);
-splash.querySelector('img').src=LOGO;
 const authLogo=document.getElementById('authLogo');if(authLogo)authLogo.src=LOGO;
-const hs=()=>{if(!splash.isConnected||splash.classList.contains('out'))return;splash.classList.add('out');pg();setTimeout(()=>splash.remove(),1400)};
-splash.onclick=hs;setTimeout(hs,rm?0:3000);
 
 // Firebase + Google sign-in and per-user Firestore sync.
 window.getKhrData=()=>db;
