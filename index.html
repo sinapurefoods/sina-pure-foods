@@ -783,6 +783,8 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
     transition:none!important;
   }
 }
+
+.price-fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:28px}.price-fold>summary::-webkit-details-marker{display:none}.price-fold>summary::before{content:'▸';font-size:16px;color:var(--m);display:inline-block;transition:transform .15s}.price-fold[open]>summary::before{content:'▾'}.price-fold>summary:focus-visible{outline:2px solid var(--au);outline-offset:3px;border-radius:5px}
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
@@ -1471,7 +1473,7 @@ function variablePriceRows(list,section,key){
 }
 function variablePriceEditor(section,key,label){
  const all=pricingList(section,priceTypeKey(key)),list=section==='jal'?all.filter(p=>p&&p.type===key):all,id=encodeURIComponent(section+'|'+key);
- return `<div class="card" style="border:1px solid var(--b);border-radius:12px;padding:12px;margin:9px 0"><b>${esc(label)}</b><small style="display:block;color:var(--m);margin-top:3px">${list.filter(p=>p.enabled!==false).length} فترة مفعّلة</small><div class="grid" style="margin-top:10px"><label>السعر<input id="vpPrice_${id}" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر" style="width:100%"></label><label>من يوم<input id="vpStart_${id}" type="date" value="${today()}" style="width:100%"></label><label>إلى يوم<input id="vpEnd_${id}" type="date" value="${today()}" style="width:100%"></label></div><button class="btn au" style="width:100%;margin-top:10px" onclick="saveVariablePrice('${section}','${key}')">إضافة فترة سعر</button>${variablePriceRows(list,section,key)}</div>`;
+ return `<details class="card price-fold" style="border:1px solid var(--b);border-radius:12px;padding:12px;margin:9px 0"><summary><b>${esc(label)}</b><small style="display:block;color:var(--m);margin-top:3px">${list.filter(p=>p.enabled!==false).length} فترة مفعّلة</small></summary><div class="grid" style="margin-top:10px"><label>السعر<input id="vpPrice_${id}" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر" style="width:100%"></label><label>من يوم<input id="vpStart_${id}" type="date" value="${today()}" style="width:100%"></label><label>إلى يوم<input id="vpEnd_${id}" type="date" value="${today()}" style="width:100%"></label></div><button class="btn au" style="width:100%;margin-top:10px" onclick="saveVariablePrice('${section}','${key}')">إضافة فترة سعر</button>${variablePriceRows(list,section,key)}</details>`;
 }
 function saveVariablePrice(section,key){
  const id=encodeURIComponent(section+'|'+key),priceText=$('vpPrice_'+id)?.value??'',start=$('vpStart_'+id)?.value||'',end=$('vpEnd_'+id)?.value||'',price=Number(priceText);
@@ -1520,20 +1522,20 @@ function price(){
  clearPricingConfiguration();
  const fp=db.fixedSeasonPlan||{};
  return `<h1>التسعير 🏷️</h1>
- <div class="card"><b>التسعيرات المتغيرة — المبيعات</b><p style="font-size:13px;color:var(--m)">حدد سعر كل صنف وفترة سريانه. السعر التلقائي يُستخدم حسب تاريخ العملية، والأسعار المسجلة بالفعل لا يتم استبدالها.</p>
+ <details class="card price-fold" open><summary><b>التسعيرات المتغيرة — المبيعات</b></summary><p style="font-size:13px;color:var(--m)">حدد سعر كل صنف وفترة سريانه. السعر التلقائي يُستخدم حسب تاريخ العملية، والأسعار المسجلة بالفعل لا يتم استبدالها.</p>
  ${SALES_TY.map(type=>(type==='فريش (صادر)'?['بلدي','فرنساوي']:GR).map(grade=>variablePriceEditor('sales',type+':'+grade,type+' — '+grade)).join('')).join('')}
- </div>
- <div class="card"><b>التسعيرات المتغيرة — المشتريات</b><p style="font-size:13px;color:var(--m)">أضف فترة سعر مستقلة لكل نوع، والسعر يُحسب حسب تاريخ العملية.</p>
+ </details>
+ <details class="card price-fold" open><summary><b>التسعيرات المتغيرة — المشتريات</b></summary><p style="font-size:13px;color:var(--m)">أضف فترة سعر مستقلة لكل نوع، والسعر يُحسب حسب تاريخ العملية.</p>
  <b>الجلابة</b>${['بلدي','فرنساوي','غير ذلك'].map(type=>variablePriceEditor('jal',type,type)).join('')}
  <b>مشتريات الرصيف</b>${TY.map(type=>GR.map(grade=>variablePriceEditor('buy',type+':'+grade,type+' — '+grade)).join('')).join('')}
- </div>
- <div class="card"><b>التسعيرات الثابتة طول الموسم</b><p style="font-size:13px;color:var(--m)">أسعار مستقلة للنوالات والتخريط وأنفار النوال. تُستخدم حسب تاريخ العملية، ولا تستبدل أي سعر محفوظ بالفعل.</p>
+ </details>
+ <details class="card price-fold" open><summary><b>التسعيرات الثابتة طول الموسم</b></summary><p style="font-size:13px;color:var(--m)">أسعار مستقلة للنوالات والتخريط وأنفار النوال. تُستخدم حسب تاريخ العملية، ولا تستبدل أي سعر محفوظ بالفعل.</p>
  <div class="card" style="border:1px solid var(--b);border-radius:12px;padding:12px"><label>بداية الموسم</label><input id="fixedSeasonStart" type="date" value="${fp.start||''}" style="width:100%"><label style="display:block;margin-top:8px">نهاية الموسم</label><input id="fixedSeasonEnd" type="date" value="${fp.end||''}" style="width:100%"></div>
  <b>النوالات — سعر الألف</b>${['هارت','كاسات','حشو'].map(t=>fixedSeasonPriceField('nawala',t,t)).join('')}
  <b>التخريط — سعر البرميل</b>${['قطع','قرص','شرائح','حدوه'].map(t=>fixedSeasonPriceField('khar',t,t)).join('')}
  <b>أنفار النوال — اليومية</b>${fixedSeasonPriceField('nafar','حضور','سعر اليومية')}
  <div class="bar"><button class="btn au" onclick="saveFixedSeasonPlan()">حفظ وتفعيل أسعار الموسم</button>${fp.enabled?'<button class="btn" onclick="stopFixedSeasonPlan()">إيقاف الأسعار</button>':''}</div>
- <p style="font-size:12px;color:var(--m)">الحالة: ${fp.enabled?'مفعّلة':'غير مفعّلة'}</p></div>`;
+ <p style="font-size:12px;color:var(--m)">الحالة: ${fp.enabled?'مفعّلة':'غير مفعّلة'}</p></details>`;
 }
 function savePrices(){
  const start=$('seasonStart').value,end=$('seasonEnd').value;
