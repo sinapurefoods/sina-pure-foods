@@ -841,7 +841,48 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
  .row{break-inside:avoid}
  a{color:#000!important;text-decoration:none!important}
 }
-</style></head><body>
+</style><style>
+/* V27 — premium dashboard and colorful analytics */
+#main .dashboard-hero{
+ display:flex;align-items:center;justify-content:space-between;gap:24px;
+ min-height:150px;padding:26px 30px;border:1px solid rgba(95,211,200,.32);
+ border-radius:24px;overflow:hidden;position:relative;
+ background:radial-gradient(ellipse at 12% 0%,rgba(91,157,255,.2),transparent 45%),linear-gradient(115deg,#10283c,#103e43 65%,#102438);
+ box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08);
+}
+#main .dashboard-hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(105,226,210,.13);border-radius:50%;left:16%;top:-130px;box-shadow:0 0 0 28px rgba(105,226,210,.035),0 0 0 58px rgba(105,226,210,.025)}
+.dashboard-hero-copy{display:flex;flex-direction:column;gap:9px;position:relative;z-index:1}
+.dashboard-kicker{font-size:10px;letter-spacing:2px;color:#73dfd0;font-weight:800}
+#main .dashboard-hero-copy>b{font-size:clamp(22px,2.5vw,34px);color:#f4fbff}
+#main .dashboard-hero-copy>span:last-child{font-size:13px;color:#b9d0dc}
+#main .dashboard-hero img{width:145px;max-height:90px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 8px 18px #0006)}
+#main .analytics-card{
+ background:linear-gradient(145deg,#10263b,#101e32 60%,#102c35);
+ border:1px solid #2b5066;border-radius:23px;padding:23px;
+ box-shadow:0 18px 42px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.04)
+}
+#main .analytics-head h2{color:#f1f8ff;font-size:21px}
+#main .analytics-head p{color:#a9c0d0}
+#main .analytics-total{background:linear-gradient(140deg,#164b51,#17334c);border:1px solid #347a7b}
+#main .analytics-total b{color:#79ead6}
+#main .analytics-legend{display:none}
+#main .dash-chart{display:grid;gap:15px;margin-top:23px}
+#main .dash-chart-row{display:grid;gap:7px}
+#main .dash-chart-label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#dceaf2;font-size:13px}
+#main .dash-chart-name{display:flex;align-items:center;gap:9px}
+#main .dash-chart-name i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bar-color);box-shadow:0 0 12px color-mix(in srgb,var(--bar-color),transparent 35%)}
+#main .dash-chart-label strong{color:#f5fbff;font-variant-numeric:tabular-nums}
+#main .dash-chart-track{height:13px;border-radius:20px;background:#20384b;overflow:hidden;border:1px solid #34536a}
+#main .dash-chart-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,color-mix(in srgb,var(--bar-color),#fff 18%),var(--bar-color));box-shadow:0 0 16px color-mix(in srgb,var(--bar-color),transparent 48%);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+#main .analytics-foot{border-color:#29475b;color:#91adbf}
+#main .st{border:1px solid #31546c;border-top:3px solid var(--metric-color,#35c5ad);background:linear-gradient(145deg,#142b40,#102236);border-radius:17px;transition:transform .2s,box-shadow .2s}
+#main .st:nth-child(1){--metric-color:#35c5ad}#main .st:nth-child(2){--metric-color:#5b9dff}#main .st:nth-child(3){--metric-color:#b18cff}#main .st:nth-child(4){--metric-color:#f4b860}#main .st:nth-child(5){--metric-color:#ff7f91}#main .st:nth-child(6){--metric-color:#5dd39e}
+#main .st:hover{transform:translateY(-3px);box-shadow:0 15px 30px #0005}
+#main .st b{color:var(--metric-color,#7de3d2)}
+#main .hero:not(.dashboard-hero){display:none}
+@media(max-width:700px){#main .dashboard-hero{padding:20px;border-radius:18px;min-height:125px}#main .dashboard-hero img{width:90px}#main .analytics-card{padding:16px}#main .dash-chart{gap:13px}}
+</style>
+</head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em><button id="installApp" class="install-app" style="font-size:12px;line-height:1.3" hidden>＋ تثبيت التطبيق</button></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <div id="splash"><img alt="Sina Pure Foods"><i></i><p>Natural Quality … Better Life</p></div><nav id="nav"></nav><main id="main" class="pre"></main>
@@ -1704,42 +1745,3 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 </script>
 </body></html>
-/* V27 — premium dashboard and colorful analytics */
-#main .dashboard-hero{
- display:flex;align-items:center;justify-content:space-between;gap:24px;
- min-height:150px;padding:26px 30px;border:1px solid rgba(95,211,200,.32);
- border-radius:24px;overflow:hidden;position:relative;
- background:radial-gradient(ellipse at 12% 0%,rgba(91,157,255,.2),transparent 45%),linear-gradient(115deg,#10283c,#103e43 65%,#102438);
- box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08);
-}
-#main .dashboard-hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(105,226,210,.13);border-radius:50%;left:16%;top:-130px;box-shadow:0 0 0 28px rgba(105,226,210,.035),0 0 0 58px rgba(105,226,210,.025)}
-.dashboard-hero-copy{display:flex;flex-direction:column;gap:9px;position:relative;z-index:1}
-.dashboard-kicker{font-size:10px;letter-spacing:2px;color:#73dfd0;font-weight:800}
-#main .dashboard-hero-copy>b{font-size:clamp(22px,2.5vw,34px);color:#f4fbff}
-#main .dashboard-hero-copy>span:last-child{font-size:13px;color:#b9d0dc}
-#main .dashboard-hero img{width:145px;max-height:90px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 8px 18px #0006)}
-#main .analytics-card{
- background:linear-gradient(145deg,#10263b,#101e32 60%,#102c35);
- border:1px solid #2b5066;border-radius:23px;padding:23px;
- box-shadow:0 18px 42px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.04)
-}
-#main .analytics-head h2{color:#f1f8ff;font-size:21px}
-#main .analytics-head p{color:#a9c0d0}
-#main .analytics-total{background:linear-gradient(140deg,#164b51,#17334c);border:1px solid #347a7b}
-#main .analytics-total b{color:#79ead6}
-#main .analytics-legend{display:none}
-#main .dash-chart{display:grid;gap:15px;margin-top:23px}
-#main .dash-chart-row{display:grid;gap:7px}
-#main .dash-chart-label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#dceaf2;font-size:13px}
-#main .dash-chart-name{display:flex;align-items:center;gap:9px}
-#main .dash-chart-name i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bar-color);box-shadow:0 0 12px color-mix(in srgb,var(--bar-color),transparent 35%)}
-#main .dash-chart-label strong{color:#f5fbff;font-variant-numeric:tabular-nums}
-#main .dash-chart-track{height:13px;border-radius:20px;background:#20384b;overflow:hidden;border:1px solid #34536a}
-#main .dash-chart-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,color-mix(in srgb,var(--bar-color),#fff 18%),var(--bar-color));box-shadow:0 0 16px color-mix(in srgb,var(--bar-color),transparent 48%);transition:width .7s cubic-bezier(.2,.8,.2,1)}
-#main .analytics-foot{border-color:#29475b;color:#91adbf}
-#main .st{border:1px solid #31546c;border-top:3px solid var(--metric-color,#35c5ad);background:linear-gradient(145deg,#142b40,#102236);border-radius:17px;transition:transform .2s,box-shadow .2s}
-#main .st:nth-child(1){--metric-color:#35c5ad}#main .st:nth-child(2){--metric-color:#5b9dff}#main .st:nth-child(3){--metric-color:#b18cff}#main .st:nth-child(4){--metric-color:#f4b860}#main .st:nth-child(5){--metric-color:#ff7f91}#main .st:nth-child(6){--metric-color:#5dd39e}
-#main .st:hover{transform:translateY(-3px);box-shadow:0 15px 30px #0005}
-#main .st b{color:var(--metric-color,#7de3d2)}
-#main .hero:not(.dashboard-hero){display:none}
-@media(max-width:700px){#main .dashboard-hero{padding:20px;border-radius:18px;min-height:125px}#main .dashboard-hero img{width:90px}#main .analytics-card{padding:16px}#main .dash-chart{gap:13px}}
