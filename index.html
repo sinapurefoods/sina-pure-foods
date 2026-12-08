@@ -1658,7 +1658,8 @@ try {
     if (!localBookKey || !isAuthorized || isReadOnly) return;
     try {
       localStorage.setItem(localBookKey, JSON.stringify(data || emptyBook()));
-      if (dirty) localDirty = true;
+      if (dirty) { localDirty = true; localStorage.setItem(localBookKey + ':dirty', '1'); }
+      else { localDirty = false; localStorage.setItem(localBookKey + ':dirty', '0'); }
       if (!navigator.onLine) sst('off');
     } catch (err) { console.error('Local offline backup:', err); }
   };
@@ -1666,6 +1667,7 @@ try {
     try { const raw = localStorage.getItem(key); if (!raw) return null; const value = JSON.parse(raw); return value && typeof value === 'object' ? value : null; }
     catch (err) { console.warn('Local offline backup could not be read:', err); return null; }
   };
+  const readLocalDirty = key => { try { return localStorage.getItem(key + ':dirty') === '1'; } catch (_) { return false; } };
 
   window.firebaseSave = () => {
     const user = auth?.currentUser;
@@ -1775,6 +1777,7 @@ try {
     isAuthorized = false;
     const ref = doc(cloud, 'users', ownerUid, 'account', 'main');
     localBookKey = 'sina-pure-offline-v1:' + ownerUid;
+    localDirty = readLocalDirty(localBookKey);
     try {
       const snap = await getDoc(ref);
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
@@ -1789,13 +1792,13 @@ try {
         R();
       } else {
         const remote = snap.data().data;
-        db = remote && typeof remote === 'object' ? remote : (readLocalBook(localBookKey) || emptyBook());
+        const localCopy = readLocalBook(localBookKey);
+        db = localDirty && localCopy ? localCopy : (remote && typeof remote === 'object' ? remote : (localCopy || emptyBook()));
         R();
-        window.persistLocalBook(db, false);
       }
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
       isAuthorized = true;
-      window.persistLocalBook(db, false);
+      window.persistLocalBook(db, localDirty);
       buttons(user);
       unlockSite(user);
       stopWatch = onSnapshot(ref, snapshot => {
@@ -1814,8 +1817,9 @@ try {
           status('تعذرت المزامنة. راجع قواعد أمان Firebase: ' + (err.code || err.message));
         }
       });
-      sst('ok');
-      status((isReadOnly?'دخول عرض وطباعة: ':'تم تسجيل الدخول والمزامنة: ') + email);
+      sst(localDirty && !navigator.onLine ? 'off' : 'ok');
+      status((localDirty ? 'توجد تعديلات محفوظة على الجهاز وستتم مزامنتها. ' : '') + (isReadOnly?'دخول عرض وطباعة: ':'تم تسجيل الدخول والمزامنة: ') + email);
+      if (localDirty && navigator.onLine && !isReadOnly) window.firebaseSave();
       if (isReadOnly) {
         const viewerLinkRef = doc(cloud,'viewerAccess',email);
         stopViewerWatch = onSnapshot(viewerLinkRef, linkSnapshot => {
@@ -1838,7 +1842,7 @@ try {
       if (generation === authGeneration) {
         const localCopy = localBookKey ? readLocalBook(localBookKey) : null;
         if (localCopy && ALLOWED_EMAILS.has(email)) {
-          db = localCopy; R(); isAuthorized = true; isReadOnly = false; localDirty = true;
+          db = localCopy; R(); isAuthorized = true; isReadOnly = false; localDirty = readLocalDirty(localBookKey);
           buttons(user); unlockSite(user); sst('off');
           status('أنت تعمل على النسخة المحفوظة في الجهاز. ستتم المزامنة تلقائيًا عند عودة الإنترنت.');
           stopWatch = onSnapshot(ref, snapshot => {
