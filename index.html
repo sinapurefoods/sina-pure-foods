@@ -1783,8 +1783,13 @@ try {
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
       if (!snap.exists()) {
         const localCopy = readLocalBook(localBookKey);
-        if (!navigator.onLine && localCopy) { db = localCopy; localDirty = true; }
-        else {
+        if (localCopy) {
+          db = localCopy;
+          if (navigator.onLine) {
+            await setDoc(ref, { data: localCopy, updatedAt: Date.now(), ownerEmail: email });
+            localDirty = false;
+          } else localDirty = readLocalDirty(localBookKey);
+        } else {
           if (!navigator.onLine) throw new Error('offline-no-cached-account');
           await setDoc(ref, { data: emptyBook(), updatedAt: Date.now(), ownerEmail: email });
           db = emptyBook();
