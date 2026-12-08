@@ -938,30 +938,53 @@ const amt=(s,e)=>s.id==='gear'?(e.k==='gear_paid'||e.k==='gear_received'?numVal(
 const tot=(s,p)=>{let t=0,pd=0,pending=0;p.e.forEach(e=>{const value=amt(s,e);if(value===null){pending++;return}if(s.id==='gear'){if(e.k!=='gear_paid'&&e.k!=='gear_received')t+=value;if(e.k==='gear_paid')pd+=value}else if(e.k==='pay')pd+=value;else t+=value});t=moneyVal(t);pd=moneyVal(pd);return{t,pd,n:moneyVal(t-pd),pending}};
 const sum=s=>P(s).reduce((a,p)=>{const x=tot(s,p);a.t+=x.t;a.pd+=x.pd;a.pending=(a.pending||0)+x.pending;return a},{t:0,pd:0,pending:0});
 function gearMovementTotals(){
- const people=P(S.find(x=>x.id==='gear')),all=[];let out=0,inside=0;
- people.forEach(p=>(p.e||[]).forEach(e=>{if(e.k==='gear_paid'||e.k==='gear_received'){const q=numVal(e.qty);if(e.k==='gear_paid')out+=q;else inside+=q;all.push({p,e,q,out:e.k==='gear_paid'?q:0,inside:e.k==='gear_received'?q:0})}}));
- const opening=numVal(db.gearOpening),withPeople=out-inside;return{opening,out,inside,withPeople,store:opening-out+inside,people:all};
+ const sales=P(S.find(x=>x.id==='sales')),buys=P(S.find(x=>x.id==='buy'));
+ const people=[],byKey=new Map();let salesOut=0,salesIn=0,buyReceived=0,buyReturned=0;
+ const add=(section,p,e,kind,q)=>{
+  q=numVal(q);if(!q)return;
+  const key=section+':'+String(p.id);
+  let row=byKey.get(key);
+  if(!row){row={section,p,out:0,inside:0,balance:0,entries:[]};byKey.set(key,row);people.push(row)}
+  if(kind==='out'){row.out+=q;row.balance+=q}
+  else if(kind==='inside'){row.inside+=q;row.balance-=q}
+  row.entries.push({section,p,e,kind,q});
+ };
+ sales.forEach(p=>(p.e||[]).forEach(e=>{
+  if(e.k==='pay')return;
+  const out=numVal(e.barrelsOut),inside=numVal(e.barrelsIn);
+  if(out){salesOut+=out;add('sales',p,e,'out',out)}
+  if(inside){salesIn+=inside;add('sales',p,e,'inside',inside)}
+ }));
+ buys.forEach(p=>(p.e||[]).forEach(e=>{
+  if(e.k==='pay')return;
+  const received=numVal(e.barrelsReceived),returned=numVal(e.barrelsReturned);
+  if(received){buyReceived+=received;add('buy',p,e,'inside',received)}
+  if(returned){buyReturned+=returned;add('buy',p,e,'out',returned)}
+ }));
+ const customers=people.filter(x=>x.section==='sales').reduce((a,x)=>a+Math.max(0,x.balance),0);
+ const suppliers=people.filter(x=>x.section==='buy').reduce((a,x)=>a+Math.max(0,-x.balance),0);
+ const opening=numVal(db.gearOpening),out=salesOut+buyReturned,inside=salesIn+buyReceived;
+ return{opening,out,inside,customers,suppliers,withPeople:customers-suppliers,store:opening-salesOut+salesIn+buyReceived-buyReturned,people};
 }
 function setGearOpening(){
- const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>تحديد العدة الأساسية</b><p style="color:var(--m)">إجمالي عدد قطع العدة الموجودة في المخزن عند بداية الجرد.</p><label>العدة الأساسية</label><input id="gearOpeningInput" type="number" min="0" step="any" value="'+(db.gearOpening??0)+'"><div class="bar"><button class="btn" id="gearOpeningSave">حفظ</button><button class="btn au" id="gearOpeningCancel">إلغاء</button></div></div>';
- document.body.appendChild(m);m.querySelector('#gearOpeningCancel').onclick=()=>m.remove();m.querySelector('#gearOpeningSave').onclick=()=>{const v=Number(m.querySelector('#gearOpeningInput').value);if(!Number.isFinite(v)||v<0){alert('أدخل عددًا صحيحًا');return}db.gearOpening=v;m.remove();save();R();toast('تم حفظ العدة الأساسية')};
+ const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>تحديد العدة الأساسية</b><p style="color:var(--m)">إجمالي عدد البراميل الموجودة في المخزن عند بداية الجرد.</p><label>العدد الأساسي للبراميل</label><input id="gearOpeningInput" type="number" min="0" step="1" value="'+(db.gearOpening??0)+'"><div class="bar"><button class="btn" id="gearOpeningSave">حفظ</button><button class="btn au" id="gearOpeningCancel">إلغاء</button></div></div>';
+ document.body.appendChild(m);m.querySelector('#gearOpeningCancel').onclick=()=>m.remove();m.querySelector('#gearOpeningSave').onclick=()=>{const v=Number(m.querySelector('#gearOpeningInput').value);if(!Number.isInteger(v)||v<0){alert('أدخل عدد براميل صحيحًا');return}db.gearOpening=v;m.remove();save();R();toast('تم حفظ العدة الأساسية')};
 }
 function gearPeopleBreakdown(kind){
- const x=gearMovementTotals(),rows=new Map();x.people.forEach(r=>{const v=rows.get(r.p.id)||{p:r.p,out:0,inside:0};v.out+=r.out;v.inside+=r.inside;rows.set(r.p.id,v)});
- const data=[...rows.values()].map(v=>({...v,balance:v.out-v.inside})).filter(v=>kind==='mine'?v.balance>0:v.balance<0);
- const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>'+(kind==='mine'?'العدة اللي ليك عند الناس':'العدة اللي عليك للناس')+'</b><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>الشخص</th><th>خرج له</th><th>رجّع</th><th>الرصيد</th></tr></thead><tbody>'+(data.length?data.map(v=>'<tr><td>'+esc(v.p.name)+'</td><td>'+fm(v.out)+'</td><td>'+fm(v.inside)+'</td><td><b>'+fm(Math.abs(v.balance))+'</b></td></tr>').join(''):'<tr><td colspan="4" class="ledger-empty">لا توجد أرصدة</td></tr>')+'</tbody></table></div><button class="btn au" id="gearBreakClose">إغلاق</button></div>';document.body.appendChild(m);m.querySelector('#gearBreakClose').onclick=()=>m.remove();
+ const x=gearMovementTotals(),data=x.people.filter(v=>kind==='mine'?v.section==='sales'&&v.balance>0:v.section==='buy'&&v.balance<0);
+ const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>'+(kind==='mine'?'البراميل اللي ليك عند العملاء':'البراميل اللي عليك للموردين')+'</b><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>'+(kind==='mine'?'العميل':'المورد')+'</th><th>خرج / استلم</th><th>رجّع / أعدنا</th><th>الرصيد</th></tr></thead><tbody>'+(data.length?data.map(v=>'<tr><td>'+esc(v.p.name)+'</td><td>'+fm(v.out)+'</td><td>'+fm(v.inside)+'</td><td><b>'+fm(Math.abs(v.balance))+'</b></td></tr>').join(''):'<tr><td colspan="4" class="ledger-empty">لا توجد أرصدة</td></tr>')+'</tbody></table></div><button class="btn au" id="gearBreakClose">إغلاق</button></div>';document.body.appendChild(m);m.querySelector('#gearBreakClose').onclick=()=>m.remove();
 }
 function gearLedgerHTML(){
- const rows=gearMovementTotals().people.slice().sort((a,b)=>(a.e.date||'').localeCompare(b.e.date||'')||(a.e.id||0)-(b.e.id||0));
- const body=rows.map(r=>'<tr><td>'+esc(dayDate(r.e.date)||'—')+'</td><td>'+esc(r.p.name)+'</td><td>'+(r.out?'خرج من المخزن':'دخل للمخزن')+'</td><td>'+fm(r.q)+'</td><td>'+esc(r.e.note||'—')+'</td><td class="ledger-actions"><button class="btn" onclick="editE(\'gear\','+r.p.id+','+r.e.id+')">تعديل</button> <button class="btn l" onclick="delE(\'gear\','+r.p.id+','+r.e.id+')">✕</button></td></tr>').join('');
- return '<div class="card barrel-history"><h3>📋 سجل حساب العُدّة بالكامل</h3><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>التاريخ</th><th>الشخص</th><th>الحركة</th><th>العدد</th><th>ملاحظة</th><th>إجراءات</th></tr></thead><tbody>'+(body||'<tr><td colspan="6" class="ledger-empty">لا توجد حركات مسجلة</td></tr>')+'</tbody></table></div></div>';
+ const rows=gearMovementTotals().people.flatMap(v=>v.entries).sort((a,b)=>(a.e.date||'').localeCompare(b.e.date||'')||(a.e.id||0)-(b.e.id||0));
+ const body=rows.map(r=>'<tr><td>'+esc(dayDate(r.e.date)||'—')+'</td><td>'+esc(r.p.name)+'</td><td>'+(r.section==='sales'?(r.kind==='out'?'سلّمنا للعميل':'استلمنا من العميل'):(r.kind==='inside'?'استلمنا من المورد':'رجّعنا للمورد'))+'</td><td>'+fm(r.q)+'</td><td>'+esc(r.e.note||'—')+'</td><td>'+(r.section==='sales'?'المبيعات':'المشتريات')+'</td></tr>').join('');
+ return '<div class="card barrel-history"><h3>📋 سجل حساب العُدّة بالكامل</h3><p style="color:var(--m)">السجل يتكون تلقائيًا من حركات البراميل في المبيعات والمشتريات.</p><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>التاريخ</th><th>الطرف</th><th>الحركة</th><th>عدد البراميل</th><th>ملاحظة</th><th>المصدر</th></tr></thead><tbody>'+(body||'<tr><td colspan="6" class="ledger-empty">لا توجد حركات براميل مسجلة</td></tr>')+'</tbody></table></div></div>';
 }
 function gearInventoryPage(){
  const x=gearMovementTotals();
- return '<h1>إدارة العُدّة</h1><p style="color:var(--m)">العدة الأساسية وحركة الخارج والداخل ورصيد كل شخص والمخزن.</p><div class="bar"><button class="btn au" onclick="setGearOpening()">تحديد العدة الأساسية</button><button class="btn" onclick="addParty(S.find(x=>x.id===\'gear\'))">＋ إضافة شخص</button></div>'+
- stats([['العدة الأساسية',x.opening],['طلع من المخزن',x.out],['دخل المخزن',x.inside],['ليا عند الناس',Math.max(0,x.withPeople)],['عليا للناس',Math.max(0,-x.withPeople)],['المفروض في المخزن',x.store]])+
- '<div class="grid stats-grid"><div class="st st-clickable" role="button" tabindex="0" onclick="gearPeopleBreakdown(\'mine\')"><small>ليا عند الناس</small><b>'+fm(Math.max(0,x.withPeople))+'</b><span class="st-hint">اضغط لمعرفة مين معاه العدة ←</span></div><div class="st st-clickable" role="button" tabindex="0" onclick="gearPeopleBreakdown(\'theirs\')"><small>عليا للناس</small><b>'+fm(Math.max(0,-x.withPeople))+'</b><span class="st-hint">اضغط لمعرفة لمين عليك عدة ←</span></div></div>'+
- '<div class="card"><b>حساب المخزن</b><p>المفروض في المخزن = العدة الأساسية − اللي خرج + اللي دخل</p><b class="net-value">'+fm(x.store)+' قطعة</b></div>'+gearLedgerHTML();
+ return '<h1>إدارة العُدّة</h1><p style="color:var(--m)">حساب تلقائي للبراميل من المبيعات والمشتريات، دون إضافة أشخاص أو تسجيل حركات يدوية.</p><div class="bar"><button class="btn au" onclick="setGearOpening()">تحديد رصيد البراميل الأساسي</button></div>'+
+ stats([['العدة الأساسية',x.opening],['خرج للعملاء',x.out-x.inside],['استلمنا من الموردين',x.inside-x.salesIn],['ليا عند العملاء',x.customers],['عليا للموردين',x.suppliers],['المفروض في المخزن',x.store]])+
+ '<div class="grid stats-grid"><div class="st st-clickable" role="button" tabindex="0" onclick="gearPeopleBreakdown(\'mine\')"><small>ليا عند العملاء</small><b>'+fm(x.customers)+'</b><span class="st-hint">اضغط لمعرفة العملاء والأرصدة ←</span></div><div class="st st-clickable" role="button" tabindex="0" onclick="gearPeopleBreakdown(\'theirs\')"><small>عليا للموردين</small><b>'+fm(x.suppliers)+'</b><span class="st-hint">اضغط لمعرفة الموردين والأرصدة ←</span></div></div>'+
+ '<div class="card"><b>حساب المخزن</b><p>رصيد المخزن = الرصيد الأساسي − ما سلّمناه للعملاء + ما استلمناه من العملاء + ما استلمناه من الموردين − ما أعدناه للموردين</p><b class="net-value">'+fm(x.store)+' برميل</b></div>'+gearLedgerHTML();
 }
 const gearReceived=(p)=>p.e.filter(e=>e.k==='gear_received').reduce((a,e)=>a+numVal(e.qty),0);
 const salesBarrelTotals=(p)=>{const out=(p?.e||[]).reduce((a,e)=>a+(e.k==='pay'?0:numVal(e.barrelsOut)),0),inside=(p?.e||[]).reduce((a,e)=>a+(e.k==='pay'?0:numVal(e.barrelsIn)),0);return{out,inside,balance:out-inside}};
