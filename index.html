@@ -877,6 +877,7 @@ const effectiveOperationPrice=(s,e)=>{
  if(s.id==='buy'){const p=purchaseScheduledPrice(e.type,e.date,e.grade);if(p!==null)return p;}
  if(s.id==='nawala'){const p=nawalaScheduledPrice(e.type,e.date);if(p!==null)return p;}
  if(s.id==='nafar'&&e.type==='حضور'){const p=nafarScheduledPrice(e.date);if(p!==null)return p;}
+ const fixed=db.fixedSeasonPlan;if(fixed?.enabled===true&&fixed.start&&fixed.end&&e.date&&e.date>=fixed.start&&e.date<=fixed.end){let v=null;if(s.id==='nawala')v=fixed.prices?.nawala?.[e.type];else if(s.id==='khar')v=fixed.prices?.khar?.[e.type];else if(s.id==='nafar'&&e.type==='حضور')v=fixed.prices?.nafar;if(v!==undefined&&v!==null&&v!=='')return Number(v)}
  const seasonal=seasonScheduledPrice(s.id,e.type,e.date);if(seasonal!==null)return seasonal;
  return '';
 };
@@ -1485,9 +1486,47 @@ function saveVariablePrice(section,key){
 }
 function stopVariablePrice(section,key,index){const all=pricingList(section,priceTypeKey(key)),list=section==='jal'?all.filter(p=>p&&p.type===key):all,p=list[index];if(p)p.enabled=false;save();toast('تم إيقاف فترة السعر');R()}
 function editVariablePrice(section,key,index){const all=pricingList(section,priceTypeKey(key)),list=section==='jal'?all.filter(p=>p&&p.type===key):all,p=list[index];if(!p)return;const value=prompt('السعر الجديد',String(p.price??''));if(value===null)return;if(value.trim()===''||!Number.isFinite(Number(value))||Number(value)<0){alert('أدخل سعرًا صحيحًا غير سالب');return}p.price=Number(value);p.updatedAt=new Date().toISOString();save();toast('تم تعديل السعر');R()}
+function fixedSeasonPriceField(section,type,label){
+ const plan=db.fixedSeasonPlan||{},value=section==='nafar'?plan.nafar:plan[section]?.[type];
+ const id=section==='nafar'?'fixedSeasonNafar':('fixedSeason_'+section+'_'+encodeURIComponent(type));
+ return `<div class="card" style="border:1px solid var(--b);border-radius:12px;padding:12px;margin:8px 0"><b>${esc(label)}</b><input id="${id}" type="number" min="0" step="any" placeholder="السعر الثابت" value="${value??''}" style="width:100%;margin-top:8px"></div>`;
+}
+function saveFixedSeasonPlan(){
+ const start=$('fixedSeasonStart').value,end=$('fixedSeasonEnd').value;
+ if(!start||!end||end<start){alert('حدد بداية الموسم ونهايته بشكل صحيح');return}
+ const prices={nawala:{},khar:{},nafar:null},retro={updated:0,preserved:0,outside:0};
+ for(const type of ['هارت','كاسات','حشو']){
+  const v=$('fixedSeason_nawala_'+encodeURIComponent(type)).value;
+  if(v!==''&&(!Number.isFinite(Number(v))||Number(v)<0)){alert('راجع أسعار النوالات');return}
+  prices.nawala[type]=v===''?'':Number(v);
+  if(v!==''){const x=applyPriceToBlankOperations('nawala',Number(v),start,end,{type});retro.updated+=x.updated;retro.preserved+=x.preserved;retro.outside+=x.outside}
+ }
+ for(const type of ['قطع','قرص','شرائح','حدوه']){
+  const v=$('fixedSeason_khar_'+encodeURIComponent(type)).value;
+  if(v!==''&&(!Number.isFinite(Number(v))||Number(v)<0)){alert('راجع أسعار التخريط');return}
+  prices.khar[type]=v===''?'':Number(v);
+  if(v!==''){const x=applyPriceToBlankOperations('khar',Number(v),start,end,{type});retro.updated+=x.updated;retro.preserved+=x.preserved;retro.outside+=x.outside}
+ }
+ const nv=$('fixedSeasonNafar').value;
+ if(nv!==''&&(!Number.isFinite(Number(nv))||Number(nv)<0)){alert('راجع سعر أنفار النوال');return}
+ prices.nafar=nv===''?'':Number(nv);
+ if(nv!==''){const x=applyPriceToBlankOperations('nafar',Number(nv),start,end,{type:'حضور'});retro.updated+=x.updated;retro.preserved+=x.preserved;retro.outside+=x.outside}
+ db.fixedSeasonPlan={start,end,prices,enabled:true};
+ db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'التسعيرات الثابتة طول الموسم',start,end,retro});
+ save();toast(retroSummary(retro));R();
+}
+function stopFixedSeasonPlan(){if(db.fixedSeasonPlan)db.fixedSeasonPlan.enabled=false;save();toast('تم إيقاف التسعيرات الثابتة للموسم');R()}
 function price(){
  clearPricingConfiguration();
+ const fp=db.fixedSeasonPlan||{};
  return `<h1>التسعير 🏷️</h1>
+ <div class="card"><b>التسعيرات الثابتة طول الموسم</b><p style="font-size:13px;color:var(--m)">أسعار مستقلة للنوالات والتخريط وأنفار النوال. تُستخدم حسب تاريخ العملية، ولا تستبدل أي سعر محفوظ بالفعل.</p>
+ <div class="card" style="border:1px solid var(--b);border-radius:12px;padding:12px"><label>بداية الموسم</label><input id="fixedSeasonStart" type="date" value="${fp.start||''}" style="width:100%"><label style="display:block;margin-top:8px">نهاية الموسم</label><input id="fixedSeasonEnd" type="date" value="${fp.end||''}" style="width:100%"></div>
+ <b>النوالات — سعر الألف</b>${['هارت','كاسات','حشو'].map(t=>fixedSeasonPriceField('nawala',t,t)).join('')}
+ <b>التخريط — سعر البرميل</b>${['قطع','قرص','شرائح','حدوه'].map(t=>fixedSeasonPriceField('khar',t,t)).join('')}
+ <b>أنفار النوال — اليومية</b>${fixedSeasonPriceField('nafar','حضور','سعر اليومية')}
+ <div class="bar"><button class="btn au" onclick="saveFixedSeasonPlan()">حفظ وتفعيل أسعار الموسم</button>${fp.enabled?'<button class="btn" onclick="stopFixedSeasonPlan()">إيقاف الأسعار</button>':''}</div>
+ <p style="font-size:12px;color:var(--m)">الحالة: ${fp.enabled?'مفعّلة':'غير مفعّلة'}</p></div>
  <div class="card"><b>التسعيرات المتغيرة</b><p style="font-size:13px;color:var(--m)">حدد سعر كل صنف وفترة سريانه. السعر التلقائي يُستخدم حسب تاريخ العملية، والأسعار المسجلة بالفعل لا يتم استبدالها.</p>
  <details open><summary style="font-weight:700;color:var(--g);cursor:pointer">المبيعات</summary>${SALES_TY.map(type=>(type==='فريش (صادر)'?['بلدي','فرنساوي']:GR).map(grade=>variablePriceEditor('sales',type+':'+grade,type+' — '+grade)).join('')).join('')}</details>
  <details><summary style="font-weight:700;color:var(--g);cursor:pointer">المشتريات</summary><b>الجلابة</b>${['بلدي','فرنساوي','غير ذلك'].map(type=>variablePriceEditor('jal',type,type)).join('')}<b>مشتريات الرصيف</b>${TY.map(type=>GR.map(grade=>variablePriceEditor('buy',type+':'+grade,type+' — '+grade)).join('')).join('')}</details>
