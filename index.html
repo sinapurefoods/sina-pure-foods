@@ -1859,6 +1859,7 @@ try {
         let legacyData;
         let legacyViewers = [];
         let legacyBookRead = false;
+        let legacyViewerRead = false;
 
         try {
           const legacySnap = await getDoc(doc(cloud, 'users', ownerUid, 'account', 'main'));
@@ -1883,9 +1884,12 @@ try {
               active: item.data().active
             }))
             .filter(item => item.email && item.active !== false && !ALLOWED_EMAILS.has(item.email.toLowerCase()));
+          legacyViewerRead = true;
         } catch (legacyViewerErr) {
           console.error('Legacy Firebase viewer migration:', legacyViewerErr);
-          throw new Error('تعذر قراءة حسابات العرض القديمة. لم نكمل الترحيل حتى نحافظ على صلاحيات الأشخاص.');
+          if (!remoteBook.exists) {
+            throw new Error('تعذر قراءة حسابات العرض القديمة. لم نكمل الترحيل حتى نحافظ على صلاحيات الأشخاص.');
+          }
         }
 
         if (!remoteBook.exists) {
