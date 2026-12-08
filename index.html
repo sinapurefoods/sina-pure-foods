@@ -1797,7 +1797,7 @@ try {
       buttons(user);
       unlockSite(user);
       stopWatch = onSnapshot(ref, snapshot => {
-        if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || auth.currentUser?.uid !== uid || !isAuthorized) return;
+        if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || localDirty || auth.currentUser?.uid !== uid || !isAuthorized) return;
         const remote = snapshot.data().data;
         if (remote) {
           applyingRemote = true;
@@ -1839,6 +1839,16 @@ try {
           db = localCopy; R(); isAuthorized = true; isReadOnly = false; localDirty = true;
           buttons(user); unlockSite(user); sst('off');
           status('أنت تعمل على النسخة المحفوظة في الجهاز. ستتم المزامنة تلقائيًا عند عودة الإنترنت.');
+          stopWatch = onSnapshot(ref, snapshot => {
+            if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || localDirty || auth.currentUser?.uid !== uid || !isAuthorized) return;
+            const remote = snapshot.data().data;
+            if (remote) {
+              applyingRemote = true;
+              try { window.setKhrData(remote); window.persistLocalBook(remote, false); }
+              finally { applyingRemote = false; }
+              sst('ok');
+            }
+          }, watchErr => { console.warn('Offline recovery listener:', watchErr); });
         } else {
           await rejectUser(user, 'تعذر تحميل دفتر الحسابات. اتصل بالإنترنت مرة واحدة على الأقل لفتح النسخة المحفوظة.');
           sst('er');
