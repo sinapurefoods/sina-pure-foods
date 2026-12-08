@@ -903,7 +903,8 @@ function fq(v){document.querySelectorAll('.pc').forEach(c=>c.style.display=c.tex
 function chart(){
  const rows=S.filter(s=>s.id!=='debt'&&s.id!=='gear').map(s=>({name:s.n,value:Number(sum(s).t)||0,income:!!s.in}));
  const total=rows.reduce((a,x)=>a+x.value,0),max=Math.max(1,...rows.map(x=>Math.max(0,x.value)));
- const bars=rows.map(r=>{const value=Math.max(0,r.value),pct=Math.max(0,Math.min(100,value/max*100));return `<div class="dash-chart-row"><div class="dash-chart-label"><b>${esc(r.name)}</b><strong>${fm(r.value)}</strong></div><div class="dash-chart-track" style="display:block!important;min-height:24px!important"><div class="dash-chart-fill ${r.income?'income':'cost'}" style="display:block!important;height:100%!important;width:${pct.toFixed(2)}% !important;min-width:${value>0?8:0}px!important;max-width:100%!important;box-sizing:border-box!important"></div></div></div>`}).join('');
+ const palette=['#35c5ad','#5b9dff','#b18cff','#f4b860','#ff7f91','#5dd39e','#48c7e8','#e58acb','#a7c957','#ff9f5a','#8bafff'];
+ const bars=rows.map((r,i)=>{const value=Math.max(0,r.value),pct=Math.max(0,Math.min(100,value/max*100)),color=palette[i%palette.length];return `<div class="dash-chart-row"><div class="dash-chart-label"><span class="dash-chart-name"><i style="--bar-color:${color}"></i><b>${esc(r.name)}</b></span><strong>${fm(r.value)}</strong></div><div class="dash-chart-track"><div class="dash-chart-fill" style="--bar-color:${color};width:${pct.toFixed(2)}%;min-width:${value>0?8:0}px"></div></div></div>`}).join('');
  return `<section class="analytics-card"><div class="analytics-head"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>تحليل المبالغ حسب القسم</h2><p>مقارنة إجمالي المبالغ المسجلة في دفاتر البرنامج</p></div><div class="analytics-total"><small>إجمالي الأقسام المعروضة</small><b>${fm(total)}</b></div></div><div class="analytics-legend"><span><i class="legend-dot gold"></i>إيرادات</span><span><i class="legend-dot green"></i>مشتريات وتكاليف</span></div>${rows.length?`<div class="dash-chart" role="img" aria-label="رسم بياني يقارن المبالغ حسب القسم">${bars}</div>`:`<div class="empty">لا توجد مبالغ مسجلة لعرض الرسم البياني حتى الآن</div>`}<div class="analytics-foot">القيم معروضة من البيانات المسجلة حاليًا، ولا يتم إنشاء أرقام تقديرية.</div></section>`;
 }
 function recent(){const a=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>a.push({s,p,e}))));a.sort((x,y)=>y.e.date.localeCompare(x.e.date)||y.e.id-x.e.id);
@@ -1315,7 +1316,7 @@ function home(){
  if(dashDetail!==null)return dashboardDetailsPage();
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
- return`<div class="hero"><img src="${LOGO}" alt=""><div><b>أهلًا بيك</b><span>ملخّص الحساب والأرقام الأساسية</span></div></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['إجمالي التكلفة',costs],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+ return`<div class="hero dashboard-hero"><div class="dashboard-hero-copy"><span class="dashboard-kicker">SINA PURE FOODS · BUSINESS OVERVIEW</span><b>أهلًا بيك في لوحة التحكم</b><span>كل أرقام نشاطك في مكان واحد — نظرة واضحة وسريعة على الأداء</span></div><img src="${LOGO}" alt=""></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['إجمالي التكلفة',costs],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['المديونات المتبقية',d.t-d.pd,'bad'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
 function seasonPriceKey(group,item){return `${group}:${item}`}
 function seasonScheduledPrice(section,type,date){
@@ -1703,3 +1704,42 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 </script>
 </body></html>
+/* V27 — premium dashboard and colorful analytics */
+#main .dashboard-hero{
+ display:flex;align-items:center;justify-content:space-between;gap:24px;
+ min-height:150px;padding:26px 30px;border:1px solid rgba(95,211,200,.32);
+ border-radius:24px;overflow:hidden;position:relative;
+ background:radial-gradient(ellipse at 12% 0%,rgba(91,157,255,.2),transparent 45%),linear-gradient(115deg,#10283c,#103e43 65%,#102438);
+ box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08);
+}
+#main .dashboard-hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(105,226,210,.13);border-radius:50%;left:16%;top:-130px;box-shadow:0 0 0 28px rgba(105,226,210,.035),0 0 0 58px rgba(105,226,210,.025)}
+.dashboard-hero-copy{display:flex;flex-direction:column;gap:9px;position:relative;z-index:1}
+.dashboard-kicker{font-size:10px;letter-spacing:2px;color:#73dfd0;font-weight:800}
+#main .dashboard-hero-copy>b{font-size:clamp(22px,2.5vw,34px);color:#f4fbff}
+#main .dashboard-hero-copy>span:last-child{font-size:13px;color:#b9d0dc}
+#main .dashboard-hero img{width:145px;max-height:90px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 8px 18px #0006)}
+#main .analytics-card{
+ background:linear-gradient(145deg,#10263b,#101e32 60%,#102c35);
+ border:1px solid #2b5066;border-radius:23px;padding:23px;
+ box-shadow:0 18px 42px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.04)
+}
+#main .analytics-head h2{color:#f1f8ff;font-size:21px}
+#main .analytics-head p{color:#a9c0d0}
+#main .analytics-total{background:linear-gradient(140deg,#164b51,#17334c);border:1px solid #347a7b}
+#main .analytics-total b{color:#79ead6}
+#main .analytics-legend{display:none}
+#main .dash-chart{display:grid;gap:15px;margin-top:23px}
+#main .dash-chart-row{display:grid;gap:7px}
+#main .dash-chart-label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#dceaf2;font-size:13px}
+#main .dash-chart-name{display:flex;align-items:center;gap:9px}
+#main .dash-chart-name i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bar-color);box-shadow:0 0 12px color-mix(in srgb,var(--bar-color),transparent 35%)}
+#main .dash-chart-label strong{color:#f5fbff;font-variant-numeric:tabular-nums}
+#main .dash-chart-track{height:13px;border-radius:20px;background:#20384b;overflow:hidden;border:1px solid #34536a}
+#main .dash-chart-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,color-mix(in srgb,var(--bar-color),#fff 18%),var(--bar-color));box-shadow:0 0 16px color-mix(in srgb,var(--bar-color),transparent 48%);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+#main .analytics-foot{border-color:#29475b;color:#91adbf}
+#main .st{border:1px solid #31546c;border-top:3px solid var(--metric-color,#35c5ad);background:linear-gradient(145deg,#142b40,#102236);border-radius:17px;transition:transform .2s,box-shadow .2s}
+#main .st:nth-child(1){--metric-color:#35c5ad}#main .st:nth-child(2){--metric-color:#5b9dff}#main .st:nth-child(3){--metric-color:#b18cff}#main .st:nth-child(4){--metric-color:#f4b860}#main .st:nth-child(5){--metric-color:#ff7f91}#main .st:nth-child(6){--metric-color:#5dd39e}
+#main .st:hover{transform:translateY(-3px);box-shadow:0 15px 30px #0005}
+#main .st b{color:var(--metric-color,#7de3d2)}
+#main .hero:not(.dashboard-hero){display:none}
+@media(max-width:700px){#main .dashboard-hero{padding:20px;border-radius:18px;min-height:125px}#main .dashboard-hero img{width:90px}#main .analytics-card{padding:16px}#main .dash-chart{gap:13px}}
