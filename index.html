@@ -1190,9 +1190,10 @@ function addOp(s,p){
 }
 function addPay(s,p){modal(s.pay+' — '+p.name,[num('amount','المبلغ',1),txt('note','ملاحظة')],v=>p.e.push({k:'pay',id:Date.now(),...v}),'حفظ',v=>numVal(v.amount))}
 function addGearMovement(p,kind){const label=kind==='gear_paid'?'تسجيل المدفوع':'تسجيل المستلم';modal(label+' — '+p.name,[num('qty','العدد',1),txt('note','ملاحظة')],v=>p.e.push({k:kind,id:Date.now(),...v}),'حفظ',v=>numVal(v.qty))}
+function addSalesBarrelMovement(p){modal('تسجيل حركة براميل — '+p.name,[num('barrelsOut','براميل سلّمناها للعميل'),num('barrelsIn','براميل استلمناها من العميل'),txt('note','ملاحظة')],v=>{if(!(numVal(v.barrelsOut)>0||numVal(v.barrelsIn)>0)){alert('أدخل عدد البراميل المسلّمة أو المستلمة');return false}p.e.push({k:'op',id:Date.now(),date:v.date,type:'حركة براميل',qty:0,price:0,disc:0,barrelsOut:numVal(v.barrelsOut),barrelsIn:numVal(v.barrelsIn),note:v.note||''})},'حفظ',v=>0)}
 function editE(sid,pi,id){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi),e=p?.e.find(x=>x.id==id);if(!s||!p||!e)return;
- const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:(s.id==='gear'&&(e.k==='gear_paid'||e.k==='gear_received'))?[{k:'qty',l:'العدد',t:'num',req:1,v:e.qty},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:s.f.map(f=>({...f,v:e[f.k]??''}));
+ const fields=e.k==='pay'?[{k:'amount',l:'المبلغ',t:'num',req:1,v:e.amount},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:(s.id==='gear'&&(e.k==='gear_paid'||e.k==='gear_received'))?[{k:'qty',l:'العدد',t:'num',req:1,v:e.qty},{k:'note',l:'ملاحظة',t:'txt',v:e.note||''}]:(s.id==='sales'&&e.type==='حركة براميل')?[num('barrelsOut','براميل سلّمناها للعميل'),num('barrelsIn','براميل استلمناها من العميل'),txt('note','ملاحظة')].map(f=>({...f,v:e[f.k]??''})):s.f.map(f=>({...f,v:e[f.k]??''}));
  modal('تعديل '+(e.k==='pay'?(s.pay||'دفعة'):(s.op||'العملية'))+' — '+p.name,fields,v=>{
   const updated={...e,...v,id:e.id,k:e.k,manualPrice:v.manualPrice===true?true:e.manualPrice};
   if(e.k!=='pay'&&!hasSavedPrice(updated)){if(s.id==='nafar'&&updated.type!=='حضور')updated.price='';else{const auto=effectiveOperationPrice(s,updated);if(auto!==''&&auto!==null&&auto!==undefined){updated.price=Number(auto);updated.priceSource='automatic';updated.manualPrice=false}}}
@@ -1261,6 +1262,7 @@ function detail(s,p){
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_paid')">تسجيل المدفوع</button>
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_received')">تسجيل المستلم</button>
    `:`<button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>`}
+   ${s.id==='sales'?`<button class="btn au" onclick="addSalesBarrelMovement(P(S.find(x=>x.id=='sales')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل</button>`:''}
    <button class="btn" onclick="addAccountBatch(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">＋ إضافة مجموعة كاملة</button>
    <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
    <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
