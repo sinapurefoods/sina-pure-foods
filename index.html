@@ -964,7 +964,7 @@ function gearMovementTotals(){
  const customers=people.filter(x=>x.section==='sales').reduce((a,x)=>a+Math.max(0,x.balance),0);
  const suppliers=people.filter(x=>x.section==='buy').reduce((a,x)=>a+Math.max(0,-x.balance),0);
  const opening=numVal(db.gearOpening),out=salesOut+buyReturned,inside=salesIn+buyReceived;
- return{opening,out,inside,customers,suppliers,withPeople:customers-suppliers,store:opening-salesOut+salesIn+buyReceived-buyReturned,people};
+ return{opening,out,inside,salesOut,salesIn,buyReceived,buyReturned,customers,suppliers,withPeople:customers-suppliers,store:opening-salesOut+salesIn+buyReceived-buyReturned,people};
 }
 function setGearOpening(){
  const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>تحديد العدة الأساسية</b><p style="color:var(--m)">إجمالي عدد البراميل الموجودة في المخزن عند بداية الجرد.</p><label>العدد الأساسي للبراميل</label><input id="gearOpeningInput" type="number" min="0" step="1" value="'+(db.gearOpening??0)+'"><div class="bar"><button class="btn" id="gearOpeningSave">حفظ</button><button class="btn au" id="gearOpeningCancel">إلغاء</button></div></div>';
@@ -982,7 +982,7 @@ function gearLedgerHTML(){
 function gearInventoryPage(){
  const x=gearMovementTotals();
  return '<h1>إدارة العُدّة</h1><p style="color:var(--m)">حساب تلقائي للبراميل من المبيعات والمشتريات، دون إضافة أشخاص أو تسجيل حركات يدوية.</p><div class="bar"><button class="btn au" onclick="setGearOpening()">تحديد رصيد البراميل الأساسي</button></div>'+
- stats([['العدة الأساسية',x.opening],['خرج للعملاء',x.out-x.inside],['استلمنا من الموردين',x.inside-x.salesIn],['ليا عند العملاء',x.customers],['عليا للموردين',x.suppliers],['المفروض في المخزن',x.store]])+
+ stats([['العدة الأساسية',x.opening],['صافي البراميل عند العملاء',x.salesOut-x.salesIn],['صافي البراميل من الموردين',x.buyReceived-x.buyReturned],['ليا عند العملاء',x.customers],['عليا للموردين',x.suppliers],['المفروض في المخزن',x.store]])+
  '<div class="grid stats-grid"><div class="st st-clickable" role="button" tabindex="0" onclick="gearPeopleBreakdown(\'mine\')"><small>ليا عند العملاء</small><b>'+fm(x.customers)+'</b><span class="st-hint">اضغط لمعرفة العملاء والأرصدة ←</span></div><div class="st st-clickable" role="button" tabindex="0" onclick="gearPeopleBreakdown(\'theirs\')"><small>عليا للموردين</small><b>'+fm(x.suppliers)+'</b><span class="st-hint">اضغط لمعرفة الموردين والأرصدة ←</span></div></div>'+
  '<div class="card"><b>حساب المخزن</b><p>رصيد المخزن = الرصيد الأساسي − ما سلّمناه للعملاء + ما استلمناه من العملاء + ما استلمناه من الموردين − ما أعدناه للموردين</p><b class="net-value">'+fm(x.store)+' برميل</b></div>'+gearLedgerHTML();
 }
