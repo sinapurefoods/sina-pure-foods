@@ -1696,6 +1696,7 @@ try {
   };
 
   window.addEventListener('online', () => {
+    if (!isAuthorized && auth?.currentUser) { window.location.reload(); return; }
     if (isAuthorized && !isReadOnly && localDirty) {
       status('عاد الاتصال. جارٍ مزامنة التعديلات المحفوظة…');
       window.firebaseSave();
@@ -1849,8 +1850,12 @@ try {
               sst('ok');
             }
           }, watchErr => { console.warn('Offline recovery listener:', watchErr); });
+        } else if (!navigator.onLine) {
+          db = emptyBook(); R();
+          lockSite('لا توجد نسخة محفوظة على هذا الجهاز بعد. اتصل بالإنترنت مرة واحدة لفتح دفتر الحسابات وحفظ نسخة محلية.');
+          sst('off');
         } else {
-          await rejectUser(user, 'تعذر تحميل دفتر الحسابات. اتصل بالإنترنت مرة واحدة على الأقل لفتح النسخة المحفوظة.');
+          await rejectUser(user, 'تعذر تحميل دفتر الحسابات. تأكد من اتصال الإنترنت وقواعد أمان Firebase.');
           sst('er');
         }
       }
