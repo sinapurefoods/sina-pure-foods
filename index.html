@@ -1582,7 +1582,12 @@ const apiRequest = async (path, options = {}) => {
   const res = await fetch(API_BASE + path, init);
   let payload = {};
   try { payload = await res.json(); } catch (_) {}
-  if (!res.ok) throw new Error(payload.error || ('HTTP ' + res.status));
+  if (!res.ok) {
+    if (payload.conflict || res.status === 409) {
+      throw new Error('فيه نسخة أحدث محفوظة من جهاز آخر. احتفظنا بتعديلات هذا الجهاز ولم نستبدل النسخة الأحدث. لا تمسح بيانات المتصفح.');
+    }
+    throw new Error(payload.error || ('HTTP ' + res.status));
+  }
   return payload;
 };
 const startApiPolling = (generation, uid) => {
