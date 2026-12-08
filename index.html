@@ -1566,6 +1566,67 @@ let localBookKey = null, localDirty = false;
 let applyingRemote = false, currentUid = null, currentOwnerUid = null, authGeneration = 0;
 let lastUser = null, isAuthorized = false, isReadOnly = false;
 const emptyBook = () => ({ d: {}, pr: {} });
+
+const API_BASE = 'https://sina-pure-api-test.sinapurefoods.workers.dev';
+let lastRemoteUpdatedAt = 0, lastRemoteRevision = 0;
+const apiRequest = async (path, options = {}) => {
+  const user = auth?.currentUser;
+  if (!user) throw new Error('سجّل الدخول أولاً.');
+  const token = await user.getIdToken();
+  const headers = { Authorization: 'Bearer ' + token };
+  const init = { method: options.method || 'GET', headers };
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(options.body);
+  }
+  const res = await fetch(API_BASE + path, init);
+  let payload = {};
+  try { payload = await res.json(); } catch (_) {}
+  if (!res.ok) {
+    if (payload.conflict || res.status === 409) {
+      throw new Error('فيه نسخة أحدث محفوظة من جهاز آخر. احتفظنا بتعديلات هذا الجهاز ولم نستبدل النسخة الأحدث. لا تمسح بيانات المتصفح.');
+    }
+    throw new Error(payload.error || ('HTTP ' + res.status));
+  }
+  return payload;
+};
+const startApiPolling = (generation, uid) => {
+  let running = false;
+  const timer = setInterval(async () => {
+    if (running || generation !== authGeneration || auth.currentUser?.uid !== uid || !isAuthorized) return;
+    running = true;
+    try {
+      await apiRequest('/api/me');
+      const remote = await apiRequest('/api/book');
+      const remoteTime = Number(remote.updatedAt || 0);
+      const remoteRevision = Number(remote.revision || 0);
+      if (remote.exists && remote.data &&
+          (remoteTime > lastRemoteUpdatedAt || remoteRevision > lastRemoteRevision) &&
+          !localDirty && !applyingRemote) {
+        applyingRemote = true;
+        try {
+          window.setKhrData(remote.data);
+          window.persistLocalBook(remote.data, false);
+          lastRemoteUpdatedAt = remoteTime;
+          lastRemoteRevision = Number(remote.revision || 0);
+        } finally { applyingRemote = false; }
+        sst('ok');
+      }
+    } catch (err) {
+      if (isReadOnly && err.message === 'Forbidden' && generation === authGeneration) {
+        stopSync();
+        currentUid = null; currentOwnerUid = null; isAuthorized = false; isReadOnly = false;
+        db = emptyBook(); R();
+        lockSite('تم إلغاء صلاحية حساب العرض والطباعة. سجّل الدخول بعد الحصول على صلاحية جديدة.');
+        signOut(auth).catch(signOutErr => console.error('Viewer revoke sign-out:', signOutErr));
+      } else {
+        console.warn('Turso sync polling:', err);
+      }
+    } finally { running = false; }
+  }, 5000);
+  stopWatch = () => clearInterval(timer);
+};
+
 const gateStatus = msg => {
   const a = document.getElementById('gateStatus');
   const b = document.getElementById('googleStatus');
@@ -1661,23 +1722,24 @@ try {
 
   window.firebaseSaveNow = async () => {
     const user = auth?.currentUser;
-    if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) {
+    if (!isAuthorized || isReadOnly || !user || applyingRemote) {
       throw new Error('لا يوجد اتصال بحساب Google المعتمد. سجّل الدخول وانتظر اكتمال المزامنة ثم أعد المحاولة.');
     }
     const uid = user.uid;
     const dataToSave = window.getKhrData();
     try {
       sst('sv');
-      await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
-        data: dataToSave, updatedAt: Date.now(), ownerEmail: user.email
-      });
+      const saved = await apiRequest('/api/book', { method: 'PUT', body: { data: dataToSave, expectedRevision: lastRemoteRevision } });
       if (auth.currentUser?.uid !== uid || !isAuthorized) throw new Error('تغير الحساب أثناء الحفظ. أعد المحاولة.');
+      window.persistLocalBook(dataToSave, false);
+      lastRemoteUpdatedAt = Number(saved.updatedAt || Date.now());
+      lastRemoteRevision = Number(saved.revision || (lastRemoteRevision + 1));
       sst('ok');
       return true;
     } catch (err) {
-      console.error('Firestore immediate save:', err);
+      console.error('Turso immediate save:', err);
       sst('er');
-      throw new Error('فشل الحفظ على Firebase: ' + (err.code || err.message));
+      throw new Error('فشل الحفظ على قاعدة البيانات: ' + (err.message || 'خطأ غير معروف'));
     }
   };
 
@@ -1698,7 +1760,7 @@ try {
 
   window.firebaseSave = () => {
     const user = auth?.currentUser;
-    if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) return;
+    if (!isAuthorized || isReadOnly || !user || applyingRemote) return;
     const uid = user.uid;
     const dataToSave = window.getKhrData();
     window.persistLocalBook(dataToSave, true);
@@ -1708,17 +1770,18 @@ try {
       if (!isAuthorized || applyingRemote || auth.currentUser?.uid !== uid) return;
       try {
         sst('sv');
-        await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
-          data: dataToSave,
-          updatedAt: Date.now(),
-          ownerEmail: user.email
-        });
-        if (auth.currentUser?.uid === uid && isAuthorized) { localDirty = false; window.persistLocalBook(dataToSave, false); sst('ok'); }
+        const saved = await apiRequest('/api/book', { method: 'PUT', body: { data: dataToSave, expectedRevision: lastRemoteRevision } });
+        if (auth.currentUser?.uid === uid && isAuthorized) {
+          window.persistLocalBook(dataToSave, false);
+          lastRemoteUpdatedAt = Number(saved.updatedAt || Date.now());
+          lastRemoteRevision = Number(saved.revision || (lastRemoteRevision + 1));
+          sst('ok');
+        }
       } catch (err) {
-        console.error('Firestore save:', err);
+        console.error('Turso save:', err);
         if (auth.currentUser?.uid === uid) {
           sst('er');
-          status('تعذر حفظ البيانات. راجع قواعد أمان Firebase: ' + (err.code || err.message));
+          status('تعذر حفظ البيانات على قاعدة البيانات: ' + (err.message || 'خطأ غير معروف'));
         }
       }
     }, 650);
@@ -1735,31 +1798,30 @@ try {
 
   window.createViewerAccount = async email => {
     if (!isAuthorized || isReadOnly || !auth.currentUser) throw new Error('يجب تسجيل الدخول بالحساب الأساسي');
-    const normalized = String(email||'').trim().toLowerCase();
+    const normalized = String(email || '').trim().toLowerCase();
     if (!/^[^\s@]+@gmail\.com$/.test(normalized)) throw new Error('بريد Gmail غير صحيح');
     if (ALLOWED_EMAILS.has(normalized)) throw new Error('هذا البريد من الحسابات الأساسية الأربعة ولا يمكن ربطه كحساب فرعي');
-    const target = doc(cloud,'viewerAccess',normalized);
-    const existing = await getDoc(target);
-    if (existing.exists()) throw new Error('هذا البريد مرتبط بالفعل بحساب آخر أو موجود مسبقًا. ألغِ ارتباطه أولًا.');
-    await setDoc(target,{ownerUid:currentOwnerUid,ownerEmail:auth.currentUser.email,viewerEmail:normalized,active:true,createdAt:Date.now()});
+    await apiRequest('/api/viewers', { method: 'POST', body: { email: normalized } });
   };
   window.loadViewerAccountsCloud = async () => {
     if (!isAuthorized || isReadOnly || !currentOwnerUid) return [];
-    const snap = await getDocs(query(collection(cloud,'viewerAccess'),where('ownerUid','==',currentOwnerUid)));
-    return snap.docs.map(d=>({email:d.id,...d.data()})).filter(x=>x.active!==false).sort((a,b)=>a.email.localeCompare(b.email));
+    const result = await apiRequest('/api/viewers');
+    return result.viewers || [];
   };
   window.revokeViewerAccountCloud = async email => {
     if (!isAuthorized || isReadOnly || !currentOwnerUid) throw new Error('غير مصرح');
-    const target=doc(cloud,'viewerAccess',String(email||'').trim().toLowerCase());
-    const snap=await getDoc(target);
-    if(!snap.exists()||snap.data().ownerUid!==currentOwnerUid)throw new Error('الحساب غير تابع لهذا الحساب الأساسي');
-    await deleteDoc(target);
+    const normalized = String(email || '').trim().toLowerCase();
+    await apiRequest('/api/viewers?email=' + encodeURIComponent(normalized), { method: 'DELETE' });
   };
   onAuthStateChanged(auth, async user => {
     const generation = ++authGeneration;
     stopSync();
+    lastRemoteUpdatedAt = 0;
+    lastRemoteRevision = 0;
     currentUid = null;
+    currentOwnerUid = null;
     isAuthorized = false;
+    isReadOnly = false;
     db = emptyBook();
     R();
     lockSite('جارٍ التحقق من الحساب…');
@@ -1778,123 +1840,116 @@ try {
       return;
     }
 
-    let ownerUid = null;
-    if (ALLOWED_EMAILS.has(email)) {
-      ownerUid = user.uid;
-      isReadOnly = false;
-    } else {
-      try {
-        const link = await getDoc(doc(cloud,'viewerAccess',email));
-        if (link.exists() && link.data().active === true && link.data().viewerEmail === email && typeof link.data().ownerUid === 'string') {
-          ownerUid = link.data().ownerUid;
-          isReadOnly = true;
-        }
-      } catch (linkErr) { console.error('Viewer authorization lookup:',linkErr); }
-      if (!ownerUid) {
-        buttons(null);
-        await rejectUser(user, 'هذا الحساب غير مصرح له. اطلب من الحساب الأساسي إضافته للعرض والطباعة.');
-        return;
-      }
-    }
-
-    const uid = user.uid;
-    currentUid = uid;
-    currentOwnerUid = ownerUid;
-    // Keep the application locked until the owner's notebook is loaded.
-    isAuthorized = false;
-    const ref = doc(cloud, 'users', ownerUid, 'account', 'main');
-    localBookKey = 'sina-pure-offline-v1:' + ownerUid;
-    localDirty = readLocalDirty(localBookKey);
     try {
-      const snap = await getDoc(ref);
-      if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
-      if (!snap.exists()) {
-        const localCopy = readLocalBook(localBookKey);
-        if (localCopy) {
-          db = localCopy;
-          if (navigator.onLine) {
-            await setDoc(ref, { data: localCopy, updatedAt: Date.now(), ownerEmail: email });
-            localDirty = false;
-          } else localDirty = readLocalDirty(localBookKey);
-        } else {
-          if (!navigator.onLine) throw new Error('offline-no-cached-account');
-          await setDoc(ref, { data: emptyBook(), updatedAt: Date.now(), ownerEmail: email });
-          db = emptyBook();
+      const me = await apiRequest('/api/me');
+      if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
+
+      const uid = user.uid;
+      const ownerUid = me.ownerUid;
+      isReadOnly = me.readOnly === true;
+      currentUid = uid;
+      currentOwnerUid = ownerUid;
+      localBookKey = 'sina-pure-offline-v1:' + ownerUid;
+      localDirty = !isReadOnly && readLocalDirty(localBookKey);
+      const localCopy = readLocalBook(localBookKey);
+
+      let remoteBook = await apiRequest('/api/book');
+
+      if (me.isAdmin === true) {
+        let legacyData;
+        let legacyViewers = [];
+        let legacyBookRead = false;
+
+        try {
+          const legacySnap = await getDoc(doc(cloud, 'users', ownerUid, 'account', 'main'));
+          legacyBookRead = true;
+          if (legacySnap.exists()) legacyData = legacySnap.data().data;
+        } catch (legacyErr) {
+          console.error('Legacy Firebase book read:', legacyErr);
+          if (!remoteBook.exists && !localCopy) {
+            throw new Error('تعذر قراءة النسخة القديمة من Firebase. لم ننشئ دفترًا جديدًا حتى لا نفقد بياناتك.');
+          }
         }
-        R();
-      } else {
-        const remote = snap.data().data;
-        const localCopy = readLocalBook(localBookKey);
-        db = localDirty && localCopy ? localCopy : (remote && typeof remote === 'object' ? remote : (localCopy || emptyBook()));
-        R();
+
+        try {
+          const legacyViewerSnap = await getDocs(query(
+            collection(cloud, 'viewerAccess'),
+            where('ownerUid', '==', ownerUid)
+          ));
+          legacyViewers = legacyViewerSnap.docs
+            .map(item => ({
+              email: item.id,
+              createdAt: item.data().createdAt || Date.now(),
+              active: item.data().active
+            }))
+            .filter(item => item.email && item.active !== false && !ALLOWED_EMAILS.has(item.email.toLowerCase()));
+        } catch (legacyViewerErr) {
+          console.error('Legacy Firebase viewer migration:', legacyViewerErr);
+          throw new Error('تعذر قراءة حسابات العرض القديمة. لم نكمل الترحيل حتى نحافظ على صلاحيات الأشخاص.');
+        }
+
+        if (!remoteBook.exists) {
+          if (!legacyBookRead && !localCopy) {
+            throw new Error('لم نتمكن من التأكد من وجود نسخة قديمة أو محلية. أوقفنا الترحيل للحفاظ على البيانات.');
+          }
+          const initialData = localDirty && localCopy
+            ? localCopy
+            : (legacyData && typeof legacyData === 'object' ? legacyData : (localCopy || emptyBook()));
+          await apiRequest('/api/migrate', {
+            method: 'POST',
+            body: { data: initialData, viewers: legacyViewers }
+          });
+          remoteBook = await apiRequest('/api/book');
+        } else if (legacyViewers.length) {
+          await apiRequest('/api/migrate', {
+            method: 'POST',
+            body: { viewers: legacyViewers }
+          });
+        }
       }
+
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
+      if (!remoteBook.exists && !isReadOnly) {
+        throw new Error('لم يتم العثور على دفتر الحساب بعد الترحيل. لم نغيّر النسخة القديمة.');
+      }
+
+      lastRemoteUpdatedAt = Number(remoteBook.updatedAt || 0);
+      lastRemoteRevision = Number(remoteBook.revision || 0);
+      const remoteData = remoteBook.data;
+      db = localDirty && localCopy && !isReadOnly
+        ? localCopy
+        : (remoteData && typeof remoteData === 'object' ? remoteData : (localCopy || emptyBook()));
+      R();
+
       isAuthorized = true;
       window.persistLocalBook(db, localDirty);
       buttons(user);
       unlockSite(user);
-      stopWatch = onSnapshot(ref, snapshot => {
-        if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || localDirty || auth.currentUser?.uid !== uid || !isAuthorized) return;
-        const remote = snapshot.data().data;
-        if (remote) {
-          applyingRemote = true;
-          try { window.setKhrData(remote); window.persistLocalBook(remote, false); localDirty = false; }
-          finally { applyingRemote = false; }
-          sst('ok');
-        }
-      }, err => {
-        console.error('Firestore listener:', err);
-        if (generation === authGeneration) {
-          sst('er');
-          status('تعذرت المزامنة. راجع قواعد أمان Firebase: ' + (err.code || err.message));
-        }
-      });
+      startApiPolling(generation, uid);
       sst(localDirty && !navigator.onLine ? 'off' : 'ok');
-      status((localDirty ? 'توجد تعديلات محفوظة على الجهاز وستتم مزامنتها. ' : '') + (isReadOnly?'دخول عرض وطباعة: ':'تم تسجيل الدخول والمزامنة: ') + email);
+      status((localDirty ? 'توجد تعديلات محفوظة على الجهاز وستتم مزامنتها. ' : '') +
+        (isReadOnly ? 'دخول عرض وطباعة: ' : 'تم تسجيل الدخول والمزامنة: ') + email);
       if (localDirty && navigator.onLine && !isReadOnly) window.firebaseSave();
-      if (isReadOnly) {
-        const viewerLinkRef = doc(cloud,'viewerAccess',email);
-        stopViewerWatch = onSnapshot(viewerLinkRef, linkSnapshot => {
-          const linkData = linkSnapshot.exists() ? linkSnapshot.data() : null;
-          if (!linkData || linkData.active !== true || linkData.ownerUid !== currentOwnerUid) {
-            stopSync(); currentUid = null; currentOwnerUid = null; isAuthorized = false; isReadOnly = false;
-            db = emptyBook(); R(); lockSite('تم إلغاء صلاحية حساب العرض والطباعة. سجّل الدخول بعد الحصول على صلاحية جديدة.');
-            signOut(auth).catch(err=>console.error('Viewer revoke sign-out:',err));
-          }
-        }, linkErr => {
-          console.error('Viewer access listener:',linkErr);
-          stopSync(); currentUid = null; currentOwnerUid = null; isAuthorized = false; isReadOnly = false;
-          db = emptyBook(); R(); lockSite('تعذر التحقق من صلاحية العرض. سجّل الدخول مرة أخرى.');
-          signOut(auth).catch(err=>console.error('Viewer access error sign-out:',err));
-        });
-      }
     } catch (err) {
-      applyingRemote = false;
       console.error('Account sync:', err);
-      if (generation === authGeneration) {
-        const localCopy = localBookKey ? readLocalBook(localBookKey) : null;
-        if (localCopy && ALLOWED_EMAILS.has(email)) {
-          db = localCopy; R(); isAuthorized = true; isReadOnly = false; localDirty = readLocalDirty(localBookKey);
-          buttons(user); unlockSite(user); sst('off');
-          status('أنت تعمل على النسخة المحفوظة في الجهاز. ستتم المزامنة تلقائيًا عند عودة الإنترنت.');
-          stopWatch = onSnapshot(ref, snapshot => {
-            if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || localDirty || auth.currentUser?.uid !== uid || !isAuthorized) return;
-            const remote = snapshot.data().data;
-            if (remote) {
-              applyingRemote = true;
-              try { window.setKhrData(remote); window.persistLocalBook(remote, false); }
-              finally { applyingRemote = false; }
-              sst('ok');
-            }
-          }, watchErr => { console.warn('Offline recovery listener:', watchErr); });
-        } else if (!navigator.onLine) {
-          db = emptyBook(); R();
-          lockSite('لا توجد نسخة محفوظة على هذا الجهاز بعد. اتصل بالإنترنت مرة واحدة لفتح دفتر الحسابات وحفظ نسخة محلية.');
-          sst('off');
-        } else {
-          await rejectUser(user, 'تعذر تحميل دفتر الحسابات. تأكد من اتصال الإنترنت وقواعد أمان Firebase.');
-          sst('er');
-        }
+      if (generation !== authGeneration) return;
+      const localCopy = localBookKey ? readLocalBook(localBookKey) : null;
+      if (localCopy && ALLOWED_EMAILS.has(email)) {
+        db = localCopy;
+        R();
+        isAuthorized = true;
+        isReadOnly = false;
+        currentUid = user.uid;
+        currentOwnerUid = user.uid;
+        localDirty = readLocalDirty(localBookKey);
+        buttons(user);
+        unlockSite(user);
+        sst('off');
+        status('أنت تعمل على النسخة المحفوظة في الجهاز. ستتم المزامنة تلقائيًا عند عودة الاتصال.');
+        startApiPolling(generation, user.uid);
+      } else {
+        await rejectUser(user, err.message || 'تعذر تحميل دفتر الحسابات. تأكد من الاتصال ثم حاول مرة أخرى.');
+        sst('er');
       }
     }
   });
