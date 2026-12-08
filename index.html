@@ -1064,7 +1064,24 @@ function addAccountBatch(s,p){
  for(const v of items){if(fs.some(f=>f.req&&!v[f.k]))return alert('أكمل البيانات المطلوبة');if(v.qty!==undefined&&v.qty!==''&&(!Number.isFinite(+v.qty)||+v.qty<=0))return alert('راجع الكميات والأعداد');if(v.price!==undefined&&v.price!==''&&(!Number.isFinite(+v.price)||+v.price<0))return alert('راجع الأسعار والمبالغ');if(v.disc!==undefined&&v.disc!==''&&(!Number.isFinite(+v.disc)||+v.disc<0||+v.disc>100))return alert('الخصم من 0 إلى 100%')}
  const bid=Date.now();items.forEach((v,i)=>{if(s.id==='nafar'){if(v.type!=='حضور')v.price='';else{const n=effectiveOperationPrice(s,{...v,date,price:''});v.price=n==null?'':Number(n);if(v.price!=='')v.priceSource='automatic'}}else if(v.price!==undefined&&v.price===''){const n=effectiveOperationPrice(s,{...v,date,price:''});if(n!==''&&n!=null){v.price=Number(n);v.priceSource='automatic';v.manualPrice=false}}else if(v.price!==undefined){v.priceSource='manual';v.manualPrice=true}p.e.push({k:'op',id:bid+i,date,...v,batchId:bid,batchLabel:title,manualPrice:v.manualPrice===true})});m.remove();save();R();toast('تم حفظ المجموعة كاملة ✓')};
 }
-function addParty(s){modal('إضافة '+s.p,[{k:'name',l:'الاسم',t:'txt',req:1}],v=>P(s).push({id:Date.now(),name:v.name,e:[]}),'إضافة')}
+function addParty(s){
+ const m=document.createElement('div');m.className='md';
+ m.innerHTML=`<div><b>إضافة عدة ${esc(s.p)} مرة واحدة</b><p style="color:var(--m);font-size:13px;margin:8px 0">اكتب اسم كل ${esc(s.p)} في سطر مستقل.</p><label>الأسماء</label><textarea id="partyNames" rows="8" style="height:190px;font:inherit;font-size:15px;resize:vertical" placeholder="الاسم الأول&#10;الاسم الثاني&#10;الاسم الثالث"></textarea><small id="partyCount" style="display:block;color:var(--m);margin-top:6px">عدد الأسماء: 0</small><div class="bar" style="margin-top:14px"><button type="button" class="btn" id="partySave" style="flex:1">إضافة الكل</button><button type="button" class="btn au" id="partyCancel">إلغاء</button></div></div>`;
+ document.body.appendChild(m);
+ const names=m.querySelector('#partyNames'),count=m.querySelector('#partyCount'),saveButton=m.querySelector('#partySave');
+ const getNames=()=>names.value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ names.addEventListener('input',()=>{count.textContent='عدد الأسماء: '+getNames().length});
+ m.querySelector('#partyCancel').onclick=()=>m.remove();
+ saveButton.onclick=()=>{
+  if(saveButton.disabled)return;
+  const list=getNames();
+  if(!list.length){alert('اكتب اسم شخص واحد على الأقل');names.focus();return}
+  saveButton.disabled=true;
+  const people=P(s),base=Date.now();
+  list.forEach((name,i)=>people.push({id:base+i,name,e:[]}));
+  m.remove();save();R();
+ };
+}
 function addOp(s,p){
  const fields=s.f.map(f=>{if(f.k!=='price')return f;const t=s.f.find(x=>x.k==='type')?.o?.[0]||'';if(['jal','nawala','khar','buy','sales'].includes(s.id))return {...f,v:db.pr[s.id+':'+t]??db.pr[s.id+':'+(t==='كاسات'?'كسات':t)]??''};return f});
  const preview=v=>{if(s.id==='gear')return numVal(v.qty);if(s.id==='nafar')return v.type==='حضور'?numVal(effectiveOperationPrice(s,{type:v.type,date:v.date||today(),price:0})):0;if(s.calc)return s.calc(v);const q=v.qty!==undefined&&v.qty!==''?numVal(v.qty):1;const d=Math.min(100,Math.max(0,Number(v.disc)||0));return q*numVal(v.price)*(1-d/100)};
