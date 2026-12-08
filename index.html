@@ -1536,373 +1536,54 @@ window.googleLogin=()=>window.firebaseLogin&&window.firebaseLogin();
 window.googleLogout=()=>window.firebaseLogout&&window.firebaseLogout();
 </script>
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  getRedirectResult, onAuthStateChanged, signOut, setPersistence,
-  browserLocalPersistence
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {
-  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, onSnapshot, deleteDoc, getDocs, query, where, collection
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-
-const firebaseConfig = {
-  apiKey: 'AIzaSyDHLmLZGqSloGIkHtofYuAqdX_AdzZW6jA',
-  authDomain: 'sina-pure.firebaseapp.com',
-  projectId: 'sina-pure',
-  messagingSenderId: '33166435438',
-  appId: '1:33166435438:web:bc8cc2cfe88776fa85727f',
-  measurementId: 'G-K22JYXERS7'
-};
-
-const ALLOWED_EMAILS = new Set([
-  'mahehoud012@gmail.com',
-  'hawaryfresh10@gmail.com',
-  'm27046790@gmail.com',
-  'sinapurefoods@gmail.com'
-]);
-let auth, cloud, stopWatch = null, stopViewerWatch = null, saveTimer = null;
-let localBookKey = null, localDirty = false;
-let applyingRemote = false, currentUid = null, currentOwnerUid = null, authGeneration = 0;
-let lastUser = null, isAuthorized = false, isReadOnly = false;
-const emptyBook = () => ({ d: {}, pr: {} });
-const gateStatus = msg => {
-  const a = document.getElementById('gateStatus');
-  const b = document.getElementById('googleStatus');
-  if (a) a.textContent = msg;
-  if (b) b.textContent = msg;
-};
-const lockSite = message => {
-  isAuthorized = false; isReadOnly = false; currentOwnerUid = null;
-  document.body.classList.remove('viewer-mode');
-  document.body.classList.add('auth-locked');
-  gateStatus(message || 'سجّل الدخول بحساب Google معتمد للمتابعة.');
-};
-const unlockSite = user => {
-  isAuthorized = true;
-  document.body.classList.toggle('viewer-mode', isReadOnly);
-  document.body.classList.remove('auth-locked');
-  const label = user?.email || 'حساب Google';
-  gateStatus('تم التحقق من الحساب: ' + label);
-};
-const status = msg => gateStatus(msg);
-const buttons = user => {
-  lastUser = user || null;
-  const login = document.getElementById('googleLogin');
-  const logout = document.getElementById('googleLogout');
-  if (login) login.style.display = user && isAuthorized ? 'none' : 'inline-block';
-  if (logout) logout.style.display = user && isAuthorized ? 'inline-block' : 'none';
-  if (user && isAuthorized) status('تم تسجيل الدخول: ' + (user.email || 'حساب Google'));
-};
-const stopSync = () => {
-  if (stopWatch) { stopWatch(); stopWatch = null; }
-  if (stopViewerWatch) { stopViewerWatch(); stopViewerWatch = null; }
-  clearTimeout(saveTimer);
-};
-
-try {
-  const app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  try {
-    cloud = initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  } catch (cacheErr) {
-    console.warn('Persistent Firestore cache unavailable; using memory cache:', cacheErr);
-    cloud = initializeFirestore(app, { ignoreUndefinedProperties: true });
-  }
-  await setPersistence(auth, browserLocalPersistence);
-
-  const rejectUser = async (user, reason) => {
-    stopSync();
-    currentUid = null;
-    db = emptyBook();
-    R();
-    lockSite(reason);
-    try { await signOut(auth); } catch (e) { console.error('Rejected account sign-out:', e); }
-  };
-
-  window.firebaseLogin = async () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    status('جارٍ فتح حسابات Google…');
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (err) {
-      console.error('Google popup sign-in:', err);
-      const fallback = ['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported','auth/operation-not-supported'];
-      if (fallback.includes(err.code)) {
-        try {
-          const redirectProvider = new GoogleAuthProvider();
-          redirectProvider.setCustomParameters({ prompt: 'select_account' });
-          await signInWithRedirect(auth, redirectProvider);
-          return;
-        } catch (redirectErr) { err = redirectErr; }
-      }
-      status('تعذر تسجيل الدخول: ' + (err.code || err.message));
-      alert('تعذر تسجيل الدخول: ' + (err.code || err.message));
-    }
-  };
-
-  window.refreshGoogleUI = () => buttons(lastUser);
-  try { await getRedirectResult(auth); }
-  catch (err) { console.error('Google redirect result:', err); status('تعذر إكمال تسجيل الدخول: ' + (err.code || err.message)); }
-
-  window.firebaseLogout = async () => {
-    try {
-      stopSync();
-      db = emptyBook();
-      R();
-      lockSite('تم تسجيل الخروج. بيانات الحساب محفوظة في قاعدة البيانات.');
-      await signOut(auth);
-    } catch (err) {
-      console.error('Firebase sign-out:', err);
-      alert('تعذر تسجيل الخروج: ' + (err.code || err.message));
-    }
-  };
-
-  window.firebaseSaveNow = async () => {
-    const user = auth?.currentUser;
-    if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) {
-      throw new Error('لا يوجد اتصال بحساب Google المعتمد. سجّل الدخول وانتظر اكتمال المزامنة ثم أعد المحاولة.');
-    }
-    const uid = user.uid;
-    const dataToSave = window.getKhrData();
-    try {
-      sst('sv');
-      await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
-        data: dataToSave, updatedAt: Date.now(), ownerEmail: user.email
-      });
-      if (auth.currentUser?.uid !== uid || !isAuthorized) throw new Error('تغير الحساب أثناء الحفظ. أعد المحاولة.');
-      sst('ok');
-      return true;
-    } catch (err) {
-      console.error('Firestore immediate save:', err);
-      sst('er');
-      throw new Error('فشل الحفظ على Firebase: ' + (err.code || err.message));
-    }
-  };
-
-  window.persistLocalBook = (data, dirty = true) => {
-    if (!localBookKey || !isAuthorized || isReadOnly) return;
-    try {
-      localStorage.setItem(localBookKey, JSON.stringify(data || emptyBook()));
-      if (dirty) { localDirty = true; localStorage.setItem(localBookKey + ':dirty', '1'); }
-      else { localDirty = false; localStorage.setItem(localBookKey + ':dirty', '0'); }
-      if (!navigator.onLine) sst('off');
-    } catch (err) { console.error('Local offline backup:', err); }
-  };
-  const readLocalBook = key => {
-    try { const raw = localStorage.getItem(key); if (!raw) return null; const value = JSON.parse(raw); return value && typeof value === 'object' ? value : null; }
-    catch (err) { console.warn('Local offline backup could not be read:', err); return null; }
-  };
-  const readLocalDirty = key => { try { return localStorage.getItem(key + ':dirty') === '1'; } catch (_) { return false; } };
-
-  window.firebaseSave = () => {
-    const user = auth?.currentUser;
-    if (!isAuthorized || isReadOnly || !user || !cloud || applyingRemote) return;
-    const uid = user.uid;
-    const dataToSave = window.getKhrData();
-    window.persistLocalBook(dataToSave, true);
-    if (!navigator.onLine) { sst('off'); return; }
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      if (!isAuthorized || applyingRemote || auth.currentUser?.uid !== uid) return;
-      try {
-        sst('sv');
-        await setDoc(doc(cloud, 'users', uid, 'account', 'main'), {
-          data: dataToSave,
-          updatedAt: Date.now(),
-          ownerEmail: user.email
-        });
-        if (auth.currentUser?.uid === uid && isAuthorized) { localDirty = false; window.persistLocalBook(dataToSave, false); sst('ok'); }
-      } catch (err) {
-        console.error('Firestore save:', err);
-        if (auth.currentUser?.uid === uid) {
-          sst('er');
-          status('تعذر حفظ البيانات. راجع قواعد أمان Firebase: ' + (err.code || err.message));
-        }
-      }
-    }, 650);
-  };
-
-  window.addEventListener('online', () => {
-    if (!isAuthorized && auth?.currentUser) { window.location.reload(); return; }
-    if (isAuthorized && !isReadOnly && localDirty) {
-      status('عاد الاتصال. جارٍ مزامنة التعديلات المحفوظة…');
-      window.firebaseSave();
-    }
-  });
-  window.addEventListener('offline', () => { if (isAuthorized) sst('off'); });
-
-  window.createViewerAccount = async email => {
-    if (!isAuthorized || isReadOnly || !auth.currentUser) throw new Error('يجب تسجيل الدخول بالحساب الأساسي');
-    const normalized = String(email||'').trim().toLowerCase();
-    if (!/^[^\s@]+@gmail\.com$/.test(normalized)) throw new Error('بريد Gmail غير صحيح');
-    if (ALLOWED_EMAILS.has(normalized)) throw new Error('هذا البريد من الحسابات الأساسية الأربعة ولا يمكن ربطه كحساب فرعي');
-    const target = doc(cloud,'viewerAccess',normalized);
-    const existing = await getDoc(target);
-    if (existing.exists()) throw new Error('هذا البريد مرتبط بالفعل بحساب آخر أو موجود مسبقًا. ألغِ ارتباطه أولًا.');
-    await setDoc(target,{ownerUid:currentOwnerUid,ownerEmail:auth.currentUser.email,viewerEmail:normalized,active:true,createdAt:Date.now()});
-  };
-  window.loadViewerAccountsCloud = async () => {
-    if (!isAuthorized || isReadOnly || !currentOwnerUid) return [];
-    const snap = await getDocs(query(collection(cloud,'viewerAccess'),where('ownerUid','==',currentOwnerUid)));
-    return snap.docs.map(d=>({email:d.id,...d.data()})).filter(x=>x.active!==false).sort((a,b)=>a.email.localeCompare(b.email));
-  };
-  window.revokeViewerAccountCloud = async email => {
-    if (!isAuthorized || isReadOnly || !currentOwnerUid) throw new Error('غير مصرح');
-    const target=doc(cloud,'viewerAccess',String(email||'').trim().toLowerCase());
-    const snap=await getDoc(target);
-    if(!snap.exists()||snap.data().ownerUid!==currentOwnerUid)throw new Error('الحساب غير تابع لهذا الحساب الأساسي');
-    await deleteDoc(target);
-  };
-  onAuthStateChanged(auth, async user => {
-    const generation = ++authGeneration;
-    stopSync();
-    currentUid = null;
-    isAuthorized = false;
-    db = emptyBook();
-    R();
-    lockSite('جارٍ التحقق من الحساب…');
-
-    if (!user) {
-      buttons(null);
-      sst('off');
-      lockSite('سجّل الدخول بحساب Google معتمد للمتابعة.');
-      return;
-    }
-
-    const email = (user.email || '').toLowerCase().trim();
-    if (!user.emailVerified) {
-      buttons(null);
-      await rejectUser(user, 'يجب تأكيد البريد الإلكتروني قبل الدخول.');
-      return;
-    }
-
-    let ownerUid = null;
-    if (ALLOWED_EMAILS.has(email)) {
-      ownerUid = user.uid;
-      isReadOnly = false;
-    } else {
-      try {
-        const link = await getDoc(doc(cloud,'viewerAccess',email));
-        if (link.exists() && link.data().active === true && link.data().viewerEmail === email && typeof link.data().ownerUid === 'string') {
-          ownerUid = link.data().ownerUid;
-          isReadOnly = true;
-        }
-      } catch (linkErr) { console.error('Viewer authorization lookup:',linkErr); }
-      if (!ownerUid) {
-        buttons(null);
-        await rejectUser(user, 'هذا الحساب غير مصرح له. اطلب من الحساب الأساسي إضافته للعرض والطباعة.');
-        return;
-      }
-    }
-
-    const uid = user.uid;
-    currentUid = uid;
-    currentOwnerUid = ownerUid;
-    // Keep the application locked until the owner's notebook is loaded.
-    isAuthorized = false;
-    const ref = doc(cloud, 'users', ownerUid, 'account', 'main');
-    localBookKey = 'sina-pure-offline-v1:' + ownerUid;
-    localDirty = readLocalDirty(localBookKey);
-    try {
-      const snap = await getDoc(ref);
-      if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
-      if (!snap.exists()) {
-        const localCopy = readLocalBook(localBookKey);
-        if (localCopy) {
-          db = localCopy;
-          if (navigator.onLine) {
-            await setDoc(ref, { data: localCopy, updatedAt: Date.now(), ownerEmail: email });
-            localDirty = false;
-          } else localDirty = readLocalDirty(localBookKey);
-        } else {
-          if (!navigator.onLine) throw new Error('offline-no-cached-account');
-          await setDoc(ref, { data: emptyBook(), updatedAt: Date.now(), ownerEmail: email });
-          db = emptyBook();
-        }
-        R();
-      } else {
-        const remote = snap.data().data;
-        const localCopy = readLocalBook(localBookKey);
-        db = localDirty && localCopy ? localCopy : (remote && typeof remote === 'object' ? remote : (localCopy || emptyBook()));
-        R();
-      }
-      if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
-      isAuthorized = true;
-      window.persistLocalBook(db, localDirty);
-      buttons(user);
-      unlockSite(user);
-      stopWatch = onSnapshot(ref, snapshot => {
-        if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || localDirty || auth.currentUser?.uid !== uid || !isAuthorized) return;
-        const remote = snapshot.data().data;
-        if (remote) {
-          applyingRemote = true;
-          try { window.setKhrData(remote); window.persistLocalBook(remote, false); localDirty = false; }
-          finally { applyingRemote = false; }
-          sst('ok');
-        }
-      }, err => {
-        console.error('Firestore listener:', err);
-        if (generation === authGeneration) {
-          sst('er');
-          status('تعذرت المزامنة. راجع قواعد أمان Firebase: ' + (err.code || err.message));
-        }
-      });
-      sst(localDirty && !navigator.onLine ? 'off' : 'ok');
-      status((localDirty ? 'توجد تعديلات محفوظة على الجهاز وستتم مزامنتها. ' : '') + (isReadOnly?'دخول عرض وطباعة: ':'تم تسجيل الدخول والمزامنة: ') + email);
-      if (localDirty && navigator.onLine && !isReadOnly) window.firebaseSave();
-      if (isReadOnly) {
-        const viewerLinkRef = doc(cloud,'viewerAccess',email);
-        stopViewerWatch = onSnapshot(viewerLinkRef, linkSnapshot => {
-          const linkData = linkSnapshot.exists() ? linkSnapshot.data() : null;
-          if (!linkData || linkData.active !== true || linkData.ownerUid !== currentOwnerUid) {
-            stopSync(); currentUid = null; currentOwnerUid = null; isAuthorized = false; isReadOnly = false;
-            db = emptyBook(); R(); lockSite('تم إلغاء صلاحية حساب العرض والطباعة. سجّل الدخول بعد الحصول على صلاحية جديدة.');
-            signOut(auth).catch(err=>console.error('Viewer revoke sign-out:',err));
-          }
-        }, linkErr => {
-          console.error('Viewer access listener:',linkErr);
-          stopSync(); currentUid = null; currentOwnerUid = null; isAuthorized = false; isReadOnly = false;
-          db = emptyBook(); R(); lockSite('تعذر التحقق من صلاحية العرض. سجّل الدخول مرة أخرى.');
-          signOut(auth).catch(err=>console.error('Viewer access error sign-out:',err));
-        });
-      }
-    } catch (err) {
-      applyingRemote = false;
-      console.error('Account sync:', err);
-      if (generation === authGeneration) {
-        const localCopy = localBookKey ? readLocalBook(localBookKey) : null;
-        if (localCopy && ALLOWED_EMAILS.has(email)) {
-          db = localCopy; R(); isAuthorized = true; isReadOnly = false; localDirty = readLocalDirty(localBookKey);
-          buttons(user); unlockSite(user); sst('off');
-          status('أنت تعمل على النسخة المحفوظة في الجهاز. ستتم المزامنة تلقائيًا عند عودة الإنترنت.');
-          stopWatch = onSnapshot(ref, snapshot => {
-            if (generation !== authGeneration || !snapshot.exists() || snapshot.metadata.hasPendingWrites || applyingRemote || localDirty || auth.currentUser?.uid !== uid || !isAuthorized) return;
-            const remote = snapshot.data().data;
-            if (remote) {
-              applyingRemote = true;
-              try { window.setKhrData(remote); window.persistLocalBook(remote, false); }
-              finally { applyingRemote = false; }
-              sst('ok');
-            }
-          }, watchErr => { console.warn('Offline recovery listener:', watchErr); });
-        } else if (!navigator.onLine) {
-          db = emptyBook(); R();
-          lockSite('لا توجد نسخة محفوظة على هذا الجهاز بعد. اتصل بالإنترنت مرة واحدة لفتح دفتر الحسابات وحفظ نسخة محلية.');
-          sst('off');
-        } else {
-          await rejectUser(user, 'تعذر تحميل دفتر الحسابات. تأكد من اتصال الإنترنت وقواعد أمان Firebase.');
-          sst('er');
-        }
-      }
-    }
-  });
-} catch (err) {
-  console.error('Firebase initialization:', err);
-  sst('er');
-  lockSite('خطأ في تهيئة تسجيل الدخول: ' + (err.code || err.message));
-}
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+const firebaseConfig={apiKey:'AIzaSyDHLmLZGqSloGIkHtofYuAqdX_AdzZW6jA',authDomain:'sina-pure.firebaseapp.com',projectId:'sina-pure',messagingSenderId:'33166435438',appId:'1:33166435438:web:bc8cc2cfe88776fa85727f',measurementId:'G-K22JYXERS7'};
+const API='https://sina-pure-api-2026.sinapurefoods.workers.dev';
+const ALLOWED_EMAILS=new Set(['mahehoud012@gmail.com','hawaryfresh10@gmail.com','m27046790@gmail.com','sinapurefoods@gmail.com']);
+let auth,stopWatch=null,saveTimer=null,localBookKey=null,localDirty=false,applyingRemote=false,currentUid=null,currentOwnerUid=null,authGeneration=0,lastUser=null,isAuthorized=false,isReadOnly=false,lastRemoteUpdatedAt=0;
+const emptyBook=()=>({d:{},pr:{}});
+const gateStatus=m=>{const a=document.getElementById('gateStatus'),b=document.getElementById('googleStatus');if(a)a.textContent=m;if(b)b.textContent=m};
+const lockSite=m=>{isAuthorized=false;isReadOnly=false;currentOwnerUid=null;document.body.classList.remove('viewer-mode');document.body.classList.add('auth-locked');gateStatus(m||'سجّل الدخول بحساب Google معتمد للمتابعة.')};
+const unlockSite=u=>{isAuthorized=true;document.body.classList.toggle('viewer-mode',isReadOnly);document.body.classList.remove('auth-locked');gateStatus('تم التحقق من الحساب: '+(u?.email||'حساب Google'))};
+const status=m=>gateStatus(m);
+const buttons=u=>{lastUser=u||null;const a=document.getElementById('googleLogin'),b=document.getElementById('googleLogout');if(a)a.style.display=u&&isAuthorized?'none':'inline-block';if(b)b.style.display=u&&isAuthorized?'inline-block':'none';if(u&&isAuthorized)status('تم تسجيل الدخول: '+(u.email||'حساب Google'))};
+const stopSync=()=>{if(stopWatch){clearInterval(stopWatch);stopWatch=null}clearTimeout(saveTimer)};
+const api=async(path,opt={})=>{const u=auth?.currentUser;if(!u)throw Error('انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.');const token=await u.getIdToken();const r=await fetch(API+path,{method:opt.method||'GET',headers:{Authorization:'Bearer '+token,...(opt.body?{'Content-Type':'application/json'}:{})},body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});const raw=await r.text();let j={};try{j=raw?JSON.parse(raw):{}}catch(_){j={error:raw||'استجابة غير مفهومة'}}if(!r.ok)throw Error(j.error||j.message||('HTTP '+r.status));return j};
+try{
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);
+ const rejectUser=async(u,m)=>{stopSync();currentUid=null;db=emptyBook();R();lockSite(m);try{await signOut(auth)}catch(e){console.error('sign out:',e)}};
+ window.firebaseLogin=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});status('جارٍ فتح حسابات Google…');try{await signInWithPopup(auth,p)}catch(e){console.error('Google sign-in:',e);if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported','auth/operation-not-supported'].includes(e.code)){try{const q=new GoogleAuthProvider();q.setCustomParameters({prompt:'select_account'});await signInWithRedirect(auth,q);return}catch(x){e=x}}status('تعذر تسجيل الدخول: '+(e.code||e.message));alert('تعذر تسجيل الدخول: '+(e.code||e.message))}};
+ window.refreshGoogleUI=()=>buttons(lastUser);try{await getRedirectResult(auth)}catch(e){console.error('redirect result:',e);status('تعذر إكمال تسجيل الدخول: '+(e.code||e.message))}
+ window.firebaseLogout=async()=>{try{stopSync();db=emptyBook();R();lockSite('تم تسجيل الخروج. بيانات الحساب محفوظة في Cloudflare D1.');await signOut(auth)}catch(e){console.error(e);alert('تعذر تسجيل الخروج: '+(e.code||e.message))}};
+ window.persistLocalBook=(d,dirty=true)=>{if(!localBookKey||!isAuthorized||isReadOnly)return;try{localStorage.setItem(localBookKey,JSON.stringify(d||emptyBook()));localDirty=!!dirty;localStorage.setItem(localBookKey+':dirty',dirty?'1':'0');if(!navigator.onLine)sst('off')}catch(e){console.error('Local backup:',e)}};
+ const readLocalBook=k=>{try{const x=localStorage.getItem(k);if(!x)return null;const v=JSON.parse(x);return v&&typeof v==='object'?v:null}catch(e){return null}};
+ const readLocalDirty=k=>{try{return localStorage.getItem(k+':dirty')==='1'}catch(_){return false}};
+ window.firebaseSaveNow=async()=>{const u=auth?.currentUser;if(!isAuthorized||isReadOnly||!u||applyingRemote)throw Error('لا يوجد اتصال بحساب Google المعتمد.');const uid=u.uid,d=window.getKhrData();try{sst('sv');await api('/api/account',{method:'PUT',body:{data:d}});if(auth.currentUser?.uid!==uid||!isAuthorized)throw Error('تغير الحساب أثناء الحفظ.');lastRemoteUpdatedAt=Date.now();window.persistLocalBook(d,false);sst('ok');return true}catch(e){console.error('D1 immediate save:',e);sst('er');throw Error('فشل الحفظ على Cloudflare D1: '+e.message)}};
+ window.firebaseSave=()=>{const u=auth?.currentUser;if(!isAuthorized||isReadOnly||!u||applyingRemote)return;const uid=u.uid,d=window.getKhrData();window.persistLocalBook(d,true);if(!navigator.onLine){sst('off');return}clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{if(!isAuthorized||applyingRemote||auth.currentUser?.uid!==uid)return;try{sst('sv');await api('/api/account',{method:'PUT',body:{data:d}});if(auth.currentUser?.uid===uid&&isAuthorized){lastRemoteUpdatedAt=Date.now();window.persistLocalBook(d,false);sst('ok')}}catch(e){console.error('D1 save:',e);if(auth.currentUser?.uid===uid){sst('er');status('تعذر الحفظ في Cloudflare D1: '+e.message)}}},650)};
+ window.addEventListener('online',()=>{if(!isAuthorized&&auth?.currentUser){window.location.reload();return}if(isAuthorized&&!isReadOnly&&localDirty){status('عاد الاتصال. جارٍ مزامنة التعديلات المحفوظة…');window.firebaseSave()}});
+ window.addEventListener('offline',()=>{if(isAuthorized)sst('off')});
+ window.createViewerAccount=async email=>{if(!isAuthorized||isReadOnly||!auth.currentUser)throw Error('يجب تسجيل الدخول بالحساب الأساسي');const e=String(email||'').trim().toLowerCase();if(!/^[^\s@]+@gmail\.com$/.test(e))throw Error('بريد Gmail غير صحيح');if(ALLOWED_EMAILS.has(e))throw Error('هذا البريد من الحسابات الأساسية الأربعة ولا يمكن ربطه كحساب فرعي');await api('/api/viewers',{method:'POST',body:{email:e}})};
+ window.loadViewerAccountsCloud=async()=>{if(!isAuthorized||isReadOnly||!currentOwnerUid)return[];const r=await api('/api/viewers');return(Array.isArray(r.viewers)?r.viewers:Array.isArray(r)?r:[]).map(x=>typeof x==='string'?{email:x}:x).filter(x=>x.email).sort((a,b)=>a.email.localeCompare(b.email))};
+ window.revokeViewerAccountCloud=async email=>{if(!isAuthorized||isReadOnly||!currentOwnerUid)throw Error('غير مصرح');await api('/api/viewers?email='+encodeURIComponent(String(email||'').trim().toLowerCase()),{method:'DELETE'})};
+ onAuthStateChanged(auth,async u=>{
+  const gen=++authGeneration;stopSync();currentUid=null;isAuthorized=false;db=emptyBook();R();lockSite('جارٍ التحقق من الحساب…');
+  if(!u){buttons(null);sst('off');lockSite('سجّل الدخول بحساب Google معتمد للمتابعة.');return}
+  const email=(u.email||'').toLowerCase().trim();if(!u.emailVerified){buttons(null);await rejectUser(u,'يجب تأكيد البريد الإلكتروني قبل الدخول.');return}
+  const uid=u.uid;currentUid=uid;localBookKey=null;localDirty=false;isReadOnly=false;
+  try{
+   // D1 is the only cloud data store. Existing Firestore/local data is intentionally not migrated.
+   const first=await api('/api/account');if(gen!==authGeneration||auth.currentUser?.uid!==uid)return;
+   if(!['owner','viewer'].includes(first.role))throw Error('هذا الحساب غير مصرح له.');
+   isReadOnly=first.role==='viewer';currentOwnerUid=isReadOnly?null:uid;localBookKey='sina-pure-offline-v1:'+(isReadOnly?'viewer:'+email:uid);localDirty=readLocalDirty(localBookKey);
+   if(first.data&&typeof first.data==='object'){db=first.data;lastRemoteUpdatedAt=Number(first.updatedAt||Date.now())}
+   else{if(isReadOnly)throw Error('لا يوجد دفتر مرتبط بحساب العرض.');db=emptyBook();await api('/api/account',{method:'PUT',body:{data:db}});lastRemoteUpdatedAt=Date.now()}
+   if(gen!==authGeneration||auth.currentUser?.uid!==uid)return;R();isAuthorized=true;window.persistLocalBook(db,false);buttons(u);unlockSite(u);sst('ok');status((isReadOnly?'دخول عرض وطباعة: ':'تم تسجيل الدخول والمزامنة مع Cloudflare D1: ')+email);
+   stopWatch=setInterval(async()=>{if(gen!==authGeneration||auth.currentUser?.uid!==uid||!isAuthorized||!navigator.onLine)return;try{const latest=await api('/api/account');if(gen!==authGeneration||auth.currentUser?.uid!==uid)return;if(isReadOnly&&latest.role!=='viewer')throw Error('تم إلغاء صلاحية حساب العرض.');if(latest.role==='viewer')isReadOnly=true;const stamp=Number(latest.updatedAt||0);if(stamp>lastRemoteUpdatedAt&&!localDirty&&latest.data&&typeof latest.data==='object'){applyingRemote=true;try{window.setKhrData(latest.data);window.persistLocalBook(latest.data,false);lastRemoteUpdatedAt=stamp}finally{applyingRemote=false}sst('ok')}}catch(e){console.warn('D1 polling:',e);if(isReadOnly&&gen===authGeneration){stopSync();await rejectUser(u,'تم إلغاء صلاحية حساب العرض أو تعذر التحقق منها.')}else if(gen===authGeneration){sst('er');status('تعذر الاتصال بقاعدة بيانات Cloudflare D1: '+e.message)}}},15000);
+   if(localDirty&&navigator.onLine&&!isReadOnly)window.firebaseSave();
+  }catch(e){console.error('D1 account sync:',e);if(gen===authGeneration){const key='sina-pure-offline-v1:'+uid,copy=readLocalBook(key);if(copy&&ALLOWED_EMAILS.has(email)){localBookKey=key;db=copy;R();isAuthorized=true;isReadOnly=false;currentOwnerUid=uid;localDirty=readLocalDirty(key);buttons(u);unlockSite(u);sst('off');status('أنت تعمل على النسخة المحفوظة على الجهاز. ستتم المزامنة عند عودة الاتصال.')}else if(!navigator.onLine){db=emptyBook();R();lockSite('لا توجد نسخة محفوظة على هذا الجهاز بعد. اتصل بالإنترنت مرة واحدة لفتح دفتر الحسابات.');sst('off')}else{await rejectUser(u,'تعذر تحميل دفتر الحسابات من Cloudflare D1: '+e.message);sst('er')}}}
+ });
+}catch(e){console.error('Authentication initialization:',e);sst('er');lockSite('خطأ في تهيئة تسجيل الدخول: '+(e.code||e.message))}
 </script>
 <script>
 // PWA shell: install prompt and offline app-shell caching.
