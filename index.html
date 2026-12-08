@@ -1667,6 +1667,7 @@ try{
  });
 }catch(e){console.error('Authentication initialization:',e);sst('er');lockSite('خطأ في تهيئة تسجيل الدخول: '+(e.code||e.message))}
 </script>
+<script>
 // تحكم موحّد بلوحة المفاتيح: Enter يحفظ النموذج المفتوح، ويفعّل الحفظ في كل أقسام التطبيق.
 document.addEventListener('keydown',event=>{
  if(event.key!=='Enter'||event.isComposing||event.shiftKey||event.ctrlKey||event.altKey)return;
