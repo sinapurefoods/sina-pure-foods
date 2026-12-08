@@ -1646,7 +1646,7 @@ function inventoryRows(){
  return [...keys.values()].map(x=>{
   const o=opening[x.key]||{qty:0,value:0};x.qty=Number(o.qty)||0;x.value=Number(o.value)||0;
   x.moves.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
-  x.moves.forEach(m=>{if(m.dir>0){x.inQty+=m.qty;if(m.hasPrice){const cost=m.qty*m.price;x.value+=cost;x.qty+=m.qty}}else{x.outQty+=m.qty;x.qty-=m.qty;if(x.qty>0&&x.value>0)x.value=Math.max(0,x.value-m.qty*(x.value/(x.qty+m.qty)));else if(x.qty<=0)x.value=0}});
+  x.moves.forEach(m=>{if(m.dir>0){x.inQty+=m.qty;x.qty+=m.qty;if(m.hasPrice)x.value+=m.qty*m.price}else{x.outQty+=m.qty;const before=x.qty;x.qty-=m.qty;if(before>0&&x.value>0)x.value=Math.max(0,x.value-m.qty*(x.value/before));else if(x.qty<=0)x.value=0}});
   adjustments.filter(a=>a.type===x.type&&(a.grade||'')===x.grade).forEach(a=>{x.qty+=Number(a.qty)||0;if(Number(a.value))x.value+=Number(a.value)});
   x.avg=x.qty>0?x.value/x.qty:0;return x;
  }).sort((a,b)=>a.type.localeCompare(b.type,'ar')||a.grade.localeCompare(b.grade,'ar'));
