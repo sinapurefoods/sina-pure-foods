@@ -1452,6 +1452,21 @@ async function saveQuickPrice(){
   console.error('saveQuickPrice:',err);
   db=backup;
   R();
+// دعم Enter بشكل موحّد في نماذج التطبيق وعمليات الإدخال.
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Enter'||event.isComposing||event.shiftKey||event.ctrlKey||event.altKey)return;
+ const field=event.target;
+ if(!field?.matches('input,select')||field.disabled||field.readOnly)return;
+ if(field.type==='button'||field.type==='submit')return;
+ const modal=field.closest('.md');
+ const form=field.closest('form');
+ const saveButton=modal?.querySelector('#ok,#abSave,[data-enter-save],button[type="submit"]')
+   ||form?.querySelector('#ok,[data-enter-save],button[type="submit"],input[type="submit"]');
+ if(!saveButton||saveButton.disabled)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ saveButton.click();
+},true);
   alert('لم يتم حفظ السعر. '+(err?.message||'حدث خطأ غير معروف')+' — تأكد من اتصال الإنترنت وتسجيل الدخول، ثم حاول مرة أخرى.');
  }finally{
   if(saveButton){saveButton.disabled=false;saveButton.textContent='حفظ السعر وتطبيقه على الخانات الفارغة'}
