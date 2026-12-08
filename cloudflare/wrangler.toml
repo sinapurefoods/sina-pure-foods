@@ -1,0 +1,11 @@
+name = "sina-pure-foods-api"
+main = "worker.js"
+compatibility_date = "2026-12-08"
+
+[vars]
+FIREBASE_PROJECT_ID = "sina-pure"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sina-pure-db"
+database_id = "PASTE_YOUR_EXISTING_D1_DATABASE_ID_HERE"
