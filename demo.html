@@ -785,6 +785,31 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
 }
 
 .price-fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:28px}.price-fold>summary::-webkit-details-marker{display:none}.price-fold>summary::before{content:'▸';font-size:16px;color:var(--m);display:inline-block;transition:transform .15s}.price-fold[open]>summary::before{content:'▾'}.price-fold>summary:focus-visible{outline:2px solid var(--au);outline-offset:3px;border-radius:5px}
+
+/* DEMO FIX: keep the full navigation visible on phones so the customer can enter data */
+@media(max-width:700px){
+  body>nav#nav{
+    position:relative!important;
+    inset:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    max-height:42vh!important;
+    height:auto!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    display:block!important;
+    transform:none!important;
+    visibility:visible!important;
+    opacity:1!important;
+    z-index:4!important;
+    padding:12px 10px!important;
+    border-radius:0 0 14px 14px!important;
+    box-shadow:0 4px 14px rgba(0,0,0,.18)!important;
+  }
+  body>nav#nav a{display:flex!important;visibility:visible!important}
+  body>.top .menu{display:none!important}
+  body>main#main{width:100%!important;max-width:none!important;margin:0!important}
+}
 </style><script>
 /* Detect Android phones reliably, including installed apps and "desktop site" mode. */
 (function(){
