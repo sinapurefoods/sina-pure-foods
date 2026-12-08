@@ -1092,6 +1092,11 @@ function addAccountBatch(s,p){
  const refresh=()=>{let sum=0,known=false;rows.querySelectorAll('.sales-batch-row').forEach(r=>{const v={};fs.forEach(f=>v[f.k]=val(r,f.k));const n=total(v);r.querySelector('.sb-total').textContent=n==null?'غير محدد':fm(n);if(n!=null){sum+=Number(n)||0;known=true}});m.querySelector('#abTotal').textContent=known?fm(sum):'غير محدد'};
  const add=()=>{const r=document.createElement('div');r.className='sales-batch-row';r.style.gridTemplateColumns=`repeat(${fs.length+2},minmax(105px,1fr))`;
  r.innerHTML=fs.map(f=>f.t==='sel'?'<label><select data-f="'+esc(f.k)+'">'+(f.o||[]).map(o=>'<option>'+esc(o)+'</option>').join('')+'</select></label>':'<label><input data-f="'+esc(f.k)+'" type="'+(f.t==='num'?'number':'text')+'" '+(f.t==='num'?'min="0" step="any" inputmode="decimal"':'')+' placeholder="'+esc(f.l)+'" value="'+esc(f.k==='price'?'':(f.v??''))+'"></label>').join('')+'<b class="sb-total">—</b><button type="button" class="btn l sb-remove">✕</button>';rows.appendChild(r);
+ if(s.id==='sales'){
+  const typeEl=r.querySelector('[data-f="type"]'),gradeEl=r.querySelector('[data-f="grade"]');
+  const syncGrade=()=>{if(!typeEl||!gradeEl)return;const choices=typeEl.value==='فريش (صادر)'?['بلدي','فرنساوي']:GR;const previous=gradeEl.value;gradeEl.innerHTML=choices.map(x=>'<option>'+esc(x)+'</option>').join('');if(choices.includes(previous))gradeEl.value=previous};
+  syncGrade();typeEl?.addEventListener('change',syncGrade);
+ }
  const auto=()=>{const el=r.querySelector('[data-f="price"]');if(el&&!el.dataset.manual){const v={};fs.forEach(f=>v[f.k]=val(r,f.k));const n=effectiveOperationPrice(s,{...v,date:m.querySelector('#abDate').value,price:''});el.value=n==null?'':n}refresh()};
  r.querySelectorAll('input,select').forEach(el=>{el.addEventListener('input',()=>{if(el.dataset.f==='price')el.dataset.manual='1';refresh()});el.addEventListener('change',()=>{if(el.tagName==='SELECT')auto()})});
  r.querySelector('.sb-remove').onclick=()=>{r.remove();if(!rows.children.length)add();refresh()};auto()};
