@@ -1795,6 +1795,7 @@ try {
       }
       if (generation !== authGeneration || auth.currentUser?.uid !== uid) return;
       isAuthorized = true;
+      window.persistLocalBook(db, false);
       buttons(user);
       unlockSite(user);
       stopWatch = onSnapshot(ref, snapshot => {
