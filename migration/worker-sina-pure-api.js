@@ -128,15 +128,22 @@ async function handle(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (request.method === "OPTIONS") {
     if (origin && origin !== SITE_ORIGIN) return response({ ok: false, error: "Origin not allowed" }, 403, "");
-    return response({ ok: true }, 204, SITE_ORIGIN);
+    const headers = new Headers({
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Max-Age": "86400",
+      "Vary": "Origin"
+    });
+    if (origin === SITE_ORIGIN) headers.set("Access-Control-Allow-Origin", SITE_ORIGIN);
+    return new Response(null, { status: 204, headers: headers });
   }
   if (origin && origin !== SITE_ORIGIN) return response({ ok: false, error: "Origin not allowed" }, 403, "");
   if (url.pathname === "/health" && request.method === "GET") return response({ ok: true, service: "sina-pure-api" }, 200, origin);
 
-  await ensureSchema(env);
   let identity;
   try { identity = await verifyFirebaseToken(request); }
   catch (_) { return response({ ok: false, error: "Unauthorized" }, 401, origin); }
+  await ensureSchema(env);
   let access;
   try { access = await resolveAccess(env, identity); }
   catch (_) { return response({ ok: false, error: "Forbidden" }, 403, origin); }
@@ -145,6 +152,45 @@ async function handle(request, env) {
     return response({ ok: true, uid: identity.uid, email: identity.email,
       ownerUid: access.ownerUid, isAdmin: access.isAdmin, readOnly: access.readOnly }, 200, origin);
   }
+  if (url.pathname === "/api/migrate" && request.method === "POST") {
+    if (!access.isAdmin || access.ownerUid !== identity.uid) {
+      return response({ ok: false, error: "Not allowed" }, 403, origin);
+    }
+    const length = Number(request.headers.get("Content-Length") || 0);
+    if (length > 5 * 1024 * 1024) return response({ ok: false, error: "Migration payload is too large" }, 413, origin);
+    let body;
+    try { body = await request.json(); }
+    catch (_) { return response({ ok: false, error: "Invalid JSON" }, 400, origin); }
+    if (!isObject(body)) return response({ ok: false, error: "Invalid migration payload" }, 400, origin);
+
+    let bookImported = false;
+    if (body.data !== undefined) {
+      if (!isObject(body.data)) return response({ ok: false, error: "Invalid book data" }, 400, origin);
+      const serialized = JSON.stringify(body.data);
+      if (serialized.length > 5 * 1024 * 1024) return response({ ok: false, error: "Book is too large" }, 413, origin);
+      const existing = await tursoExecute(env,
+        "SELECT owner_uid FROM books WHERE owner_uid = ? LIMIT 1", [textArg(identity.uid)]);
+      if (!existing.rows || existing.rows.length === 0) {
+        const inserted = await tursoExecute(env,
+          "INSERT OR IGNORE INTO books (owner_uid, data, updated_at, owner_email) VALUES (?, ?, ?, ?)",
+          [textArg(identity.uid), textArg(serialized), integerArg(Date.now()), textArg(identity.email)]);
+        bookImported = Number(inserted.affected_row_count || 0) === 1;
+      }
+    }
+
+    let viewersImported = 0;
+    const viewerList = Array.isArray(body.viewers) ? body.viewers.slice(0, 500) : [];
+    for (const item of viewerList) {
+      const email = String(item && (item.email || item.viewerEmail) || "").trim().toLowerCase();
+      if (!/^[^\\s@]+@gmail\\.com$/.test(email) || ALLOWED_EMAILS.has(email)) continue;
+      const inserted = await tursoExecute(env,
+        "INSERT OR IGNORE INTO viewers (viewer_email, owner_uid, owner_email, active, created_at) VALUES (?, ?, ?, 1, ?)",
+        [textArg(email), textArg(identity.uid), textArg(identity.email), integerArg(Number(item.createdAt) || Date.now())]);
+      viewersImported += Number(inserted.affected_row_count || 0);
+    }
+    return response({ ok: true, bookImported: bookImported, viewersImported: viewersImported }, 200, origin);
+  }
+
   if (url.pathname === "/api/book" && request.method === "GET") {
     const result = await tursoExecute(env, "SELECT data, updated_at FROM books WHERE owner_uid = ? LIMIT 1", [textArg(access.ownerUid)]);
     const row = result.rows && result.rows[0];
