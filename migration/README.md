@@ -56,5 +56,5 @@ Routes:
 1. Deploy the Worker source from `migration/worker-sina-pure-api.js` to the separate test Worker, keeping the same two Turso bindings.
 2. Confirm `GET /health` returns success.
 3. Confirm a primary Google-authenticated session can call `GET /api/me`, read `GET /api/book`, and perform a test save with revision checks.
-4. Publish this branch only to a preview environment, not the live GitHub Pages branch, and test the migration flow with a backup.
+4. Do not open a real primary account on a preview build before cutover: the first login imports the current Firestore book into the configured Turso database. If a preview test is needed, use a separate test Turso database and test data.
 5. Do not merge this branch until all account, viewer, offline, and cross-device tests pass.
