@@ -1568,7 +1568,7 @@ let lastUser = null, isAuthorized = false, isReadOnly = false;
 const emptyBook = () => ({ d: {}, pr: {} });
 
 const API_BASE = 'https://sina-pure-api-test.sinapurefoods.workers.dev';
-let lastRemoteUpdatedAt = 0;
+let lastRemoteUpdatedAt = 0, lastRemoteRevision = 0;
 const apiRequest = async (path, options = {}) => {
   const user = auth?.currentUser;
   if (!user) throw new Error('سجّل الدخول أولاً.');
@@ -1600,6 +1600,7 @@ const startApiPolling = (generation, uid) => {
           window.setKhrData(remote.data);
           window.persistLocalBook(remote.data, false);
           lastRemoteUpdatedAt = remoteTime;
+          lastRemoteRevision = Number(remote.revision || 0);
         } finally { applyingRemote = false; }
         sst('ok');
       }
@@ -1720,10 +1721,11 @@ try {
     const dataToSave = window.getKhrData();
     try {
       sst('sv');
-      await apiRequest('/api/book', { method: 'PUT', body: { data: dataToSave } });
+      const saved = await apiRequest('/api/book', { method: 'PUT', body: { data: dataToSave, expectedRevision: lastRemoteRevision } });
       if (auth.currentUser?.uid !== uid || !isAuthorized) throw new Error('تغير الحساب أثناء الحفظ. أعد المحاولة.');
       window.persistLocalBook(dataToSave, false);
-      lastRemoteUpdatedAt = Date.now();
+      lastRemoteUpdatedAt = Number(saved.updatedAt || Date.now());
+      lastRemoteRevision = Number(saved.revision || (lastRemoteRevision + 1));
       sst('ok');
       return true;
     } catch (err) {
@@ -1760,10 +1762,11 @@ try {
       if (!isAuthorized || applyingRemote || auth.currentUser?.uid !== uid) return;
       try {
         sst('sv');
-        await apiRequest('/api/book', { method: 'PUT', body: { data: dataToSave } });
+        const saved = await apiRequest('/api/book', { method: 'PUT', body: { data: dataToSave, expectedRevision: lastRemoteRevision } });
         if (auth.currentUser?.uid === uid && isAuthorized) {
           window.persistLocalBook(dataToSave, false);
-          lastRemoteUpdatedAt = Date.now();
+          lastRemoteUpdatedAt = Number(saved.updatedAt || Date.now());
+          lastRemoteRevision = Number(saved.revision || (lastRemoteRevision + 1));
           sst('ok');
         }
       } catch (err) {
@@ -1897,6 +1900,7 @@ try {
       }
 
       lastRemoteUpdatedAt = Number(remoteBook.updatedAt || 0);
+      lastRemoteRevision = Number(remoteBook.revision || 0);
       const remoteData = remoteBook.data;
       db = localDirty && localCopy && !isReadOnly
         ? localCopy
