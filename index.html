@@ -1867,8 +1867,12 @@ try {
             where('ownerUid', '==', ownerUid)
           ));
           legacyViewers = legacyViewerSnap.docs
-            .map(item => ({ email: item.id, createdAt: item.data().createdAt || Date.now() }))
-            .filter(item => item.email && !ALLOWED_EMAILS.has(item.email.toLowerCase()));
+            .map(item => ({
+              email: item.id,
+              createdAt: item.data().createdAt || Date.now(),
+              active: item.data().active
+            }))
+            .filter(item => item.email && item.active !== false && !ALLOWED_EMAILS.has(item.email.toLowerCase()));
         } catch (legacyViewerErr) {
           console.error('Legacy Firebase viewer migration:', legacyViewerErr);
           throw new Error('تعذر قراءة حسابات العرض القديمة. لم نكمل الترحيل حتى نحافظ على صلاحيات الأشخاص.');
