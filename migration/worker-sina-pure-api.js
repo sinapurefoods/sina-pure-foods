@@ -106,7 +106,14 @@ async function tursoExecute(env, sql, args) {
 async function ensureSchema(env) {
   if (!schemaReady) {
     schemaReady = (async function () {
-      await tursoExecute(env, "CREATE TABLE IF NOT EXISTS books (owner_uid TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL, owner_email TEXT NOT NULL)", []);
+      await tursoExecute(env, "CREATE TABLE IF NOT EXISTS books (owner_uid TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL, owner_email TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1)", []);
+      const columns = await tursoExecute(env, "PRAGMA table_info(books)", []);
+      const hasRevision = (columns.rows || []).some(function (row) {
+        return String(cellValue(row[1])) === "revision";
+      });
+      if (!hasRevision) {
+        await tursoExecute(env, "ALTER TABLE books ADD COLUMN revision INTEGER NOT NULL DEFAULT 1", []);
+      }
       await tursoExecute(env, "CREATE TABLE IF NOT EXISTS viewers (viewer_email TEXT PRIMARY KEY, owner_uid TEXT NOT NULL, owner_email TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)", []);
     })().catch(function (err) { schemaReady = null; throw err; });
   }
@@ -196,13 +203,13 @@ async function handle(request, env) {
   }
 
   if (url.pathname === "/api/book" && request.method === "GET") {
-    const result = await tursoExecute(env, "SELECT data, updated_at FROM books WHERE owner_uid = ? LIMIT 1", [textArg(access.ownerUid)]);
+    const result = await tursoExecute(env, "SELECT data, updated_at, revision FROM books WHERE owner_uid = ? LIMIT 1", [textArg(access.ownerUid)]);
     const row = result.rows && result.rows[0];
-    if (!row) return response({ ok: true, exists: false, data: null, updatedAt: null }, 200, origin);
+    if (!row) return response({ ok: true, exists: false, data: null, updatedAt: null, revision: 0 }, 200, origin);
     let data;
     try { data = JSON.parse(String(cellValue(row[0]))); }
     catch (_) { return response({ ok: false, error: "Stored data is invalid" }, 500, origin); }
-    return response({ ok: true, exists: true, data: data, updatedAt: Number(cellValue(row[1])) }, 200, origin);
+    return response({ ok: true, exists: true, data: data, updatedAt: Number(cellValue(row[1])), revision: Number(cellValue(row[2]) || 1) }, 200, origin);
   }
   if (url.pathname === "/api/book" && request.method === "PUT") {
     if (!access.isAdmin || access.ownerUid !== identity.uid) return response({ ok: false, error: "Read-only account" }, 403, origin);
@@ -213,10 +220,18 @@ async function handle(request, env) {
     if (!isObject(body) || !isObject(body.data)) return response({ ok: false, error: "Invalid book data" }, 400, origin);
     const serialized = JSON.stringify(body.data);
     if (serialized.length > 5 * 1024 * 1024) return response({ ok: false, error: "Book is too large" }, 413, origin);
-    await tursoExecute(env,
-      "INSERT INTO books (owner_uid, data, updated_at, owner_email) VALUES (?, ?, ?, ?) ON CONFLICT(owner_uid) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, owner_email = excluded.owner_email",
-      [textArg(access.ownerUid), textArg(serialized), integerArg(Date.now()), textArg(identity.email)]);
-    return response({ ok: true, saved: true }, 200, origin);
+    const expectedRevision = Number(body.expectedRevision);
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+      return response({ ok: false, error: "A valid expected revision is required" }, 400, origin);
+    }
+    const updatedAt = Date.now();
+    const saved = await tursoExecute(env,
+      "INSERT INTO books (owner_uid, data, updated_at, owner_email, revision) VALUES (?, ?, ?, ?, 1) ON CONFLICT(owner_uid) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, owner_email = excluded.owner_email, revision = books.revision + 1 WHERE books.revision = ?",
+      [textArg(access.ownerUid), textArg(serialized), integerArg(updatedAt), textArg(identity.email), integerArg(expectedRevision)]);
+    if (Number(saved.affected_row_count || 0) !== 1) {
+      return response({ ok: false, error: "Revision conflict. Reload the latest book before saving.", conflict: true }, 409, origin);
+    }
+    return response({ ok: true, saved: true, updatedAt: updatedAt, revision: expectedRevision + 1 }, 200, origin);
   }
   if (url.pathname === "/api/viewers" && request.method === "GET") {
     if (!access.isAdmin || access.ownerUid !== identity.uid) return response({ ok: false, error: "Not allowed" }, 403, origin);
