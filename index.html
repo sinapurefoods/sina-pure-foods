@@ -131,7 +131,8 @@ nav a:hover{transform:translateX(-4px)}
 .person-metric b{font-size:25px;color:#d5b65c;overflow-wrap:anywhere}
 .person-balance{min-height:166px;border:2px solid #e4d7a4;border-radius:20px;background:#f5f0dc;color:#193d29;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;text-align:center;margin-top:16px;padding:16px}
 .person-balance small{font-size:20px;color:#89988b}
-.person-balance b{font-size:30px;color:#8c6b1e}
+.person-balance b{font-size:30px;color:#16803d}.net-value{color:#16803d!important}
+.barrel-history{margin:16px 0 0;text-align:right}.barrel-history h3{margin:4px 0 12px;color:var(--g)}.barrel-summary{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.barrel-summary span{flex:1 1 135px;background:var(--bg);border:1px solid var(--b);border-radius:9px;padding:10px;text-align:center;font-size:13px}.barrel-summary b{display:block;font-size:18px;color:var(--g)}.barrel-summary .net-value{color:#16803d}
 .person-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
 .person-actions .btn{min-height:76px;font-size:18px;padding:12px 8px}
 @media(min-width:1100px){
@@ -1244,9 +1245,9 @@ function detail(s,p){
     `:`
      <div class="person-metric"><small>إجمالي الحساب (العمليات المسعّرة)</small><b>${fm(x.t)}</b></div><div class="person-metric"><small>عمليات معلّقة بلا سعر</small><b>${fm(x.pending||0)}</b></div>
      ${s.pay?`<div class="person-metric"><small>المدفوع</small><b>${fm(x.pd)}</b></div>`:''}
-     <div class="person-metric"><small>${s.pay?lbl:'إجمالي العمليات'}</small><b>${fm(s.pay?x.n:x.t)}</b></div>
+     <div class="person-metric"><small>${s.pay?lbl:'إجمالي العمليات'}</small><b class="${s.pay?'net-value':''}">${fm(s.pay?x.n:x.t)}</b></div>
     `}
-    ${s.id==='sales'?(()=>{const b=salesBarrelTotals(p);return `<div class="person-metric"><small>براميل سلّمناها للعميل</small><b>${fm(b.out)}</b></div><div class="person-metric"><small>براميل استلمناها من العميل</small><b>${fm(b.inside)}</b></div><div class="person-metric"><small>${b.balance>0?'براميل متبقية على العميل':b.balance<0?'براميل متبقية للعميل عندنا':'رصيد البراميل'}</small><b>${fm(Math.abs(b.balance))}</b></div>`})():s.id==='buy'?(()=>{const b=purchaseBarrelTotals(p);return `<div class="person-metric"><small>براميل استلمناها من المورد</small><b>${fm(b.received)}</b></div><div class="person-metric"><small>براميل رجّعناها للمورد</small><b>${fm(b.returned)}</b></div><div class="person-metric"><small>${b.balance>0?'براميل متبقية للمورد عندنا':b.balance<0?'براميل متبقية لنا عند المورد':'رصيد البراميل'}</small><b>${fm(Math.abs(b.balance))}</b></div>`})():''}
+
     ${s.id==='nafar'?`<div class="person-metric"><small>عدد أيام الحضور</small><b>${fm(p.e.filter(e=>e.k!=='pay'&&e.type==='حضور').length)}</b></div>`:''}
     ${s.id==='khar'?`
      <div class="person-metric"><small>إجمالي عدد البراميل</small><b>${fm(p.e.filter(e=>e.k!=='pay').reduce((a,e)=>a+(+e.qty||0),0))}</b></div>
@@ -1256,7 +1257,8 @@ function detail(s,p){
      ${['هارت','كاسات','حشو'].map(t=>`<div class="person-metric"><small>عدد ${t}</small><b>${fm(p.e.filter(e=>e.k!=='pay'&&e.type===t).reduce((a,e)=>a+(+e.qty||0),0))}</b></div>`).join('')}
     `:''}
    </div>
-   ${s.pay?`<div class="person-balance"><small>الحساب المتبقي</small><b class="${x.n>0?'bad':'ok'}">${fm(x.n)}</b></div>`:''}
+   ${s.pay?`<div class="person-balance"><small>الحساب المتبقي</small><b class="net-value">${fm(x.n)}</b></div>`:''}
+   \${['sales','buy'].includes(s.id)?(()=>{const sales=s.id==='sales',rows=(p.e||[]).filter(e=>e.k!=='pay'&&(sales?(numVal(e.barrelsOut)||numVal(e.barrelsIn)):(numVal(e.barrelsReceived)||numVal(e.barrelsReturned)))).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.id||0)-(b.id||0));let balance=0;const body=rows.map(e=>{const received=sales?numVal(e.barrelsOut):numVal(e.barrelsReceived),returned=sales?numVal(e.barrelsIn):numVal(e.barrelsReturned);balance+=received-returned;return \`<tr><td>\${esc(dayDate(e.date)||'—')}</td><td>\${fm(received)}</td><td>\${fm(returned)}</td><td class="ledger-amount">\${fm(Math.abs(balance))} <small class="ledger-note">\${balance>0?(sales?'على العميل':'للمورد عندنا'):balance<0?(sales?'للعميل عندنا':'لنا عند المورد'):'متوازن'}</small></td><td class="ledger-actions"><button class="btn" onclick="editE('\${s.id}',\${p.id},\${e.id})">تعديل</button> <button class="btn l" onclick="delE('\${s.id}',\${p.id},\${e.id})">✕</button></td></tr>\`}).join(''),totals=sales?salesBarrelTotals(p):purchaseBarrelTotals(p);return \`<div class="card barrel-history"><h3>🛢️ سجل حساب البراميل</h3><div class="barrel-summary"><span>إجمالي \${sales?'التسليم':'الاستلام'}: <b>\${fm(sales?totals.out:totals.received)}</b></span><span>إجمالي \${sales?'الاستلام من العميل':'اللي رجّعناه للمورد'}: <b>\${fm(sales?totals.inside:totals.returned)}</b></span><span>الرصيد: <b class="net-value">\${fm(Math.abs(totals.balance))}</b></span></div><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>التاريخ</th><th>\${sales?'سلّمنا للعميل':'استلمنا من المورد'}</th><th>\${sales?'استلمنا من العميل':'رجّعنا للمورد'}</th><th>الرصيد بعد الحركة</th><th>إجراءات</th></tr></thead><tbody>\${body||'<tr><td colspan="5" class="ledger-empty">لا توجد حركات براميل حتى الآن</td></tr>'}</tbody></table></div></div>\`})():''}
  </section>
  <div class="person-side">
   <div class="person-actions">
@@ -1264,8 +1266,8 @@ function detail(s,p){
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_paid')">تسجيل المدفوع</button>
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_received')">تسجيل المستلم</button>
    `:`<button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>`}
-   ${s.id==='sales'?`<button class="btn au" onclick="addSalesBarrelMovement(P(S.find(x=>x.id=='sales')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل</button>`:s.id==='buy'?`<button class="btn au" onclick="addPurchaseBarrelMovement(P(S.find(x=>x.id=='buy')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل مع المورد</button>`:''}
    <button class="btn" onclick="addAccountBatch(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">＋ إضافة مجموعة كاملة</button>
+   ${s.id==='sales'?`<button class="btn au" onclick="addSalesBarrelMovement(P(S.find(x=>x.id=='sales')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل</button>`:s.id==='buy'?`<button class="btn au" onclick="addPurchaseBarrelMovement(P(S.find(x=>x.id=='buy')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل مع المورد</button>`:''}
    <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
    <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
   </div>
