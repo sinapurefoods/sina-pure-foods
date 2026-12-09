@@ -1,10 +1,6 @@
 name: Build Daftar Hesab APK
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'android-app/**'
-      - '.github/workflows/build-daftarhesab-apk.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
