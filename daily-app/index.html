@@ -226,7 +226,22 @@ function renderDailyLog(){
  $('dailyLogTables').innerHTML=html;
 }
 function printDailyLog(){renderDailyLog();window.print()}
-async function shareDailyLog(){const date=$('logDate').value||today(),rows=dayRows(date);let lines=['سجل اليومية '+date];Object.keys(rows).forEach(function(k){lines.push(k+': '+rows[k].length+' حركة')});try{if(navigator.share)await navigator.share({title:'سجل اليومية '+date,text:lines.join('\n')});else if(navigator.clipboard){await navigator.clipboard.writeText(lines.join('\n'));say('saveStatus','تم نسخ ملخص السجل للمشاركة')}else throw Error('share')}catch(e){if(e.name!=='AbortError')say('saveStatus','تعذرت المشاركة من الجهاز')}}
+async function shareDailyLog(){
+ const date=$('logDate').value||today(),rows=dayRows(date);
+ const labels={sales:'المبيعات',jalab:'الجلابة',buy:'المشتريات',nawala:'النوالات',khar:'التخريط',nafar:'أنفار النوالة',collections:'التحصيلات',payments:'المدفوعات',tools:'العدة',debt:'المديونية',exp:'مصاريف وعربيات'};
+ const lines=['سجل اليومية — '+date];
+ Object.keys(labels).forEach(function(k){
+  lines.push('\n'+labels[k]);
+  (rows[k]||[]).forEach(function(r){
+   const e=r.e,parts=[r.name,e.type||'',e.qty==null?'':('الكمية '+e.qty),e.price==null?'':('السعر '+e.price),r.amount==null?'':('المبلغ '+r.amount),e.barrelsGiven?'أعطينا مليانة '+e.barrelsGiven:'',e.barrelsReturned?'رجع فاضية '+e.barrelsReturned:'',e.barrelsReceived?'أخذنا مليانة '+e.barrelsReceived:'',e.barrelsReturnedToPerson?'رجعنا فاضية '+e.barrelsReturnedToPerson:'',e.note||''].filter(Boolean);
+   lines.push('• '+parts.join(' — '));
+  });
+  if(!(rows[k]||[]).length)lines.push('لا توجد حركات');
+ });
+ const textToShare=lines.join('\n');
+ try{if(navigator.share)await navigator.share({title:'سجل اليومية '+date,text:textToShare});else if(navigator.clipboard){await navigator.clipboard.writeText(textToShare);say('saveStatus','تم نسخ سجل اليوم كاملًا للمشاركة')}else throw Error('share')}
+ catch(e){if(e.name!=='AbortError')say('saveStatus','تعذرت المشاركة من الجهاز')}
+}
 function renderReports(){
  if(!book)return;const from=$('reportFrom').value||today(),to=$('reportTo').value||today();
  if(from>to){$('reportContent').textContent='راجع تاريخ البداية والنهاية';return}
