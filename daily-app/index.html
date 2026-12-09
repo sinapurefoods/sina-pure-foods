@@ -112,12 +112,12 @@ function renderFields(){
  $('barrelWrap').classList.toggle('hidden',k!=='tools');
  $('typeGrade').classList.toggle('hidden',simple||k==='nafar');
  $('gradeWrap').classList.toggle('hidden',k!=='sales'&&k!=='buy');
- $('qtyPrice').classList.toggle('hidden',k==='tools'||k==='collections'||k==='payments');
- $('qty').parentElement.classList.toggle('hidden',k==='nafar'||k==='exp'||k==='debt');
- $('price').parentElement.classList.toggle('hidden',labor||k==='tools'||k==='collections'||k==='payments');
+ $('qtyPrice').classList.toggle('hidden',k==='tools');
+ $('qty').parentElement.classList.toggle('hidden',k==='nafar'||k==='exp'||k==='debt'||k==='collections'||k==='payments');
+ $('price').parentElement.classList.toggle('hidden',labor||k==='tools');
  $('attendanceWrap').classList.toggle('hidden',k!=='nafar');
  $('qtyLabel').textContent=k==='nawala'?'العدد بدون سعر':k==='khar'?'عدد البراميل':'الكمية';
- $('priceLabel').textContent=k==='exp'||k==='debt'?'المبلغ':'سعر الوحدة';
+ $('priceLabel').textContent=['exp','debt','collections','payments'].includes(k)?'المبلغ':'سعر الوحدة';
  $('qty').required=!simple;$('price').required=false;
  $('qty').value='';$('price').value='';$('barrelsTaken').value='';$('barrelsReturned').value='';
  $('type').innerHTML=(k==='jalab'?['فرنساوي','بلدي','غير ذلك']:k==='sales'?['فريش','قطع','قرص','حشو','كاسات','شرائح']:k==='buy'?['فرنساوي','بلدي','شروه','قطع','قرص','حشو','كاسات','شرائح']:k==='nawala'?['هارت','كاسات','حشو']:k==='khar'?['قطع','قرص','شرائح','حدوه']:['أخرى']).map(x=>'<option>'+x+'</option>').join('');
@@ -198,17 +198,19 @@ function showPage(page){
 function openForm(kind){$('kind').value=kind;renderFields();showPage('form');}
 function safeText(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function dayRows(date){
- const out={sales:[],jalab:[],buy:[],nawala:[],khar:[],nafar:[],exp:[],tools:[],debt:[]};
- Object.keys(out).forEach(function(k){peopleFor(k).forEach(function(p){(p.e||[]).forEach(function(e){if((e.date||'')!==date)return;out[k].push({name:p.name,e:e,amount:amount(e,k)})})})});
+ const out={sales:[],jalab:[],buy:[],nawala:[],khar:[],nafar:[],collections:[],payments:[],exp:[],tools:[],debt:[]};
+ const source=['sales','jalab','buy','nawala','khar','nafar','exp','tools','debt'];
+ source.forEach(function(k){peopleFor(k).forEach(function(p){(p.e||[]).forEach(function(e){if((e.date||'')!==date)return;if(e.k==='pay'){(k==='sales'?out.collections:out.payments).push({name:p.name,e:e,amount:Number(e.amount)||0});return}out[k].push({name:p.name,e:e,amount:amount(e,k)})})})});
+ (Array.isArray(book&&book.owners)?book.owners:[]).forEach(function(o){(o.entries||[]).forEach(function(e){if(e.date===date&&e.type==='سحب')out.payments.push({name:o.name,e:e,amount:Number(e.amount)||0})})});
  return out;
 }
 function renderDailyLog(){
  if(!book)return;const date=$('logDate').value||today(),rows=dayRows(date);
- const order=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['nawala','النوالات'],['khar','التخريط'],['nafar','أنفار النوالة'],['exp','مصاريف وعربيات'],['tools','العدة'],['debt','المديونية']];
+ const order=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['nawala','النوالات'],['khar','التخريط'],['nafar','أنفار النوالة'],['collections','التحصيلات'],['payments','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
  let html='<h2>سجل يوم '+safeText(date)+'</h2>';
  order.forEach(function(pair){const key=pair[0],items=rows[key],labor=['nawala','khar','nafar'].includes(key),tools=key==='tools';
- const heads=tools?['م','الشخص','مليانة أخذها','فاضية رجعها','ملاحظات']:labor?['م','الشخص','النوع / الحضور','الكمية','ملاحظات']:['م','الشخص','النوع','الكمية','السعر','الإجمالي','ملاحظات'];
- const body=items.map(function(r,i){const e=r.e;let cells=tools?[i+1,r.name,e.barrelsTaken||0,e.barrelsReturned||0,e.note||'']:labor?[i+1,r.name,e.type||'',e.qty||'—',e.note||'']:[i+1,r.name,e.type||'',e.qty||'—',e.price==null?'—':e.price,r.amount==null?'—':r.amount,e.note||''];return '<tr>'+cells.map(function(x){return '<td>'+safeText(x)+'</td>'}).join('')+'</tr>'}).join('');
+ const cash=['collections','payments'].includes(key);const heads=tools?['م','الشخص','مليانة أخذها','فاضية رجعها','ملاحظات']:cash?['م','الشخص','المبلغ','البيان']:labor?['م','الشخص','النوع / الحضور','الكمية','ملاحظات']:['م','الشخص','النوع','الكمية','السعر','الإجمالي','ملاحظات'];
+ const body=items.map(function(r,i){const e=r.e;let cells=tools?[i+1,r.name,e.barrelsTaken||0,e.barrelsReturned||0,e.note||'']:cash?[i+1,r.name,r.amount,e.note||'']:labor?[i+1,r.name,e.type||'',e.qty||'—',e.note||'']:[i+1,r.name,e.type||'',e.qty||'—',e.price==null?'—':e.price,r.amount==null?'—':r.amount,e.note||''];return '<tr>'+cells.map(function(x){return '<td>'+safeText(x)+'</td>'}).join('')+'</tr>'}).join('');
  const total=items.reduce(function(a,r){return a+(Number(r.amount)||0)},0);
  html+='<section class="log-section"><h3>'+pair[1]+'</h3><div class="log-table-wrap"><table class="log-table"><thead><tr>'+heads.map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+heads.length+'">لا توجد حركات</td></tr>')+'</tbody></table></div><div class="log-total">'+(labor||tools?'عدد الحركات: '+items.length:'الإجمالي: '+money(total))+'</div></section>';
  });
