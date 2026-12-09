@@ -124,9 +124,21 @@ function renderFields(){
  $('qty').value='';$('price').value='';$('barrelsGiven').value='';$('barrelsReturned').value='';$('barrelsReceived').value='';$('barrelsReturnedToPerson').value='';
  $('type').innerHTML=(k==='jalab'?['فرنساوي','بلدي','غير ذلك']:k==='sales'?['فريش','قطع','قرص','حشو','كاسات','شرائح']:k==='buy'?['فرنساوي','بلدي','شروه','قطع','قرص','حشو','كاسات','شرائح']:k==='nawala'?['هارت','كاسات','حشو']:k==='khar'?['قطع','قرص','شرائح','حدوه']:['أخرى']).map(x=>'<option>'+x+'</option>').join('');
  updateGradeOptions();renderPeople();
-}function render(){if(!book)return;const d=$('date').value||today(),totals={income:0,expense:0,labor:0,collections:0,payments:0,rows:[]};for(const [sid] of Object.entries(sections)){for(const p of peopleFor(sid)){for(const e of (p.e||[])){if((e.date||'')!==d)continue;const v=amount(e,sid);const row={sid,p,e,v};totals.rows.push(row);if(sid==='sales'||sid==='jalab')totals.income+=v;else if(['nafar','nawala','khar'].includes(sid))totals.labor+=v;else if(['buy','exp','tools'].includes(sid))totals.expense+=v;else if(sid==='debt')totals.expense+=v}}}
-$('income').textContent=money(totals.income);$('expense').textContent=money(totals.expense);$('labor').textContent=money(totals.labor);$('collectionsTotal').textContent=money(totals.collections);$('paymentsTotal').textContent=money(totals.payments);$('net').textContent=money(totals.income+totals.collections-totals.expense-totals.labor-totals.payments);$('dayLabel').textContent='تاريخ الملخص: '+d;
-$('entries').innerHTML=totals.rows.length?totals.rows.sort((a,b)=>(b.e.id||0)-(a.e.id||0)).map(r=>'<div class="entry"><div><b>'+sections[r.sid]+' — '+(r.p.name||'')+'</b><small>'+[r.e.type,r.e.note].filter(Boolean).join(' · ')+'</small></div><div class="amount">'+money(r.v)+'</div></div>').join(''):'<p class="hint">لا توجد حركات لهذا اليوم بعد.</p>'}
+}function render(){
+ if(!book)return;const d=$('date').value||today(),totals={income:0,expense:0,labor:0,collections:0,payments:0,rows:[]};
+ for(const [sid] of Object.entries(sections)){for(const p of peopleFor(sid)){for(const e of (p.e||[])){
+  if((e.date||'')!==d)continue;const v=amount(e,sid);const row={sid,p,e,v};totals.rows.push(row);
+  if(e.k==='pay'){if(sid==='sales')totals.collections+=v;else totals.payments+=v}
+  else if(sid==='sales'||sid==='jalab')totals.income+=v;
+  else if(['nafar','nawala','khar'].includes(sid))totals.labor+=v;
+  else if(['buy','exp','tools','debt'].includes(sid))totals.expense+=v;
+ }}}
+ for(const owner of (Array.isArray(book.owners)?book.owners:[])){for(const e of (owner.entries||[])){if(e.date===d&&e.type==='سحب')totals.payments+=Number(e.amount)||0}}
+ $('income').textContent=money(totals.income);$('expense').textContent=money(totals.expense);$('labor').textContent=money(totals.labor);
+ $('collectionsTotal').textContent=money(totals.collections);$('paymentsTotal').textContent=money(totals.payments);
+ $('net').textContent=money(totals.income+totals.collections-totals.expense-totals.labor-totals.payments);$('dayLabel').textContent='تاريخ الملخص: '+d;
+ $('entries').innerHTML=totals.rows.length?totals.rows.sort((a,b)=>(b.e.id||0)-(a.e.id||0)).map(function(r){const label=r.e.k==='pay'?(r.sid==='sales'?'التحصيلات':'المدفوعات'):sections[r.sid];return '<div class="entry"><div><b>'+label+' — '+(r.p.name||'')+'</b><small>'+[r.e.type,r.e.note].filter(Boolean).join(' · ')+'</small></div><div class="amount">'+money(r.v)+'</div></div>'}).join(''):'<p class="hint">لا توجد حركات لهذا اليوم بعد.</p>';
+}
 async function load(){setPill('جارٍ التحميل…');try{const latest=await api('/api/account');if(!latest.data||typeof latest.data!=='object')throw Error('لم يتم العثور على دفتر حسابات لهذا الحساب');book=hydrateDailySections(latest.data);for(const k of Object.keys(sections)){const key=canonicalSection(k);if(!Array.isArray(book.d?.[key]))book.d[key]=[]}addPendingToBook();cacheBook();renderPeople();render();if(queue.length)await syncQueue();else setPill('☁ متصل ومتزامن')}catch(e){const saved=localStorage.getItem(CACHE_KEY);if(!saved)throw e;book=hydrateDailySections(JSON.parse(saved));for(const k of Object.keys(sections)){const key=canonicalSection(k);if(!Array.isArray(book.d?.[key]))book.d[key]=[]}addPendingToBook();renderPeople();render();setPill('📴 نسخة الجهاز');say('saveStatus','تعمل على النسخة المحفوظة. ستتم المزامنة عند عودة الإنترنت.')}}
 async function saveEntry(){
  const btn=$('save');btn.disabled=true;say('saveStatus','جارٍ الحفظ…');
