@@ -16,18 +16,26 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{width:100%;border:0;border-radius:13px;padding:14px;background:linear-gradient(130deg,#0d907a,#086453);color:white;font-size:16px;font-weight:750;margin-top:15px}.btn:disabled{opacity:.55}.secondary{background:#1b3a4f;border:1px solid var(--line)}.danger{color:var(--red)}
 #login{display:none}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.7}.entry{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #294354}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);margin-top:3px}.amount{font-weight:800;white-space:nowrap}.status{font-size:12px;color:var(--mint);margin-top:10px;min-height:18px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tabs button{margin:0}
 .install-btn{border:1px solid #43cfb5;border-radius:11px;padding:9px 11px;background:#123d43;color:#eafffb;font-size:12px;font-weight:750;white-space:nowrap}.install-btn:disabled{opacity:.6}@media(max-width:380px){.grid{grid-template-columns:1fr}.brand{font-size:19px}}
-</style></head>
+.tile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.tile{border:1px solid #31566a;border-radius:14px;background:#153247;color:#f1f7fa;padding:14px 8px;min-height:78px;font:inherit;font-weight:750}.tile span{display:block;font-size:22px;margin-bottom:5px}.log-section{margin:12px 0;padding:12px;border:1px solid #29495d;border-radius:13px;background:#0b1d2b;break-inside:avoid}.log-section h3{margin:0 0 8px;color:#43cfb5}.log-table-wrap{overflow-x:auto}.log-table{width:100%;border-collapse:collapse;min-width:450px;font-size:12px}.log-table th,.log-table td{border:1px solid #315166;padding:7px;text-align:center}.log-table th{background:#17384e}.log-total{text-align:left;font-weight:800;color:#43cfb5;padding-top:7px}.page-tools{display:flex;gap:8px}.page-tools>*{flex:1}@media print{body{background:white!important;color:#111!important}.no-print{display:none!important}.log-section{background:white!important;color:#111!important;border:1px solid #777}.log-section h3,.log-total{color:#111}.log-table th{background:#eee;color:#111}.log-table td,.log-table th{border-color:#777}}</style></head>
 <body><main>
 <header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><div style="display:flex;align-items:center;gap:7px"><button type="button" class="install-btn" id="installBtn">⬇ تثبيت التطبيق</button><span class="pill" id="syncPill">غير متصل</span></div></header>
 <section class="card" id="authCard"><h2>تسجيل الدخول</h2><p class="hint">استخدم واحدًا من حسابات Google الأربعة المعتمدة في دفتر الحسابات الرئيسي.</p><button class="btn" id="login">الدخول بحساب Google</button><div class="status" id="authStatus">جارٍ تجهيز تسجيل الدخول…</div></section>
-<div id="app" class="hidden">
-<section class="card"><h2>ملخص اليوم</h2><div class="summary">
+<div id="app" class="hidden"><section id="homeTiles" class="card"><h2>القائمة الرئيسية</h2><div class="tile-grid">
+<button class="tile" onclick="openForm('jalab')"><span>🚚</span>الجلابة</button>
+<button class="tile" onclick="openForm('sales')"><span>🧾</span>المبيعات</button>
+<button class="tile" onclick="openForm('buy')"><span>🛒</span>المشتريات</button>
+<button class="tile" onclick="openForm('nawala')"><span>👥</span>العمالة</button>
+<button class="tile" onclick="showPage('log')"><span>📅</span>سجل الأيام</button>
+<button class="tile" onclick="showPage('reports')"><span>📊</span>التقارير</button></div></section>
+<section id="logPage" class="card hidden"><h2>سجل اليوم</h2><label>التاريخ</label><input id="logDate" type="date"><div class="page-tools no-print"><button class="btn" onclick="printDailyLog()">طباعة</button><button class="btn secondary" onclick="shareDailyLog()">مشاركة</button></div><div id="dailyLogTables"></div></section>
+<section id="reportsPage" class="card hidden"><h2>التقارير</h2><label>من تاريخ</label><input id="reportFrom" type="date"><label>إلى تاريخ</label><input id="reportTo" type="date"><button class="btn" onclick="renderReports()">عرض التقرير</button><div id="reportContent"></div></section>
+<section class="card hidden" id="summaryCard"><h2>ملخص اليوم</h2><div class="summary">
 <div class="metric"><small>الوارد المسجل</small><b id="income">0</b></div>
 <div class="metric"><small>الصادر المسجل</small><b id="expense">0</b></div>
 <div class="metric"><small>العمالة</small><b id="labor">0</b></div>
 <div class="metric"><small>صافي الحركة</small><b id="net">0</b></div>
 </div><p class="hint" id="dayLabel"></p></section>
-<section class="card"><h2>＋ تسجيل حركة جديدة</h2>
+<section class="card hidden" id="entryCard"><h2>＋ تسجيل حركة جديدة</h2>
 <label>نوع الحركة</label><select id="kind"><option value="jalab">وارد — جلاب</option><option value="buy">وارد — مشتريات</option><option value="sales">صادر — مبيعات</option><option value="nawala">نوالات</option><option value="khar">تخريط</option><option value="nafar">أنفار النوالة</option><option value="exp">المصاريف والعربيات</option><option value="tools">العدة</option><option value="debt">المديونية</option></select>
 <div id="personWrap"><label id="personLabel">اسم العميل / الحساب</label><select id="personSelect"><option value="">اختر اسم الشخص</option><option value="__new__">＋ إضافة اسم جديد</option></select><input id="personNew" class="hidden" placeholder="اكتب اسم الشخص الجديد" autocomplete="off"></div>
 <div class="grid" id="typeGrade"><div><label>الصنف / النوع</label><select id="type"><option>فرنساوي</option><option>بلدي</option><option>قطع</option><option>قرص</option><option>حشو</option><option>كاسات</option><option>شرائح</option></select></div><div id="gradeWrap"><label>الدرجة</label><select id="grade"><option>درجة أولى</option><option>درجة ثانية</option></select></div></div>
@@ -37,7 +45,7 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 <label>بيان / ملاحظة</label><input id="note" placeholder="تفاصيل اختيارية">
 <button class="btn" id="save">حفظ الحركة في الدفتر</button><div class="status" id="saveStatus"></div>
 </section>
-<section class="card"><div class="top"><h2>حركات اليوم</h2><button class="btn secondary" id="refresh" style="width:auto;margin:0;padding:8px 12px;font-size:13px">تحديث</button></div><div id="entries"><p class="hint">لا توجد حركات لهذا اليوم بعد.</p></div></section>
+<section class="card hidden" id="recentCard"><div class="top"><h2>حركات اليوم</h2><button class="btn secondary" id="refresh" style="width:auto;margin:0;padding:8px 12px;font-size:13px">تحديث</button></div><div id="entries"><p class="hint">لا توجد حركات لهذا اليوم بعد.</p></div></section>
 <button class="btn secondary" id="logout">تسجيل الخروج</button>
 <p class="hint">الحركات المحفوظة دون إنترنت تظل على هذا الجهاز حتى عودة الاتصال. تتم المزامنة مع الدفتر الرئيسي عند توفر الإنترنت.</p>
 </div></main>
