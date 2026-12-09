@@ -1,8 +1,8 @@
 {
   "id": "./",
   "name": "دفتر حساب - تسجيل اليوم",
-  "short_name": "تسجيل اليوم",
-  "description": "تطبيق مرافق لتسجيل الحركات اليومية في دفتر الحسابات",
+  "short_name": "دفتر حساب",
+  "description": "تسجيل الحركات اليومية ومزامنتها مع دفتر الحسابات",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -11,5 +11,12 @@
   "orientation": "portrait",
   "background_color": "#081321",
   "theme_color": "#081321",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
