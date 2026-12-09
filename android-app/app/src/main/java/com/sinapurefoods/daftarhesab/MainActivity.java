@@ -68,7 +68,17 @@ public class MainActivity extends AppCompatActivity {
         webView.getSettings().setDatabaseEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
         webView.getSettings().setAllowContentAccess(false);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && url.startsWith(APP_URL) && firebaseAuth.getCurrentUser() != null) {
+                    firebaseAuth.getCurrentUser().getIdToken(true).addOnSuccessListener(token -> {
+                        String js = "window.nativeLogin(" + JSONObjectQuote(token.getToken()) + "," + JSONObjectQuote(firebaseAuth.getCurrentUser().getEmail()) + ")";
+                        runOnUiThread(() -> webView.evaluateJavascript(js, null));
+                    });
+                }
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new NativeBridge(), "AndroidAuth");
         setContentView(webView);
@@ -86,7 +96,7 @@ public class MainActivity extends AppCompatActivity {
     private class NativeBridge {
         @JavascriptInterface public void signIn() {
             runOnUiThread(() -> {
-                String webClientId = getString(com.google.firebase.auth.R.string.default_web_client_id);
+                String webClientId = getString(R.string.default_web_client_id);
                 GoogleSignInOptions options = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                     .requestIdToken(webClientId).requestEmail().build();
                 signInLauncher.launch(GoogleSignIn.getClient(MainActivity.this, options).getSignInIntent());
