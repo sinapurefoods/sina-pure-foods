@@ -119,7 +119,7 @@ function renderFields(){
  $('qtyLabel').textContent=k==='nawala'?'العدد بدون سعر':k==='khar'?'عدد البراميل':'الكمية';
  $('priceLabel').textContent=['exp','debt','collections','payments'].includes(k)?'المبلغ':'سعر الوحدة';
  $('qty').required=!simple;$('price').required=false;
- $('qty').value='';$('price').value='';$('barrelsTaken').value='';$('barrelsReturned').value='';
+ $('qty').value='';$('price').value='';$('barrelsGiven').value='';$('barrelsReturned').value='';$('barrelsReceived').value='';$('barrelsReturnedToPerson').value='';
  $('type').innerHTML=(k==='jalab'?['فرنساوي','بلدي','غير ذلك']:k==='sales'?['فريش','قطع','قرص','حشو','كاسات','شرائح']:k==='buy'?['فرنساوي','بلدي','شروه','قطع','قرص','حشو','كاسات','شرائح']:k==='nawala'?['هارت','كاسات','حشو']:k==='khar'?['قطع','قرص','شرائح','حدوه']:['أخرى']).map(x=>'<option>'+x+'</option>').join('');
  updateGradeOptions();renderPeople();
 }function render(){if(!book)return;const d=$('date').value||today(),totals={income:0,expense:0,labor:0,rows:[]};for(const [sid] of Object.entries(sections)){for(const p of peopleFor(sid)){for(const e of (p.e||[])){if((e.date||'')!==d)continue;const v=amount(e,sid);const row={sid,p,e,v};totals.rows.push(row);if(sid==='sales'||sid==='jalab')totals.income+=v;else if(['nafar','nawala','khar'].includes(sid))totals.labor+=v;else if(['buy','exp','tools'].includes(sid))totals.expense+=v;else if(sid==='debt')totals.expense+=v}}}
@@ -155,9 +155,9 @@ async function saveEntry(){
     const amountValue=Number($('price').value);if(!Number.isFinite(amountValue)||amountValue<=0)throw Error('أدخل المبلغ');
     entry.type=kind==='exp'?$('expenseType').value:'مديونية';entry.price=amountValue;entry.manualPrice=true;
    }else if(kind==='tools'){
-    const taken=Number($('barrelsTaken').value)||0,returned=Number($('barrelsReturned').value)||0;
-    if(taken<=0&&returned<=0)throw Error('أدخل عدد البراميل المليانة أو الفاضية');
-    entry.type='حركة براميل';entry.barrelsTaken=taken;entry.barrelsReturned=returned;entry.qty=0;entry.price=0;
+    const given=Number($('barrelsGiven').value)||0,returned=Number($('barrelsReturned').value)||0,received=Number($('barrelsReceived').value)||0,returnedToPerson=Number($('barrelsReturnedToPerson').value)||0;
+    if(given<=0&&returned<=0&&received<=0&&returnedToPerson<=0)throw Error('أدخل بيانات حركة البراميل');
+    entry.type='حركة براميل';entry.barrelsGiven=given;entry.barrelsReturned=returned;entry.barrelsReceived=received;entry.barrelsReturnedToPerson=returnedToPerson;entry.qty=0;entry.price=0;
    }else if(kind==='nafar'){
     entry.type=$('attendance').value;
    }else{
@@ -209,8 +209,8 @@ function renderDailyLog(){
  const order=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['nawala','النوالات'],['khar','التخريط'],['nafar','أنفار النوالة'],['collections','التحصيلات'],['payments','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
  let html='<h2>سجل يوم '+safeText(date)+'</h2>';
  order.forEach(function(pair){const key=pair[0],items=rows[key],labor=['nawala','khar','nafar'].includes(key),tools=key==='tools';
- const cash=['collections','payments'].includes(key);const heads=tools?['م','الشخص','مليانة أخذها','فاضية رجعها','ملاحظات']:cash?['م','الشخص','المبلغ','البيان']:labor?['م','الشخص','النوع / الحضور','الكمية','ملاحظات']:['م','الشخص','النوع','الكمية','السعر','الإجمالي','ملاحظات'];
- const body=items.map(function(r,i){const e=r.e;let cells=tools?[i+1,r.name,e.barrelsTaken||0,e.barrelsReturned||0,e.note||'']:cash?[i+1,r.name,r.amount,e.note||'']:labor?[i+1,r.name,e.type||'',e.qty||'—',e.note||'']:[i+1,r.name,e.type||'',e.qty||'—',e.price==null?'—':e.price,r.amount==null?'—':r.amount,e.note||''];return '<tr>'+cells.map(function(x){return '<td>'+safeText(x)+'</td>'}).join('')+'</tr>'}).join('');
+ const cash=['collections','payments'].includes(key);const heads=tools?['م','الشخص','مليانة أعطيناها له','فاضية رجعها لنا','مليانة أخذناها منه','فاضية رجعناها له','ملاحظات']:cash?['م','الشخص','المبلغ','البيان']:labor?['م','الشخص','النوع / الحضور','الكمية','ملاحظات']:['م','الشخص','النوع','الكمية','السعر','الإجمالي','ملاحظات'];
+ const body=items.map(function(r,i){const e=r.e;let cells=tools?[i+1,r.name,e.barrelsGiven||0,e.barrelsReturned||0,e.barrelsReceived||0,e.barrelsReturnedToPerson||0,e.note||'']:cash?[i+1,r.name,r.amount,e.note||'']:labor?[i+1,r.name,e.type||'',e.qty||'—',e.note||'']:[i+1,r.name,e.type||'',e.qty||'—',e.price==null?'—':e.price,r.amount==null?'—':r.amount,e.note||''];return '<tr>'+cells.map(function(x){return '<td>'+safeText(x)+'</td>'}).join('')+'</tr>'}).join('');
  const total=items.reduce(function(a,r){return a+(Number(r.amount)||0)},0);
  html+='<section class="log-section"><h3>'+pair[1]+'</h3><div class="log-table-wrap"><table class="log-table"><thead><tr>'+heads.map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+heads.length+'">لا توجد حركات</td></tr>')+'</tbody></table></div><div class="log-total">'+(labor||tools?'عدد الحركات: '+items.length:'الإجمالي: '+money(total))+'</div></section>';
  });
