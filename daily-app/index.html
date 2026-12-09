@@ -99,7 +99,7 @@ function prepareCloudBook(data){
 }
 const say=(id,msg)=>$(id).textContent=msg;
 function setPill(t){$('syncPill').textContent=t}
-function amount(e,section){if(e.k==='pay'||e.k==='collect')return Number(e.amount)||0;if(section==='tools')return Number(e.barrelSigned)||0;if(section==='nafar')return 0;if(section==='exp'||section==='debt')return Number(e.price)||0;const q=Number(e.qty)||0,p=Number(e.price)||0,d=Math.min(100,Math.max(0,Number(e.disc)||0));return (section==='nawala'?q/1000:q)*p*(1-d/100)}
+function amount(e,section){if(e.k==='pay'||e.k==='collect')return Number(e.amount)||0;if(section==='nafar'||section==='tools')return 0;if(section==='exp'||section==='debt')return Number(e.price)||0;const q=Number(e.qty)||0,p=Number(e.price)||0,d=Math.min(100,Math.max(0,Number(e.disc)||0));return (section==='nawala'?q/1000:q)*p*(1-d/100)}
 async function api(path,opt={}){if(!user)throw Error('سجّل الدخول أولًا');const token=await user.getIdToken();const res=await fetch(API+path,{method:opt.method||'GET',headers:{Authorization:'Bearer '+token,...(opt.body?{'Content-Type':'application/json'}:{})},body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});const j=await res.json();if(!res.ok)throw Error(j.error||j.message||'تعذر الاتصال بالخادم');return j}
 function peopleFor(section){const key=canonicalSection(section);return Array.isArray(book?.d?.[key])?book.d[key]:[]}
 function currentPerson(section,name){const list=peopleFor(section);let p=list.find(x=>String(x.name||'').trim().toLowerCase()===name.trim().toLowerCase());if(!p){p={id:Date.now()+Math.floor(Math.random()*1000),name:name.trim(),e:[]};list.push(p);book.d[canonicalSection(section)]=list}if(!Array.isArray(p.e))p.e=[];return p}
