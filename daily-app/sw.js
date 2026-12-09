@@ -1,4 +1,4 @@
-const CACHE='daily-ledger-shell-v3';
+const CACHE='daily-ledger-shell-v4';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>{
   event.waitUntil(
