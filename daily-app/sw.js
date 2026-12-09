@@ -1,11 +1,9 @@
-const CACHE='daily-ledger-shell-v6';
+const CACHE='daily-ledger-shell-v7';
 const CORE=[
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-512-maskable.png'
+  './icon.svg'
 ];
 self.addEventListener('install',event=>{
   event.waitUntil(
