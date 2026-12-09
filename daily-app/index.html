@@ -200,7 +200,7 @@ function safeText(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){r
 function dayRows(date){
  const out={sales:[],jalab:[],buy:[],nawala:[],khar:[],nafar:[],collections:[],payments:[],exp:[],tools:[],debt:[]};
  const source=['sales','jalab','buy','nawala','khar','nafar','exp','tools','debt'];
- source.forEach(function(k){peopleFor(k).forEach(function(p){(p.e||[]).forEach(function(e){if((e.date||'')!==date)return;if(e.k==='pay'){(k==='sales'?out.collections:out.payments).push({name:p.name,e:e,amount:Number(e.amount)||0});return}out[k].push({name:p.name,e:e,amount:amount(e,k)})})})});
+ source.forEach(function(k){peopleFor(k).forEach(function(p){(p.e||[]).forEach(function(e){if((e.date||'')!==date)return;if(e.k==='pay'){(k==='sales'?out.collections:out.payments).push({name:p.name,e:e,amount:Number(e.amount)||0});return}out[k].push({name:p.name,e:e,amount:amount(e,k),laborType:k})})})});
  (Array.isArray(book&&book.owners)?book.owners:[]).forEach(function(o){(o.entries||[]).forEach(function(e){if(e.date===date&&e.type==='سحب')out.payments.push({name:o.name,e:e,amount:Number(e.amount)||0})})});
  return out;
 }
@@ -215,11 +215,11 @@ function barrelBalanceFor(name){
 }
 function renderDailyLog(){
  if(!book)return;const date=$('logDate').value||today(),rows=dayRows(date);
- const order=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['nawala','النوالات'],['khar','التخريط'],['nafar','أنفار النوالة'],['collections','التحصيلات'],['payments','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
+ const laborRows=[...(rows.nawala||[]),...(rows.khar||[]),...(rows.nafar||[])].sort(function(a,b){return String(a.e.date||'').localeCompare(String(b.e.date||''))});rows.labor=laborRows;const order=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['labor','العمالة'],['collections','التحصيلات'],['payments','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
  let html='<h2>سجل يوم '+safeText(date)+'</h2>';
- order.forEach(function(pair){const key=pair[0],items=rows[key],labor=['nawala','khar','nafar'].includes(key),tools=key==='tools';
- const cash=['collections','payments'].includes(key);const heads=tools?['م','الشخص','مليانة أعطيناها له','فاضية رجعها لنا','مليانة أخذناها منه','فاضية رجعناها له','الرصيد الحالي','ملاحظات']:cash?['م','الشخص','المبلغ','البيان']:labor?['م','الشخص','النوع / الحضور','الكمية','ملاحظات']:['م','الشخص','النوع','الكمية','السعر','الإجمالي','ملاحظات'];
- const body=items.map(function(r,i){const e=r.e;let cells=tools?[i+1,r.name,e.barrelsGiven||0,e.barrelsReturned||0,e.barrelsReceived||0,e.barrelsReturnedToPerson||0,(barrelBalanceFor(r.name)>0?money(barrelBalanceFor(r.name))+' عليه':barrelBalanceFor(r.name)<0?money(Math.abs(barrelBalanceFor(r.name)))+' له':'متوازن'),e.note||'']:cash?[i+1,r.name,r.amount,e.note||'']:labor?[i+1,r.name,e.type||'',e.qty||'—',e.note||'']:[i+1,r.name,e.type||'',e.qty||'—',e.price==null?'—':e.price,r.amount==null?'—':r.amount,e.note||''];return '<tr>'+cells.map(function(x){return '<td>'+safeText(x)+'</td>'}).join('')+'</tr>'}).join('');
+ order.forEach(function(pair){const key=pair[0],items=rows[key],labor=key==='labor',tools=key==='tools';
+ const cash=['collections','payments'].includes(key);const heads=tools?['م','الشخص','مليانة أعطيناها له','فاضية رجعها لنا','مليانة أخذناها منه','فاضية رجعناها له','الرصيد الحالي','ملاحظات']:cash?['م','الشخص','المبلغ','البيان']:labor?['م','الشخص','نوع العمالة','البيان / الحضور','الكمية','ملاحظات']:['م','الشخص','النوع','الكمية','السعر','الإجمالي','ملاحظات'];
+ const body=items.map(function(r,i){const e=r.e;let cells=tools?[i+1,r.name,e.barrelsGiven||0,e.barrelsReturned||0,e.barrelsReceived||0,e.barrelsReturnedToPerson||0,(barrelBalanceFor(r.name)>0?money(barrelBalanceFor(r.name))+' عليه':barrelBalanceFor(r.name)<0?money(Math.abs(barrelBalanceFor(r.name)))+' له':'متوازن'),e.note||'']:cash?[i+1,r.name,r.amount,e.note||'']:labor?[i+1,r.name,(r.laborType==='nawala'?'النوالات':r.laborType==='khar'?'التخريط':'أنفار النوالة'),e.type||'',e.qty||'—',e.note||'']:[i+1,r.name,e.type||'',e.qty||'—',e.price==null?'—':e.price,r.amount==null?'—':r.amount,e.note||''];return '<tr>'+cells.map(function(x){return '<td>'+safeText(x)+'</td>'}).join('')+'</tr>'}).join('');
  const total=items.reduce(function(a,r){return a+(Number(r.amount)||0)},0);
  html+='<section class="log-section"><h3>'+pair[1]+'</h3><div class="log-table-wrap"><table class="log-table"><thead><tr>'+heads.map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+heads.length+'">لا توجد حركات</td></tr>')+'</tbody></table></div><div class="log-total">'+(labor||tools?'عدد الحركات: '+items.length:'الإجمالي: '+money(total))+'</div></section>';
  });
