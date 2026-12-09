@@ -173,7 +173,7 @@ async function saveEntry(){
   }
   cacheBook();setPill(navigator.onLine?'☁ متزامن':'📴 محفوظ على الجهاز');
   if(!['collections','payments'].includes(kind)||target!=='owners')say('saveStatus',navigator.onLine?'تم حفظ الحركة ومزامنتها ✓':'تم حفظ الحركة على الجهاز وستتم مزامنتها عند عودة الإنترنت ✓');
-  $('personSelect').value='';$('personNew').value='';$('personNew').classList.add('hidden');$('qty').value='';$('price').value='';$('note').value='';$('barrelsTaken').value='';$('barrelsReturned').value='';
+  $('personSelect').value='';$('personNew').value='';$('personNew').classList.add('hidden');$('qty').value='';$('price').value='';$('note').value='';$('barrelsGiven').value='';$('barrelsReturned').value='';$('barrelsReceived').value='';$('barrelsReturnedToPerson').value='';
   renderPeople();render();renderDailyLog();
  }catch(e){say('saveStatus','لم يتم الحفظ: '+e.message);setPill('تعذر الحفظ')}
  finally{btn.disabled=false}
