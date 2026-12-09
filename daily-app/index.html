@@ -65,7 +65,7 @@ const CACHE_KEY='daily-ledger-book-v1';
 function cacheBook(){if(book)localStorage.setItem(CACHE_KEY,JSON.stringify(book));localStorage.setItem('daily-ledger-queue-v1',JSON.stringify(queue))}
 function addPendingToBook(){for(const q of queue){const key=canonicalSection(q.section);const list=Array.isArray(book.d[key])?book.d[key]:(book.d[key]=[]);let p=list.find(x=>String(x.name||'').trim().toLowerCase()===String(q.name||'').trim().toLowerCase());if(!p){p={id:q.personId,name:q.name,e:[]};list.push(p)}p.e=Array.isArray(p.e)?p.e:[];if(!p.e.some(e=>String(e.id)===String(q.entry.id)))p.e.push(q.entry)}}
 async function syncQueue(){if(!navigator.onLine||!user||!queue.length)return;setPill('مزامنة الحركات…');while(queue.length){const q=queue[0],latest=await api('/api/account'),fresh=prepareCloudBook(latest.data||{});if(!fresh||typeof fresh!=='object')throw Error('تعذر قراءة الدفتر');const key=canonicalSection(q.section),list=Array.isArray(fresh.d[key])?fresh.d[key]:(fresh.d[key]=[]);let p=list.find(x=>String(x.name||'').trim().toLowerCase()===String(q.name||'').trim().toLowerCase());if(!p){p={id:q.personId,name:q.name,e:[]};list.push(p)}p.e=Array.isArray(p.e)?p.e:[];if(!p.e.some(e=>String(e.id)===String(q.entry.id)))p.e.push(q.entry);await api('/api/account',{method:'PUT',body:{data:prepareCloudBook(fresh)}});queue.shift();book=hydrateDailySections(fresh);cacheBook()}setPill('☁ متصل ومتزامن');render()}
-const sections={jalab:'وارد — جلاب',buy:'وارد — مشتريات',sales:'صادر — مبيعات',nawala:'نوالات',khar:'تخريط',nafar:'أنفار النوالة',exp:'المصاريف والعربيات',tools:'العدة',debt:'المديونية'};
+const sections={jalab:'وارد — جلاب',buy:'وارد — مشتريات',sales:'صادر — مبيعات',nawala:'نوالات',khar:'تخريط',nafar:'أنفار النوالة',exp:'المصاريف والعربيات',tools:'العدة',debt:'المديونية',owners:'ملاك الشركة'};
 const canonicalSection=section=>section==='jalab'?'jal':section==='tools'?'gear':section;
 function mergePeople(target,source){
  if(!Array.isArray(source))return Array.isArray(target)?target:[];
@@ -120,7 +120,7 @@ function renderDayReport(){
  let html='';
  for(const [sid,title] of sections){
   let rows=[];
-  const keys=sid==='labor'?['nawala','khar','nafar']:sid==='collect'?['sales']:sid==='pay'?Object.keys(book.d||{}):[sid];
+  const keys=sid==='labor'?['nawala','khar','nafar']:sid==='collect'?['sales']:sid==='pay'?['jalab','buy','nawala','khar','nafar','owners']: [sid];
   for(const key of keys)for(const p of peopleFor(key))for(const e of (p.e||[])){
    if(e.date!==d)continue;
    if(sid==='collect'&&e.k!=='collect')continue;
