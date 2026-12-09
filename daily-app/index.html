@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081321"><meta name="description" content="تسجيل الحركات اليومية ومزامنتها مع دفتر الحسابات">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>دفتر حساب | تسجيل اليوم</title>
+<style>
+:root{color-scheme:dark;--bg:#081321;--panel:#102438;--panel2:#173247;--line:#29495d;--mint:#43cfb5;--txt:#f1f7fa;--muted:#a9bfca;--red:#ff8d83}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0%,#164357 0,transparent 38%),var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+main{max-width:620px;margin:auto;padding:18px 0 30px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-weight:800;font-size:21px}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+.pill{font-size:11px;padding:7px 10px;border:1px solid var(--line);border-radius:20px;color:var(--mint)}
+.card{background:linear-gradient(145deg,#132b3e,#0e2031);border:1px solid var(--line);border-radius:19px;padding:16px;margin:12px 0;box-shadow:0 10px 30px #0002}
+h2{font-size:16px;margin:0 0 13px}.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.metric{background:#0b1d2b;border:1px solid #244256;border-radius:14px;padding:12px}.metric small{display:block;color:var(--muted);font-size:12px}.metric b{display:block;font-size:21px;margin-top:5px}
+label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,textarea{width:100%;padding:13px 12px;border:1px solid #36576a;border-radius:12px;background:#091a28;color:var(--txt);font:inherit;font-size:16px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--mint)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{width:100%;border:0;border-radius:13px;padding:14px;background:linear-gradient(130deg,#0d907a,#086453);color:white;font-size:16px;font-weight:750;margin-top:15px}.btn:disabled{opacity:.55}.secondary{background:#1b3a4f;border:1px solid var(--line)}.danger{color:var(--red)}
+#login{display:none}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.7}.entry{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #294354}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);margin-top:3px}.amount{font-weight:800;white-space:nowrap}.status{font-size:12px;color:var(--mint);margin-top:10px;min-height:18px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tabs button{margin:0}
+@media(max-width:380px){.grid{grid-template-columns:1fr}.brand{font-size:19px}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><span class="pill" id="syncPill">غير متصل</span></header>
+<section class="card" id="authCard"><h2>تسجيل الدخول</h2><p class="hint">استخدم واحدًا من حسابات Google الأربعة المعتمدة في دفتر الحسابات الرئيسي.</p><button class="btn" id="login">الدخول بحساب Google</button><div class="status" id="authStatus">جارٍ تجهيز تسجيل الدخول…</div></section>
+<div id="app" class="hidden">
+<section class="card"><h2>ملخص اليوم</h2><div class="summary">
+<div class="metric"><small>الوارد المسجل</small><b id="income">0</b></div>
+<div class="metric"><small>الصادر المسجل</small><b id="expense">0</b></div>
+<div class="metric"><small>العمالة</small><b id="labor">0</b></div>
+<div class="metric"><small>صافي الحركة</small><b id="net">0</b></div>
+</div><p class="hint" id="dayLabel"></p></section>
+<section class="card"><h2>＋ تسجيل حركة جديدة</h2>
+<label>نوع الحركة</label><select id="kind"><option value="sales">وارد — مبيعات</option><option value="buy">صادر — مشتريات</option><option value="exp">صادر — مصروفات</option><option value="nafar">عمالة — أنفار النوالة</option><option value="nawala">عمالة — نوالة / تقشير</option><option value="khar">عمالة — تخريط</option><option value="debt">مديونية</option></select>
+<div id="personWrap"><label id="personLabel">اسم العميل / الحساب</label><input id="person" list="peopleList" placeholder="اكتب الاسم أو اختر حسابًا"><datalist id="peopleList"></datalist></div>
+<div class="grid" id="typeGrade"><div><label>الصنف / النوع</label><select id="type"><option>فرنساوي</option><option>بلدي</option><option>قطع</option><option>قرص</option><option>حشو</option><option>كاسات</option><option>شرائح</option></select></div><div id="gradeWrap"><label>الدرجة</label><select id="grade"><option>درجة أولى</option><option>درجة ثانية</option></select></div></div>
+<div class="grid" id="qtyPrice"><div><label id="qtyLabel">الكمية</label><input id="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div><div><label id="priceLabel">سعر الوحدة</label><input id="price" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div></div>
+<div id="attendanceWrap" class="hidden"><label>الحضور والغياب</label><select id="attendance"><option>حضور</option><option>غياب</option></select></div>
+<div><label>التاريخ</label><input id="date" type="date"></div>
+<label>بيان / ملاحظة</label><input id="note" placeholder="تفاصيل اختيارية">
+<button class="btn" id="save">حفظ الحركة في الدفتر</button><div class="status" id="saveStatus"></div>
+</section>
+<section class="card"><div class="top"><h2>حركات اليوم</h2><button class="btn secondary" id="refresh" style="width:auto;margin:0;padding:8px 12px;font-size:13px">تحديث</button></div><div id="entries"><p class="hint">لا توجد حركات لهذا اليوم بعد.</p></div></section>
+<button class="btn secondary" id="logout">تسجيل الخروج</button>
+<p class="hint">الحركات المحفوظة دون إنترنت تظل على هذا الجهاز حتى عودة الاتصال. تتم المزامنة مع الدفتر الرئيسي عند توفر الإنترنت.</p>
+</div></main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+const firebaseConfig={apiKey:'AIzaSyDHLmLZGqSloGIkHtofYuAqdX_AdzZW6jA',authDomain:'sina-pure.firebaseapp.com',projectId:'sina-pure',messagingSenderId:'33166435438',appId:'1:33166435438:web:bc8cc2cfe88776fa85727f',measurementId:'G-K22JYXERS7'};
+const API='https://sina-pure-api-2026.sinapurefoods.workers.dev';
+const ALLOWED=new Set(['mahehoud012@gmail.com','hawaryfresh10@gmail.com','m27046790@gmail.com','sinapurefoods@gmail.com']);
+const $=id=>document.getElementById(id),today=()=>new Date().toLocaleDateString('en-CA');
+const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(n)||0);
+let auth,book=null,user=null,online=true,queue=[];
+const sections={sales:'المبيعات',buy:'المشتريات',exp:'المصاريف والعربيات',nafar:'أنفار النوالة',nawala:'النوالات',khar:'التخريط',debt:'المديونات'};
+const say=(id,msg)=>$(id).textContent=msg;
+function setPill(t){$('syncPill').textContent=t}
+function amount(e,section){if(e.k==='pay')return Number(e.amount)||0;if(section==='nafar')return e.type==='حضور'?(Number(e.price)||0):0;if(section==='exp'||section==='debt')return Number(e.price)||0;const q=Number(e.qty)||0,p=Number(e.price)||0,d=Math.min(100,Math.max(0,Number(e.disc)||0));return (section==='nawala'?q/1000:q)*p*(1-d/100)}
+async function api(path,opt={}){if(!user)throw Error('سجّل الدخول أولًا');const token=await user.getIdToken();const res=await fetch(API+path,{method:opt.method||'GET',headers:{Authorization:'Bearer '+token,...(opt.body?{'Content-Type':'application/json'}:{})},body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});const j=await res.json();if(!res.ok)throw Error(j.error||j.message||'تعذر الاتصال بالخادم');return j}
+function peopleFor(section){return Array.isArray(book?.d?.[section])?book.d[section]:[]}
+function currentPerson(section,name){const list=peopleFor(section);let p=list.find(x=>String(x.name||'').trim().toLowerCase()===name.trim().toLowerCase());if(!p){p={id:Date.now()+Math.floor(Math.random()*1000),name:name.trim(),e:[]};list.push(p);book.d[section]=list}if(!Array.isArray(p.e))p.e=[];return p}
+function renderPeople(){const section=$('kind').value,solo=section==='exp';$('personWrap').classList.toggle('hidden',solo);$('personLabel').textContent=section==='sales'?'اسم العميل':section==='buy'?'اسم المورد':section==='nafar'?'اسم العامل':section==='nawala'?'اسم العاملة / الحساب':section==='khar'?'اسم المخرّط':'اسم الشخص';$('peopleList').innerHTML=peopleFor(section).map(p=>'<option value="'+String(p.name||'').replace(/[&<>"]/g,'')+'"></option>').join('');}
+function renderFields(){const k=$('kind').value,expense=['buy','exp'].includes(k),labor=['nafar','nawala','khar'].includes(k),simple=['exp','debt'].includes(k);$('typeGrade').classList.toggle('hidden',simple||k==='nafar');$('gradeWrap').classList.toggle('hidden',k!=='sales'&&k!=='buy');$('qtyPrice').classList.toggle('hidden',k==='nafar');$('attendanceWrap').classList.toggle('hidden',k!=='nafar');$('qtyLabel').textContent=k==='nawala'?'العدد (بالوحدة المسجلة في الدفتر)':k==='khar'?'عدد البراميل':'الكمية';$('priceLabel').textContent=k==='nawala'?'سعر الألف':k==='khar'?'سعر البرميل':'سعر الوحدة';$('qty').placeholder=k==='exp'||k==='debt'?'1':'0';$('priceLabel').textContent=simple?'المبلغ':$('priceLabel').textContent;$('qty').required=!simple;$('qty').value='';$('price').value='';$('type').innerHTML=(k==='sales'?['فريش (صادر)','قطع','قرص','حشو','كاسات','شرائح']:k==='buy'?['فرنساوي','بلدي','شروه','قطع','قرص','حشو','كاسات','شرائح']:k==='nawala'?['هارت','كاسات','حشو']:k==='khar'?['قطع','قرص','شرائح','حدوه']:['أخرى']).map(x=>'<option>'+x+'</option>').join('');renderPeople()}
+function render(){if(!book)return;const d=$('date').value||today(),totals={income:0,expense:0,labor:0,rows:[]};for(const [sid] of Object.entries(sections)){for(const p of peopleFor(sid)){for(const e of (p.e||[])){if((e.date||'')!==d)continue;const v=amount(e,sid);const row={sid,p,e,v};totals.rows.push(row);if(sid==='sales')totals.income+=v;else if(['nafar','nawala','khar'].includes(sid))totals.labor+=v;else if(['buy','exp'].includes(sid))totals.expense+=v;else if(sid==='debt')totals.expense+=v}}}
+$('income').textContent=money(totals.income);$('expense').textContent=money(totals.expense);$('labor').textContent=money(totals.labor);$('net').textContent=money(totals.income-totals.expense-totals.labor);$('dayLabel').textContent='تاريخ الملخص: '+d;
+$('entries').innerHTML=totals.rows.length?totals.rows.sort((a,b)=>(b.e.id||0)-(a.e.id||0)).map(r=>'<div class="entry"><div><b>'+sections[r.sid]+' — '+(r.p.name||'')+'</b><small>'+[r.e.type,r.e.note].filter(Boolean).join(' · ')+'</small></div><div class="amount">'+money(r.v)+'</div></div>').join(''):'<p class="hint">لا توجد حركات لهذا اليوم بعد.</p>'}
+async function load(){setPill('جارٍ التحميل…');const latest=await api('/api/account');if(!latest.data||typeof latest.data!=='object')throw Error('لم يتم العثور على دفتر حسابات لهذا الحساب');book=latest.data;for(const k of Object.keys(sections)){if(!Array.isArray(book.d?.[k]))book.d[k]=[]}renderPeople();render();setPill('☁ متصل ومتزامن')}
+async function saveEntry(){const btn=$('save');btn.disabled=true;say('saveStatus','جارٍ الحفظ…');try{if(!book)await load();const k=$('kind').value,name=$('person').value.trim(),d=$('date').value||today();if(k!=='exp'&&!name)throw Error('اكتب اسم الحساب');const qty=Number($('qty').value),price=Number($('price').value);if(k!=='exp'&&k!=='debt'&&k!=='nafar'&&(!Number.isFinite(qty)||qty<=0))throw Error('أدخل كمية صحيحة');if(k==='nafar'&&$('attendance').value==='حضور'&&(!Number.isFinite(price)||price<=0))throw Error('أدخل أجر العامل للحضور');if((k==='exp'||k==='debt'||k!=='nafar')&&(!Number.isFinite(price)||price<=0))throw Error('أدخل مبلغًا أو سعرًا صحيحًا');
+const p=currentPerson(k,name||'مصروفات');const entry={k:'op',id:Date.now(),date:d,note:$('note').value.trim()};
+if(k==='exp'||k==='debt'){entry.type=k==='exp'?$('type').value:'مديونية';entry.price=price;entry.manualPrice=true;entry.priceSource='manual'}
+else if(k==='nafar'){entry.type=$('attendance').value;entry.price=entry.type==='حضور'?price:0;entry.priceSource='manual'}
+else{entry.type=$('type').value;entry.qty=qty;entry.price=price;entry.manualPrice=true;entry.priceSource='manual';entry.disc=0;if(k==='sales'||k==='buy')entry.grade=$('grade').value}
+p.e.push(entry);
+// Fetch the latest whole book immediately before writing, then append this one movement to avoid overwriting newer entries.
+const latest=await api('/api/account');const fresh=latest.data;if(!fresh||typeof fresh!=='object')throw Error('تعذر قراءة أحدث نسخة من الدفتر');const target=Array.isArray(fresh.d?.[k])?fresh.d[k]:[];let targetPerson=target.find(x=>String(x.name||'').trim().toLowerCase()===(name||'مصروفات').toLowerCase());if(!targetPerson){targetPerson={id:p.id,name:name||'مصروفات',e:[]};target.push(targetPerson)}if(!Array.isArray(targetPerson.e))targetPerson.e=[];targetPerson.e.push(entry);fresh.d=fresh.d||{};fresh.d[k]=target;
+await api('/api/account',{method:'PUT',body:{data:fresh}});book=fresh;$('person').value='';$('qty').value='';$('price').value='';$('note').value='';say('saveStatus','تم الحفظ في دفتر الحسابات الرئيسي ✓');setPill('☁ متزامن');renderPeople();render()}catch(e){say('saveStatus','لم يتم الحفظ: '+e.message);setPill('تعذر الحفظ') }finally{btn.disabled=false}}
+async function login(){const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))await signInWithRedirect(auth,p);else throw e}}
+async function init(){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){say('authStatus','تعذر إكمال الدخول: '+e.message)}$('login').style.display='block';$('login').onclick=()=>login().catch(e=>say('authStatus','خطأ تسجيل الدخول: '+e.message));onAuthStateChanged(auth,async u=>{user=u;if(!u){$('app').classList.add('hidden');$('authCard').classList.remove('hidden');return}if(!ALLOWED.has((u.email||'').toLowerCase())){await signOut(auth);say('authStatus','هذا الحساب غير مصرح له بالدخول.');return}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message);setPill('خطأ')}})}catch(e){say('authStatus','تعذر تشغيل تسجيل الدخول: '+e.message)}}
+$('kind').onchange=renderFields;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>signOut(auth);$('date').value=today();renderFields();init();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+window.addEventListener('online',()=>{online=true;load().catch(()=>{})});window.addEventListener('offline',()=>{online=false;setPill('بدون إنترنت')});
+</script></body></html>
