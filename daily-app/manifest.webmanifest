@@ -1,19 +1,19 @@
 {
-  "id": "./",
+  "id": "/sina-pure-foods/daily-app/",
   "name": "دفتر حساب - تسجيل اليوم",
   "short_name": "دفتر حساب",
   "description": "تسجيل الحركات اليومية ومزامنتها مع دفتر الحسابات",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/sina-pure-foods/daily-app/",
+  "scope": "/sina-pure-foods/daily-app/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#081321",
   "theme_color": "#081321",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "/sina-pure-foods/daily-app/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
