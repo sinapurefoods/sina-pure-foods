@@ -133,6 +133,21 @@ nav a:hover{transform:translateX(-4px)}
 .person-balance small{font-size:20px;color:#89988b}
 .person-balance b{font-size:30px;color:#16803d}.net-value{color:#16803d!important}
 .barrel-history{margin:16px 0 0;text-align:right}.barrel-history h3{margin:4px 0 12px;color:var(--g)}.barrel-summary{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.barrel-summary span{flex:1 1 135px;background:var(--bg);border:1px solid var(--b);border-radius:9px;padding:10px;text-align:center;font-size:13px}.barrel-summary b{display:block;font-size:18px;color:var(--g)}.barrel-summary .net-value{color:#16803d}
+/* Mobile: keep the barrel ledger compact; scroll inside it as transactions grow. */
+@media(max-width:599px){
+ .barrel-history{min-width:0;padding:10px;margin-top:10px}
+ .barrel-history h3{font-size:15px;margin:2px 0 8px}
+ .barrel-history .barrel-summary{gap:5px;margin-bottom:7px}
+ .barrel-history .barrel-summary span{flex:1 1 28%;min-width:0;padding:6px 4px;font-size:10px;line-height:1.35}
+ .barrel-history .barrel-summary b{font-size:14px}
+ .barrel-history .ledger-table-wrap{max-height:230px;overflow:auto;overscroll-behavior:contain}
+ .barrel-history .ledger-table{width:100%;min-width:0;table-layout:fixed;font-size:10px}
+ .barrel-history .ledger-table th,.barrel-history .ledger-table td{padding:6px 3px;font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+ .barrel-history .ledger-table thead th{white-space:normal;position:sticky;top:0;z-index:1}
+ .barrel-history .ledger-table .ledger-note{font-size:9px}
+ .barrel-history .ledger-table .ledger-actions{min-width:0;white-space:normal}
+ .barrel-history .ledger-table .btn{padding:3px 5px;font-size:10px;margin:1px}
+}
 .person-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
 .person-actions .btn{min-height:76px;font-size:18px;padding:12px 8px}
 @media(min-width:1100px){
