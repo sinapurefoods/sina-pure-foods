@@ -1416,9 +1416,12 @@ function dashboardDetailsPage(){
  const costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0);
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
  const collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);
- const values=[sl.t,collections,moneyVal(bu.t+g('jal').t),g('nawala').t+g('khar').t+g('nafar').t,payments,g('exp').t,payable,moneyVal(sl.t-costs),d.t-d.pd,S.reduce((n,s)=>n+(sum(s).pending||0),0)];
+ const inventory=freshArtichokeInventory();
+ const values=[sl.t,costs,collections,moneyVal(bu.t+g('jal').t),g('nawala').t+g('khar').t+g('nafar').t,payments,g('exp').t,payable,moneyVal(sl.t-costs),inventory.balance,S.reduce((n,s)=>n+(sum(s).pending||0),0)];
+ if(dashDetail===9)return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div>${inventoryPage()}`;
  const defs=[
   {title:'إجمالي المبيعات',sections:['sales'],test:(s,e)=>e.k!=='pay'},
+  {title:'إجمالي التكلفة',sections:['jal','buy','nawala','khar','nafar','exp'],test:(s,e)=>e.k!=='pay'},
   {title:'التحصيلات الفعلية',sections:['sales','debt'],test:(s,e)=>e.k==='pay'},
   {title:'إجمالي المشتريات والجلابة',sections:['buy','jal'],test:(s,e)=>e.k!=='pay'},
   {title:'تكلفة العمالة',sections:['nawala','khar','nafar'],test:(s,e)=>e.k!=='pay'},
@@ -1427,6 +1430,7 @@ function dashboardDetailsPage(){
   {title:'المستحق للموردين والعمالة',sections:['jal','buy','nawala','khar','nafar'],test:(s,e)=>true},
   {title:'صافي التشغيل',sections:['sales','jal','buy','nawala','khar','nafar','exp'],test:(s,e)=>e.k!=='pay'},
   {title:'المديونات المتبقية',sections:['debt'],test:(s,e)=>true},
+  {title:'مخزون الخرشوف الأخضر',sections:[],test:()=>false},
   {title:'عمليات أسعارها غير محددة',sections:S.map(s=>s.id),test:(s,e)=>amt(s,e)===null}
  ];
  const def=defs[dashDetail];if(!def)return '';
@@ -1441,7 +1445,7 @@ function home(){
  if(dashDetail!==null)return dashboardDetailsPage();
  const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
- return`<div class="hero dashboard-hero"><div class="dashboard-hero-copy"><span class="dashboard-kicker">SINA PURE FOODS · BUSINESS OVERVIEW</span><b>أهلًا بيك في لوحة التحكم</b><span>كل أرقام نشاطك في مكان واحد — نظرة واضحة وسريعة على الأداء</span></div><img src="${LOGO}" alt=""></div>`+quickSearchPanel()+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['إجمالي التكلفة',costs],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['مخزون الخرشوف الأخضر',freshArtichokeInventory().balance,'ok'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
+ return`<div class="hero dashboard-hero"><div class="dashboard-hero-copy"><span class="dashboard-kicker">SINA PURE FOODS · BUSINESS OVERVIEW</span><b>أهلًا بيك في لوحة التحكم</b><span>كل أرقام نشاطك في مكان واحد — نظرة واضحة وسريعة على الأداء</span></div><img src="${LOGO}" alt=""></div>`+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['إجمالي التكلفة',costs],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['مخزون الخرشوف الأخضر',freshArtichokeInventory().balance,'ok'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
 function seasonPriceKey(group,item){return `${group}:${item}`}
 function seasonScheduledPrice(section,type,date){
