@@ -845,6 +845,13 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
  main *{animation:none!important;transition:none!important;box-shadow:none!important}
  .card,.st,.person-profile,.person-metric,.person-balance{break-inside:avoid;page-break-inside:avoid}
  .person-layout{display:block!important}
+ .page-print-header{display:flex!important;align-items:center;gap:18px;border-bottom:2px solid #c49a3a;padding:0 0 12px;margin:0 0 16px;direction:ltr;color:#183b29!important;break-inside:avoid}
+ .page-print-header img{display:block!important;width:190px;max-height:78px;object-fit:contain}
+ .page-print-header div{display:flex;flex-direction:column;gap:3px;text-align:left}
+ .page-print-header strong{font-size:20px;color:#183b29!important}
+ .page-print-header span{font-size:11px;color:#315440!important}
+ .page-print-header small{font-size:12px;color:#111!important;direction:rtl;text-align:right;margin-top:4px}
+
  .person-profile{color:#183b29!important;background:#fff!important;border:1px solid #ccc!important}
  .person-identity b,.person-metric b,.person-balance b{color:#183b29!important}
  .person-metric,.person-balance{background:#fff!important;color:#183b29!important}
@@ -855,6 +862,7 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
  #main .dash-detail-group *{color:#111!important}
  #main .dash-detail-group .row{border-color:#ddd!important}
 }
+ .page-print-header{display:none}
 </style><style>
 /* V27 — premium dashboard and colorful analytics */
 #main .dashboard-hero{
@@ -1718,7 +1726,37 @@ function owners(){
  ownerPid=null;
  return '<h1>ملاك الشركة</h1>'+stats([['رأس المال الفعلي للشركة',all.net,all.net<0?'bad':'ok'],['إجمالي مساهمات الملاك',all.added],['إجمالي مسحوبات الملاك',all.withdrawn,'bad'],['عدد الملاك',list.length]])+'<div class="bar"><button class="btn" onclick="addCompanyOwner()">＋ إضافة مالك جديد</button></div>'+(list.length?list.map(o=>{const t=ownerTotals(o);return '<div class="card pc" onclick="openCompanyOwner('+Number(o.id)+')"><span class="av">'+(esc(o.name).trim().slice(0,1)||'؟')+'</span><b style="flex:1;margin:0 10px">'+esc(o.name)+'</b><span style="text-align:left">رأس المال الفعلي <b class="'+(t.net<0?'bad':'ok')+'">'+fm(t.net)+'</b><small style="display:block;color:var(--m)">أضاف '+fm(t.added)+' · سحب '+fm(t.withdrawn)+'</small></span></div>'}).join(''):'<div class="card empty">لسه مفيش ملاك — اضغط «إضافة مالك جديد» لإضافة أول مالك وتسجيل رأس ماله.</div>')
 }
-function printCurrentPage(){window.print()}
+function printCurrentPage(){
+ const modal=document.createElement('div');modal.className='md';
+ const dates=[];S.forEach(s=>P(s).forEach(p=>(p.e||[]).forEach(e=>{if(e.date)dates.push(e.date)})));
+ const first=dates.length?dates.sort()[0]:today();
+ modal.innerHTML=`<div><b>اختيار فترة الطباعة</b><p style="color:var(--m);font-size:13px">حدد يومًا واحدًا أو فترة من تاريخ إلى تاريخ. ستُطبع حركات الفترة فقط، مع تحديث الإجماليات وإظهار لوجو الشركة.</p><label>من تاريخ</label><input id="pagePrintFrom" type="date" value="${first}"><label>إلى تاريخ</label><input id="pagePrintTo" type="date" value="${today()}"><div class="bar" style="margin-top:14px"><button class="btn" id="pagePrintGo">🖨️ طباعة</button><button class="btn au" id="pagePrintCancel">إلغاء</button></div></div>`;
+ document.body.appendChild(modal);
+ modal.querySelector('#pagePrintCancel').onclick=()=>modal.remove();
+ modal.querySelector('#pagePrintGo').onclick=()=>{
+  const from=modal.querySelector('#pagePrintFrom').value,to=modal.querySelector('#pagePrintTo').value;
+  if(!from||!to){alert('من فضلك اختر تاريخ البداية والنهاية');return}
+  if(from>to){alert('تاريخ البداية لازم يكون قبل تاريخ النهاية أو نفس اليوم');return}
+  modal.remove();
+  const saved=[];
+  S.forEach(s=>P(s).forEach(person=>{
+   const original=person.e||[];saved.push({person,original});
+   person.e=original.filter(e=>e.date&&e.date>=from&&e.date<=to);
+  }));
+  R();
+  const main=document.getElementById('main');
+  const header=document.createElement('div');header.className='page-print-header';
+  header.innerHTML='<img src="'+LOGO+'" alt="SINA PURE FOODS"><div><strong>SINA PURE FOODS</strong><span>Natural Quality … Better Life</span><small>فترة التقرير: '+dayDate(from)+' إلى '+dayDate(to)+'</small></div>';
+  main.prepend(header);
+  let restored=false;
+  const restore=()=>{
+   if(restored)return;restored=true;window.removeEventListener('afterprint',restore);
+   saved.forEach(({person,original})=>{person.e=original});R();
+  };
+  window.addEventListener('afterprint',restore);
+  try{window.print()}catch(err){restore();alert('تعذرت فتح الطباعة. حاول مرة أخرى.')}
+ };
+}
 async function shareCurrentPage(){
  const main=document.getElementById('main');if(!main)return;
  const clone=main.cloneNode(true);clone.querySelectorAll('.page-actions,button,input,select,textarea').forEach(el=>el.remove());
