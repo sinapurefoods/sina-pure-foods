@@ -959,7 +959,15 @@ const amt=(s,e)=>s.id==='gear'?(e.k==='gear_paid'||e.k==='gear_received'?numVal(
 const tot=(s,p)=>{let t=0,pd=0,pending=0;p.e.forEach(e=>{const value=amt(s,e);if(value===null){pending++;return}if(s.id==='gear'){if(e.k!=='gear_paid'&&e.k!=='gear_received')t+=value;if(e.k==='gear_paid')pd+=value}else if(e.k==='pay')pd+=value;else t+=value});t=moneyVal(t);pd=moneyVal(pd);return{t,pd,n:moneyVal(t-pd),pending}};
 const sum=s=>P(s).reduce((a,p)=>{const x=tot(s,p);a.t+=x.t;a.pd+=x.pd;a.pending=(a.pending||0)+x.pending;return a},{t:0,pd:0,pending:0});
 function gearMovementTotals(){
- const sales=P(S.find(x=>x.id==='sales')),buys=P(S.find(x=>x.id==='buy')),manual=P(S.find(x=>x.id==='gear'));
+ const sales=P(S.find(x=>x.id==='sales')),buys=P(S.find(x=>x.id==='buy'));
+ // اقرأ سجلات العُدّة من الاسمين الحالي والقديم، مع إزالة التكرار.
+ const gearLists=[db?.d?.gear,db?.d?.tools].filter(Array.isArray);
+ const manual=[],seenManual=new Set();
+ gearLists.flat().forEach(g=>{
+  if(!g||typeof g!=='object')return;
+  const key=String(g.id??'')+'|'+String(g.name||'').trim().toLowerCase();
+  if(seenManual.has(key))return;seenManual.add(key);manual.push(g);
+ });
  const people=[],byKey=new Map();let salesOut=0,salesIn=0,buyReceived=0,buyReturned=0,manualOut=0,manualIn=0;
  const add=(section,p,e,kind,q)=>{
   q=numVal(q);if(!q)return;
@@ -982,15 +990,25 @@ function gearMovementTotals(){
   if(received){buyReceived+=received;add('buy',p,e,'inside',received)}
   if(returned){buyReturned+=returned;add('buy',p,e,'out',returned)}
  }));
- // حركات العُدّة المسجلة من دفتر اليومية محفوظة في d.gear.
- // اربطها بنفس حساب العميل بالاسم، واجعل «سلمنا» موجبًا و«استلمنا» خصمًا من رصيده.
- manual.forEach(g=>(g.e||[]).forEach(e=>{
-  if(e.barrelSigned===undefined||e.barrelSigned===null)return;
-  const signed=Number(e.barrelSigned);
+ // حركات العُدّة اليدوية: دعم الحقل الحالي والبيانات المحفوظة بالإصدارات السابقة.
+ manual.forEach(g=>(Array.isArray(g.e)?g.e:[]).forEach(e=>{
+  let signed;
+  if(e.barrelSigned!==undefined&&e.barrelSigned!==null&&e.barrelSigned!=='')signed=Number(e.barrelSigned);
+  else{
+   const direction=String(e.barrelDirection||e.direction||'').toLowerCase();
+   const label=String(e.type||e.action||'');
+   const q=numVal(e.qty??e.barrels??e.count);
+   if(!q)return;
+   if(direction==='give'||/سلمنا|تسليم|صادر/.test(label))signed=q;
+   else if(direction==='receive'||/استلمنا|استلام|وارد/.test(label))signed=-q;
+   else return;
+  }
   if(!Number.isFinite(signed)||signed===0)return;
   const q=Math.abs(signed),kind=signed>0?'out':'inside';
-  let customer=sales.find(p=>String(p.name||'').trim().toLowerCase()===String(g.name||'').trim().toLowerCase());
-  if(!customer)customer={id:'daily-gear:'+String(g.id),name:g.name,e:[]};
+  const name=String(g.name||'').trim();
+  if(!name)return;
+  let customer=sales.find(p=>String(p.name||'').trim().toLowerCase()===name.toLowerCase());
+  if(!customer)customer={id:'daily-gear:'+String(g.id??name),name,e:[]};
   if(kind==='out')manualOut+=q;else manualIn+=q;
   add('sales',customer,e,kind,q);
  }));
