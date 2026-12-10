@@ -219,6 +219,16 @@ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();def
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;installBtn.disabled=true;setInstallLabel('✓ التطبيق مثبت')});
 if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){installBtn.disabled=true;setInstallLabel('✓ التطبيق مثبت')}
 installBtn.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice&&choice.outcome==='accepted')setInstallLabel('✓ جارٍ التثبيت');else setInstallLabel('⬇ تثبيت التطبيق');return}if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){setInstallLabel('✓ التطبيق مثبت');return}alert('التثبيت المباشر غير متاح حاليًا. افتح قائمة المتصفح واختر إضافة إلى الشاشة الرئيسية. إذا لم يظهر الخيار، فالمتصفح لم يعتبر الصفحة قابلة للتثبيت بعد.')});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker'in navigator){
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!sessionStorage.getItem('dailyAppControllerReload')){
+      sessionStorage.setItem('dailyAppControllerReload','1');
+      location.reload();
+    }
+  });
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    reg.update().catch(()=>{});
+  }).catch(()=>{});
+}
 window.addEventListener('online',()=>{online=true;syncQueue().catch(e=>{setPill('تعذر التزامن');say('saveStatus','تعذرت المزامنة: '+e.message)})});window.addEventListener('offline',()=>{online=false;setPill('بدون إنترنت')});
 </script></body></html>
