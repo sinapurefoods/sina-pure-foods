@@ -638,6 +638,15 @@ nav a:hover{background:#17384b;border-color:#315c70;color:#f2fbff}
 #main .dash-detail-row>div{min-width:0;flex:1}
 #main .dash-detail-row small{display:block;color:var(--m);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
 #main .dash-detail-row>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#main .dash-detail-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;margin:12px 0}
+#main .dash-detail-group{margin:0;min-width:0}
+#main .dash-detail-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 10px;border-bottom:1px solid var(--b);margin-bottom:6px}
+#main .dash-detail-group-head>div{min-width:0}
+#main .dash-detail-group-head b{display:block;font-size:16px}
+#main .dash-detail-group-head small{display:block;color:var(--m);font-size:11px;margin-top:3px}
+#main .dash-detail-group-head strong{font-size:19px;color:#f0cc8c;white-space:nowrap;font-variant-numeric:tabular-nums}
+#main .dash-detail-group-rows .empty{padding:12px 4px;font-size:12px}
+@media(max-width:700px){#main .dash-detail-groups{grid-template-columns:minmax(0,1fr);gap:9px}}
 
 /* V31 — number-aware dashboard cards and responsive chart */
 #main .stats-grid{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
@@ -841,6 +850,10 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
  .person-metric,.person-balance{background:#fff!important;color:#183b29!important}
  .row{break-inside:avoid}
  a{color:#000!important;text-decoration:none!important}
+ #main .dash-detail-groups{display:block!important}
+ #main .dash-detail-group{margin:0 0 10px!important;background:#fff!important;color:#111!important;border:1px solid #bbb!important;break-inside:avoid;page-break-inside:avoid}
+ #main .dash-detail-group *{color:#111!important}
+ #main .dash-detail-group .row{border-color:#ddd!important}
 }
 </style><style>
 /* V27 — premium dashboard and colorful analytics */
@@ -1429,7 +1442,6 @@ function dashboardDetailsPage(){
   {title:'المصروفات والعربيات',sections:['exp'],test:(s,e)=>e.k!=='pay'},
   {title:'المستحق للموردين والعمالة',sections:['jal','buy','nawala','khar','nafar'],test:(s,e)=>true},
   {title:'صافي التشغيل',sections:['sales','jal','buy','nawala','khar','nafar','exp'],test:(s,e)=>e.k!=='pay'},
-  {title:'المديونات المتبقية',sections:['debt'],test:(s,e)=>true},
   {title:'مخزون الخرشوف الأخضر',sections:[],test:()=>false},
   {title:'عمليات أسعارها غير محددة',sections:S.map(s=>s.id),test:(s,e)=>amt(s,e)===null}
  ];
@@ -1437,8 +1449,9 @@ function dashboardDetailsPage(){
  const rows=[];
  def.sections.forEach(id=>{const section=S.find(x=>x.id===id);if(!section)return;P(section).forEach(person=>(person.e||[]).forEach(e=>{if(!def.test(section,e))return;const amount=amt(section,e);let signed=amount;if(dashDetail===6&&e.k==='pay')signed=-amount;if(dashDetail===7)signed=section.id==='sales'?amount:-amount;if(dashDetail===8&&e.k==='pay')signed=-amount;rows.push({section,person,e,amount,signed})}))});
  rows.sort((a,b)=>(b.e.date||'').localeCompare(a.e.date||'')||(b.e.id||0)-(a.e.id||0));
- const rowsHtml=rows.map(r=>{const isPending=r.amount===null;const amountText=isPending?'غير محدد':(dashDetail===6||dashDetail===7||dashDetail===8?(r.signed>0?'+':r.signed<0?'−':'')+fm(Math.abs(r.signed)):fm(r.amount));return `<div class="row dash-detail-row"><div><b>${esc(r.person.name)}</b><small>${esc(r.section.n)} · ${esc(desc(r.section,r.e)||r.section.op)} · ${esc(dayDate(r.e.date||''))}</small></div><b class="${isPending?'bad':r.signed<0?'bad':r.e.k==='pay'?'ok':''}">${amountText}</b></div>`}).join('');
- return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div><h1>${def.title}</h1><div class="card dash-detail-total"><small>إجمالي ${esc(def.title)}</small><b>${fm(values[dashDetail])}</b><small>${rows.length} حركة مسجلة</small></div><div class="card"><div class="row"><b>تفاصيل العمليات</b><b>المبلغ</b></div>${rows.length?rowsHtml:'<div class="empty">لا توجد عمليات مسجلة في هذا البند حتى الآن</div>'}</div>`;
+ const rowHtml=r=>{const isPending=r.amount===null;const amountText=isPending?'غير محدد':(dashDetail===6||dashDetail===7||dashDetail===8?(r.signed>0?'+':r.signed<0?'−':'')+fm(Math.abs(r.signed)):fm(r.amount));return `<div class="row dash-detail-row"><div><b>${esc(r.person.name)}</b><small>${esc(desc(r.section,r.e)||r.section.op)} · ${esc(dayDate(r.e.date||''))}</small></div><b class="${isPending?'bad':r.signed<0?'bad':r.e.k==='pay'?'ok':''}">${amountText}</b></div>`};
+ const groupsHtml=def.sections.map(id=>{const section=S.find(x=>x.id===id);if(!section)return '';const groupRows=rows.filter(r=>r.section.id===id);const subtotal=groupRows.reduce((n,r)=>n+(Number.isFinite(r.signed)?r.signed:0),0);const totalText=dashDetail===10?'—':(dashDetail===6||dashDetail===7||dashDetail===8?(subtotal>0?'+':subtotal<0?'−':'')+fm(Math.abs(subtotal)):fm(subtotal));return `<section class="card dash-detail-group"><div class="dash-detail-group-head"><div><b>${esc(section.n)}</b><small>${groupRows.length} حركة مسجلة</small></div><strong>${totalText}</strong></div><div class="dash-detail-group-rows">${groupRows.length?groupRows.map(rowHtml).join(''):'<div class="empty">لا توجد حركات مسجلة في هذا البند</div>'}</div></section>`}).join('');
+ return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div><h1>${def.title}</h1><div class="card dash-detail-total"><small>إجمالي ${esc(def.title)}</small><b>${fm(values[dashDetail])}</b><small>${rows.length} حركة مسجلة</small></div><div class="dash-detail-groups">${groupsHtml}</div>`;
 }
 function dashboardTopMetrics(){const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0),expenses=g('exp').t,ownersList=companyOwners(),capital=ownersList.reduce((a,o)=>a+ownerTotals(o).net,0),liquidity=moneyVal(collections-payments-expenses+capital);return '<div class="dash-top-metrics"><div class="dash-top-metric capital-metric"><small>إجمالي رأس المال</small><b>'+fm(capital)+'</b></div><div class="dash-top-metric liquidity-metric"><small>إجمالي السيولة</small><b>'+fm(liquidity)+'</b></div></div>'}
 function home(){
