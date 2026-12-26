@@ -68,6 +68,9 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
  #reportTables.daily-fill-pages>.daily-report-section>.report-wrap{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow:visible!important}
  #reportTables.daily-fill-pages .report-table{height:100%!important;width:100%!important;table-layout:fixed!important}
 }
+
+/* Merge each person's name into one vertically-spanned cell in daily reports */
+#reportTables .report-table td.person-merged{vertical-align:middle!important;text-align:center!important;font-weight:900!important;white-space:normal!important;min-width:110px!important;border-left:2px solid rgba(255,255,255,.28)!important;border-right:2px solid rgba(255,255,255,.28)!important;background:#214b55!important;color:#fff!important}
 </style><style>
 @media print {
   header.top,.top,#installBtn,#syncPill,#logout,.hint { display:none!important; }
@@ -333,15 +336,23 @@ function dailyReportHeader(title,dateValue){
  return '<div class="daily-print-header"><div class="daily-head-side daily-head-date"><strong>التاريخ: '+escapeHtml(d)+'</strong><strong>اليوم: '+escapeHtml(dayName)+'</strong></div><div class="daily-head-brand"><img src="'+LOGO+'" alt="Sina Pure Foods"><b>دفتر الحساب - تسجيل اليوم</b></div><div class="daily-head-side daily-head-page">رقم الصفحة: <span class="daily-page-number">1 / '+escapeHtml($("dailyPageCount")?.value||"1")+'</span></div></div>';
 }
 function buildDailySectionHtml(sid,title,rows,periodMode){
- 
- let total=0,html='<section class="daily-report-section"><h3>'+escapeHtml(title)+'</h3><div class="report-wrap"><table class="report-table"><thead><tr>'+(periodMode?'<th>التاريخ</th>':'')+'<th>الاسم</th><th>البيان</th><th>الكمية</th><th>المبلغ / العدد</th>'+(periodMode?'':'<th>ملاحظات</th><th class="no-print">تعديل</th>')+'</tr></thead><tbody>';
+ const groups=[],byName=new Map();
  for(const r of rows){
-  const v=sid==='tools'?(Number(r.e.barrelSigned)||((r.e.barrelDirection==='out'?1:r.e.barrelDirection==='in'?-1:0)*(Number(r.e.qty)||0))):amount(r.e,r.key);
-  total+=v;
-  const shown=sid==='tools'?(v>0?'عليه لنا '+Math.abs(v)+' برميل':v<0?'لنا عليه '+Math.abs(v)+' برميل':'متوازن'):money(v);
-  const qty=(r.e.qty??'—')+(r.key==='sales'&&Number(r.e.barrelsOut)>0?' | براميل مسلّمة: '+Number(r.e.barrelsOut):'');
-  const note=[r.e.note,r.key==='sales'&&Number(r.e.barrelsOut)>0?'براميل مسلّمة: '+Number(r.e.barrelsOut):''].filter(Boolean).join(' — ');
-  html+='<tr>'+(periodMode?'<td>'+escapeHtml(r.e.date)+'</td>':'')+'<td>'+escapeHtml(sid==='exp'?'—':r.p.name)+'</td><td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml(qty)+'</td><td><span class="'+(v<0?'pdf-negative':'pdf-number')+'">'+escapeHtml(shown)+'</span></td>'+(periodMode?'':'<td>'+escapeHtml(note)+'</td><td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td>')+'</tr>';
+  const personName=sid==='exp'?'—':String(r.p.name||'—'),groupKey=personName.trim().toLocaleLowerCase();
+  let group=byName.get(groupKey);
+  if(!group){group={name:personName,rows:[]};byName.set(groupKey,group);groups.push(group)}
+  group.rows.push(r);
+ }
+ let total=0,html='<section class="daily-report-section"><h3>'+escapeHtml(title)+'</h3><div class="report-wrap"><table class="report-table"><thead><tr>'+(periodMode?'<th>التاريخ</th>':'')+'<th>الاسم</th><th>البيان</th><th>الكمية</th><th>المبلغ / العدد</th>'+(periodMode?'':'<th>ملاحظات</th><th class="no-print">تعديل</th>')+'</tr></thead><tbody>';
+ for(const group of groups){
+  group.rows.forEach((r,index)=>{
+   const v=sid==='tools'?(Number(r.e.barrelSigned)||((r.e.barrelDirection==='out'?1:r.e.barrelDirection==='in'?-1:0)*(Number(r.e.qty)||0))):amount(r.e,r.key);
+   total+=v;
+   const shown=sid==='tools'?(v>0?'عليه لنا '+Math.abs(v)+' برميل':v<0?'لنا عليه '+Math.abs(v)+' برميل':'متوازن'):money(v);
+   const qty=(r.e.qty??'—')+(r.key==='sales'&&Number(r.e.barrelsOut)>0?' | براميل مسلّمة: '+Number(r.e.barrelsOut):'');
+   const note=[r.e.note,r.key==='sales'&&Number(r.e.barrelsOut)>0?'براميل مسلّمة: '+Number(r.e.barrelsOut):''].filter(Boolean).join(' — ');
+   html+='<tr>'+(periodMode?'<td>'+escapeHtml(r.e.date)+'</td>':'')+(index===0?'<td class="person-merged" rowspan="'+group.rows.length+'">'+escapeHtml(group.name)+'</td>':'')+'<td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml(qty)+'</td><td><span class="'+(v<0?'pdf-negative':'pdf-number')+'">'+escapeHtml(shown)+'</span></td>'+(periodMode?'':'<td>'+escapeHtml(note)+'</td><td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td>')+'</tr>';
+  });
  }
  const colspan=periodMode?4:3;
  html+='</tbody><tfoot><tr><td colspan="'+colspan+'">إجمالي القسم'+(sid==='tools'?' (برميل)':'')+'</td><td class="report-total">'+(sid==='tools'?(total>0?'عليه لنا '+total+' برميل':total<0?'لنا عليه '+Math.abs(total)+' برميل':'متوازن'):money(total))+'</td>'+(periodMode?'':'<td></td><td></td>')+'</tr></tfoot></table></div></section>';
