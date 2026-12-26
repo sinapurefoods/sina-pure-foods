@@ -186,12 +186,16 @@ function prepareDailyPageLayout(root,pageCount){
   const nodes=Array.from(root.children),frag=document.createDocumentFragment();
   let current=null;
   for(const node of nodes){
-   if(node.classList&&node.classList.contains('daily-print-header')){frag.appendChild(node);continue}
-   if(node.tagName==='H3'){
-    current=document.createElement('section');current.className='daily-report-section';
-    current.appendChild(node);frag.appendChild(current);continue;
+   if(node.classList&&node.classList.contains('daily-print-header')){
+    frag.appendChild(node);
+    continue;
    }
-   if(current&&node.classList&&node.classList.contains('report-wrap')){current.appendChild(node);current=null}
+   if(node.tagName==='H3'){
+    current=document.createElement('section');
+    current.className='daily-report-section';
+    frag.appendChild(current);
+   }
+   if(current) current.appendChild(node);
    else frag.appendChild(node);
   }
   root.appendChild(frag);
@@ -204,65 +208,70 @@ function stretchDailyReportTables(root,pageCount){
  if(!root)return;
  const pages=Math.max(1,Number(pageCount)||1);
  prepareDailyPageLayout(root,pages);
- const pageHeight=1010*pages;
- root.style.setProperty('display','block','important');
- root.style.setProperty('height',pageHeight+'px','important');
- root.style.setProperty('min-height',pageHeight+'px','important');
- root.style.setProperty('max-height',pageHeight+'px','important');
+ root.style.setProperty('display','flex','important');
+ root.style.setProperty('flex-direction','column','important');
+ root.style.setProperty('align-items','stretch','important');
+ root.style.setProperty('justify-content','flex-start','important');
+ root.style.setProperty('box-sizing','border-box','important');
+ root.style.setProperty('width','100%','important');
+ root.style.setProperty('height',(1010*pages)+'px','important');
+ root.style.setProperty('min-height',(1010*pages)+'px','important');
+ root.style.setProperty('max-height',(1010*pages)+'px','important');
  root.style.setProperty('overflow','hidden','important');
  const header=root.querySelector(':scope > .daily-print-header');
+ if(header){
+  header.style.setProperty('flex','0 0 auto','important');
+  header.style.setProperty('width','100%','important');
+  header.style.setProperty('margin','0 auto 6px','important');
+ }
  const sections=Array.from(root.querySelectorAll(':scope > .daily-report-section'));
- const headerHeight=header?header.getBoundingClientRect().height:0;
- const available=Math.max(0,pageHeight-headerHeight-12);
- const sectionHeight=sections.length?available/sections.length:0;
  sections.forEach(section=>{
-  const heading=section.querySelector(':scope > h3');
-  const wrap=section.querySelector(':scope > .report-wrap');
-  const table=wrap&&wrap.querySelector('.report-table');
-  const headingHeight=heading?Math.max(22,heading.getBoundingClientRect().height):22;
-  const tableHeight=Math.max(30,sectionHeight-headingHeight-5);
-  section.style.setProperty('display','block','important');
+  section.style.setProperty('display','flex','important');
+  section.style.setProperty('flex','1 1 0','important');
+  section.style.setProperty('flex-direction','column','important');
+  section.style.setProperty('align-items','stretch','important');
+  section.style.setProperty('justify-content','flex-start','important');
   section.style.setProperty('width','100%','important');
-  section.style.setProperty('height',sectionHeight+'px','important');
-  section.style.setProperty('min-height',sectionHeight+'px','important');
-  section.style.setProperty('max-height',sectionHeight+'px','important');
+  section.style.setProperty('min-width','0','important');
+  section.style.setProperty('min-height','0','important');
+  section.style.setProperty('max-width','none','important');
   section.style.setProperty('overflow','hidden','important');
   section.style.setProperty('margin','0','important');
+  section.style.setProperty('box-sizing','border-box','important');
+  const heading=section.querySelector(':scope > h3');
   if(heading){
-   heading.style.setProperty('height',headingHeight+'px','important');
-   heading.style.setProperty('min-height',headingHeight+'px','important');
-   heading.style.setProperty('max-height',headingHeight+'px','important');
-   heading.style.setProperty('margin','0 0 5px','important');
+   heading.style.setProperty('display','block','important');
+   heading.style.setProperty('flex','0 0 auto','important');
+   heading.style.setProperty('width','100%','important');
    heading.style.setProperty('text-align','center','important');
+   heading.style.setProperty('margin','3px 0 4px','important');
+   heading.style.setProperty('line-height','1.2','important');
   }
+  const wrap=section.querySelector(':scope > .report-wrap');
   if(wrap){
    wrap.style.setProperty('display','block','important');
+   wrap.style.setProperty('flex','1 1 auto','important');
    wrap.style.setProperty('width','100%','important');
-   wrap.style.setProperty('height',tableHeight+'px','important');
-   wrap.style.setProperty('min-height',tableHeight+'px','important');
-   wrap.style.setProperty('max-height',tableHeight+'px','important');
+   wrap.style.setProperty('min-width','0','important');
+   wrap.style.setProperty('min-height','0','important');
    wrap.style.setProperty('overflow','hidden','important');
    wrap.style.setProperty('margin','0','important');
    wrap.style.setProperty('padding','0','important');
   }
+  const table=wrap&&wrap.querySelector('.report-table');
   if(table){
    table.style.setProperty('display','table','important');
    table.style.setProperty('width','100%','important');
-   table.style.setProperty('height',tableHeight+'px','important');
-   table.style.setProperty('min-height',tableHeight+'px','important');
-   table.style.setProperty('max-height',tableHeight+'px','important');
+   table.style.setProperty('min-width','0','important');
+   table.style.setProperty('max-width','100%','important');
+   table.style.setProperty('height','100%','important');
    table.style.setProperty('table-layout','fixed','important');
    table.style.setProperty('border-collapse','collapse','important');
    table.style.setProperty('margin','0','important');
-   const rows=Array.from(table.querySelectorAll('tr'));
-   const rowHeight=rows.length?tableHeight/rows.length:tableHeight;
-   rows.forEach(row=>{
-    row.style.setProperty('height',rowHeight+'px','important');
-    row.querySelectorAll('th,td').forEach(cell=>{
-     cell.style.setProperty('height',rowHeight+'px','important');
-     cell.style.setProperty('vertical-align','middle','important');
-     cell.style.setProperty('text-align','center','important');
-    });
+   table.querySelectorAll('th,td').forEach(cell=>{
+    cell.style.setProperty('text-align','center','important');
+    cell.style.setProperty('vertical-align','middle','important');
+    cell.style.setProperty('overflow-wrap','anywhere','important');
    });
   }
  });
