@@ -476,13 +476,16 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  try{
   printTab=window.open('about:blank','_blank');
   btn.disabled=true;
-  say('saveStatus','جاري تجهيز ملف PDF للطباعة...');
+  say('saveStatus','جاري تجهيز ملف PDF وفتح خيارات الطباعة...');
   const blob=await createDailyPdfBlob();
   if(!blob||blob.type!=='application/pdf')throw new Error('لم يتم إنشاء ملف PDF صالح.');
   blobUrl=URL.createObjectURL(blob);
   if(printTab&&!printTab.closed){
-   printTab.location.replace(blobUrl);
-   say('saveStatus','تم فتح ملف PDF. من قائمة عارض الملف اختر طباعة.');
+   const safeUrl=blobUrl;
+   printTab.document.open();
+   printTab.document.write('<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة التقرير</title><style>html,body{margin:0;width:100%;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;}</style></head><body><iframe id="pdf" src="'+safeUrl+'"></iframe><script>const f=document.getElementById("pdf");f.addEventListener("load",()=>{setTimeout(()=>{try{window.focus();window.print()}catch(e){}},1200)});<\/script></body></html>');
+   printTab.document.close();
+   say('saveStatus','تم تجهيز التقرير. جاري فتح خيارات الطباعة؛ إذا لم تظهر تلقائيًا استخدم طباعة من قائمة المتصفح.');
    setTimeout(()=>URL.revokeObjectURL(blobUrl),10*60*1000);
   }else{
    const link=document.createElement('a');
