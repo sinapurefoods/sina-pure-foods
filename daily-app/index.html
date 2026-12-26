@@ -516,14 +516,36 @@ $('printDay').onclick=()=>{
 };
 $('deleteDay').onclick=deleteSelectedDay;
 $('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});
-$('shareDay').onclick=()=>{
+$('shareDay').onclick=async()=>{
  const btn=$('shareDay');
+ if(btn.disabled)return;
+ btn.disabled=true;
+ const oldLabel=btn.textContent;
+ btn.textContent='جارٍ تجهيز PDF…';
  try{
-  // Reuse the exact same visible print document; Android can save it as PDF.
-  openDailyPrintWindow();
-  say('saveStatus','اختَر «حفظ كملف PDF» من نافذة الطباعة لحفظ التقرير بنفس التنسيق.');
+  const blob=await createDailyPdfBlob();
+  if(!blob||!blob.size)throw new Error('ملف PDF الناتج فارغ؛ أعد المحاولة.');
+  const file=new File([blob],'دفتر-اليومية.pdf',{type:'application/pdf'});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+   await navigator.share({files:[file],title:'دفتر الحساب - تسجيل يومية',text:'تقرير دفتر اليومية'});
+   say('saveStatus','تم فتح قائمة مشاركة ملف PDF.');
+  }else{
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   a.href=url;a.download='دفتر-اليومية.pdf';
+   document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   say('saveStatus','تم تنزيل ملف PDF بنفس تنسيق الطباعة؛ يمكنك إرساله من الملفات.');
+  }
  }catch(e){
-  say('saveStatus','تعذرت فتح معاينة المشاركة: '+e.message);
+  if(e&&e.name==='AbortError')say('saveStatus','تم إلغاء المشاركة.');
+  else{
+   console.error('Daily PDF share failed:',e);
+   say('saveStatus','تعذرت مشاركة PDF: '+(e&&e.message?e.message:'خطأ غير معروف'));
+  }
+ }finally{
+  btn.disabled=false;
+  btn.textContent=oldLabel;
  }
 };
 $('kind').onchange=renderFields;$('payCategory').onchange=renderFields;$('laborType').onchange=()=>{renderFields();renderPeople()};$('laborType').onchange=renderPeople;$('type').onchange=updateGradeOptions;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signOut==='function'){window.AndroidAuth.signOut();user=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}else signOut(auth)};$('date').value=today();renderFields();init();
