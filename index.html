@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=70">
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=70">
 
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet"><title>Sina Pure Foods | دفتر الحسابات</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet"><title>Sina Pure Foods | دفتر الحسابات</title>
 <style>
 :root{--g:#0E3B24;--gd:#112f1e;--au:#C49A3A;--bg:#F3F5EF;--c:#fff;--t:#1d2a22;--m:#6b7a70;--r:#b3261e;--b:#d9e1d3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a14;--c:#18271e;--t:#e8efe9;--m:#9bb0a2;--b:#2a3d31;--r:#ff8a80}}
@@ -1223,10 +1223,6 @@ function stmt(sid,pi,mode='share'){
    }else{
     const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
     await shareMainPdf(blob,filename,'كشف حساب '+p.name,`كشف حساب ${p.name} من ${from} إلى ${to}`);
-   }
-   if(false){
-    const w=window.open('','_blank');if(!w)throw new Error('popup');
-    w.document.write('<html dir="rtl"><meta charset="utf-8"><title>كشف الحساب</title><body>'+report.outerHTML+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
    }
   }catch(err){if(printWindow&&!printWindow.closed)printWindow.close();alert(mode==='print'?'تعذرت فتح صفحة الطباعة. حاول مرة أخرى.':'تعذرت المشاركة المباشرة. جرّب تنزيل PDF ثم إرفاقه في واتساب.')}
   m.remove();
