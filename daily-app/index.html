@@ -304,15 +304,17 @@ window.addEventListener('afterprint',()=>{activeDailyPageCount=null;});
 function dailyReportHeader(title){return '<div class="daily-print-header"><img src="'+LOGO+'" alt="Sina Pure Foods"><b>'+escapeHtml(title)+'</b></div>'}
 function buildDailySectionHtml(sid,title,rows,periodMode){
  if(!rows.length)return '';
- let total=0,html='<section class="daily-report-section"><h3>'+escapeHtml(title)+'</h3><div class="report-wrap"><table class="report-table"><thead><tr>'+(periodMode?'<th>التاريخ</th>':'')+'<th>الاسم</th><th>البيان</th><th>الكمية</th><th>المبلغ / العدد</th>'+(periodMode?'':'<th class="no-print">تعديل</th>')+'</tr></thead><tbody>';
+ let total=0,html='<section class="daily-report-section"><h3>'+escapeHtml(title)+'</h3><div class="report-wrap"><table class="report-table"><thead><tr>'+(periodMode?'<th>التاريخ</th>':'')+'<th>الاسم</th><th>البيان</th><th>الكمية</th><th>المبلغ / العدد</th>'+(periodMode?'':'<th>ملاحظات</th><th class="no-print">تعديل</th>')+'</tr></thead><tbody>';
  for(const r of rows){
   const v=sid==='tools'?(Number(r.e.barrelSigned)||((r.e.barrelDirection==='out'?1:r.e.barrelDirection==='in'?-1:0)*(Number(r.e.qty)||0))):amount(r.e,r.key);
   total+=v;
   const shown=sid==='tools'?(v>0?'عليه لنا '+Math.abs(v)+' برميل':v<0?'لنا عليه '+Math.abs(v)+' برميل':'متوازن'):money(v);
-  html+='<tr>'+(periodMode?'<td>'+escapeHtml(r.e.date)+'</td>':'')+'<td>'+escapeHtml(r.p.name)+'</td><td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml(r.e.qty??'—')+'</td><td>'+escapeHtml(shown)+'</td>'+(periodMode?'':'<td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td>')+'</tr>';
+  const qty=(r.e.qty??'—')+(r.key==='sales'&&Number(r.e.barrelsOut)>0?' | براميل مسلّمة: '+Number(r.e.barrelsOut):'');
+  const note=[r.e.note,r.key==='sales'&&Number(r.e.barrelsOut)>0?'براميل مسلّمة: '+Number(r.e.barrelsOut):''].filter(Boolean).join(' — ');
+  html+='<tr>'+(periodMode?'<td>'+escapeHtml(r.e.date)+'</td>':'')+'<td>'+escapeHtml(r.p.name)+'</td><td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml(qty)+'</td><td>'+escapeHtml(shown)+'</td>'+(periodMode?'':'<td>'+escapeHtml(note)+'</td><td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td>')+'</tr>';
  }
  const colspan=periodMode?4:3;
- html+='</tbody><tfoot><tr><td colspan="'+colspan+'">إجمالي القسم'+(sid==='tools'?' (برميل)':'')+'</td><td class="report-total">'+(sid==='tools'?(total>0?'عليه لنا '+total+' برميل':total<0?'لنا عليه '+Math.abs(total)+' برميل':'متوازن'):money(total))+'</td>'+(periodMode?'':'<td></td>')+'</tr></tfoot></table></div></section>';
+ html+='</tbody><tfoot><tr><td colspan="'+colspan+'">إجمالي القسم'+(sid==='tools'?' (برميل)':'')+'</td><td class="report-total">'+(sid==='tools'?(total>0?'عليه لنا '+total+' برميل':total<0?'لنا عليه '+Math.abs(total)+' برميل':'متوازن'):money(total))+'</td>'+(periodMode?'':'<td></td><td></td>')+'</tr></tfoot></table></div></section>';
  return html;
 }
 function collectDailyRows(sid,from,to,periodMode){
