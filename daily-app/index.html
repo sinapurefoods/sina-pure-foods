@@ -473,28 +473,54 @@ function showPrintShareChoice(){
  box.querySelector('#choiceShare').onclick=async()=>{const b=box.querySelector('#choiceShare');b.disabled=true;b.textContent='جارٍ تجهيز PDF…';try{await shareDailyPdf();box.remove()}catch(e){b.disabled=false;b.textContent='📄 مشاركة PDF';say('saveStatus','تعذرت مشاركة PDF: '+e.message)}};
  box.querySelector('#choiceCancel').onclick=()=>box.remove();
 }
-async function loadHtml2Pdf(){
- if(window.html2pdf)return;
- await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل أداة إنشاء PDF. تأكد من الإنترنت ثم حاول مرة أخرى.'));document.head.appendChild(s)});
+async function loadPdfCaptureLibraries(){
+ const load=(src)=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل مكتبة تجهيز PDF. تأكد من الإنترنت ثم حاول مرة أخرى.'));document.head.appendChild(s)});
+ if(!window.html2canvas)await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+ if(!window.jspdf?.jsPDF)await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
 }
 async function shareDailyPdf(){
- await loadHtml2Pdf();
- const sourceHtml=buildDailyPrintHtml();
- const parsed=new DOMParser().parseFromString(sourceHtml,'text/html');
- const style=parsed.querySelector('style')?.textContent||'';
- const holder=document.createElement('div');
- holder.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
- const css=document.createElement('style');css.textContent=style+' .daily-print-page{width:794px!important;height:1123px!important;min-height:1123px!important;max-height:1123px!important;padding:0!important;margin:0!important;overflow:hidden!important;break-after:page!important;page-break-after:always!important}.daily-print-page:last-child{break-after:auto!important;page-break-after:auto!important}';
- holder.appendChild(css);
- const content=document.createElement('div');content.innerHTML=parsed.body.innerHTML;holder.appendChild(content);document.body.appendChild(holder);
+ await loadPdfCaptureLibraries();
+ const html=buildDailyPrintHtml();
+ const frame=document.createElement('iframe');
+ frame.setAttribute('aria-hidden','true');
+ frame.style.cssText='position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:.01;pointer-events:none;z-index:-1;background:#fff';
+ document.body.appendChild(frame);
  try{
+  frame.srcdoc=html;
+  await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(new Error('تعذر تجهيز صفحات التقرير.'))});
+  const doc=frame.contentDocument;
+  await doc.fonts?.ready;
+  const pages=Array.from(doc.querySelectorAll('.daily-print-page'));
+  if(!pages.length)throw new Error('لم يتم العثور على صفحات التقرير.');
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:'portrait',unit:'px',format:[794,1123],compress:true});
+  for(let i=0;i<pages.length;i++){
+   const page=pages[i];
+   page.style.setProperty('width','794px','important');
+   page.style.setProperty('height','1123px','important');
+   page.style.setProperty('min-height','1123px','important');
+   page.style.setProperty('max-height','1123px','important');
+   page.style.setProperty('margin','0','important');
+   page.style.setProperty('padding','0','important');
+   page.style.setProperty('overflow','hidden','important');
+   const canvas=await window.html2canvas(page,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,width:794,height:1123,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0});
+   if(i>0)pdf.addPage([794,1123],'portrait');
+   pdf.addImage(canvas.toDataURL('image/jpeg',.98),'JPEG',0,0,794,1123,undefined,'FAST');
+   canvas.width=1;canvas.height=1;
+  }
+  const blob=pdf.output('blob');
   const filename='دفتر-اليومية-'+($('reportDate').value||today())+'.pdf';
-  const opt={margin:0,filename,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794},jsPDF:{unit:'px',format:[794,1123],orientation:'portrait',compress:true},pagebreak:{mode:['css','legacy']}};
-  const blob=await html2pdf().set(opt).from(content).outputPdf('blob');
   const file=new File([blob],filename,{type:'application/pdf'});
-  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:'تقرير دفتر اليومية'});say('saveStatus','تم فتح مشاركة ملف PDF.')}
-  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);say('saveStatus','تم تنزيل ملف PDF. افتحه ثم اختر مشاركة.')}
- }finally{holder.remove()}
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+   await navigator.share({files:[file],title:'تقرير دفتر اليومية'});
+   say('saveStatus','تم فتح مشاركة ملف PDF.');
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   say('saveStatus','تم تنزيل ملف PDF. افتحه ثم اختر مشاركة.');
+  }
+ }finally{frame.remove()}
 }
 $('printDay').onclick=showPrintShareChoice;
 $('deleteDay').onclick=deleteSelectedDay;
