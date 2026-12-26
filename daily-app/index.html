@@ -250,60 +250,11 @@ async function saveEntry(){
 async function login(){if(window.AndroidAuth&&typeof window.AndroidAuth.signIn==='function'){window.AndroidAuth.signIn();return}const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))await signInWithRedirect(auth,p);else throw e}}
 window.nativeLogin=async function(idToken,email){if(!ALLOWED.has((email||'').toLowerCase())){say('authStatus','هذا الحساب غير مصرح له بالدخول.');if(window.AndroidAuth)window.AndroidAuth.signOut();return}user={email,getIdToken:async()=>idToken};$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message)}};
 async function init(){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){say('authStatus','تعذر إكمال الدخول: '+e.message)}$('login').style.display='block';$('login').onclick=()=>login().catch(e=>say('authStatus','خطأ تسجيل الدخول: '+e.message));onAuthStateChanged(auth,async u=>{user=u;if(!u){$('app').classList.add('hidden');$('authCard').classList.remove('hidden');return}if(!ALLOWED.has((u.email||'').toLowerCase())){await signOut(auth);say('authStatus','هذا الحساب غير مصرح له بالدخول.');return}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message);setPill('خطأ')}})}catch(e){say('authStatus','تعذر تشغيل تسجيل الدخول: '+e.message)}}
-document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;$('printDay').onclick=()=>{activeDailyPageCount=Number($('dailyPageCount').value)||1;adaptiveDailyPrintFit($('reportTables'),activeDailyPageCount);window.print()};$('deleteDay').onclick=deleteSelectedDay;$('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});$('shareDay').onclick=async()=>{
- const target=$('reportTables'),pageCount=Number($('dailyPageCount').value)||1;
- adaptiveDailyPrintFit(target,pageCount);
- if(!window.html2pdf){say('saveStatus','تعذر تجهيز PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');return}
- try{
-  const filename='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
-  const worker=window.html2pdf().set({
-   margin:[5,5,5,5],
-   filename,
-   image:{type:'jpeg',quality:1},
-   html2canvas:{
-    scale:2,
-    backgroundColor:'#ffffff',
-    useCORS:true,
-    windowWidth:794,
-    onclone:doc=>{
-     const el=doc.getElementById('reportTables');
-     if(!el)return;
-     doc.querySelectorAll('style').forEach(st=>{
-      st.textContent=st.textContent.replace(/@media\\s+print\\s*\\{/g,'@media all{');
-     });
-     const printStyle=doc.createElement('style');
-     printStyle.textContent=`
-      html,body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important;width:100%!important}
-      body{font-family:Arial,sans-serif!important}
-      #reportTables{display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;background:#fff!important;color:#111!important;direction:rtl!important;text-align:center!important;margin:0!important;padding:0!important}
-      #reportTables .no-print{display:none!important}
-      #reportTables *{box-sizing:border-box!important;text-align:center!important}
-      #reportTables .daily-print-header{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;background:#fff!important;color:#183b29!important;padding:4px 8px 14px!important;margin:0 auto 12px!important;border-bottom:3px solid #C49A3A!important;direction:rtl!important}
-      #reportTables .daily-print-header img{display:block!important;width:190px!important;height:78px!important;max-width:70%!important;object-fit:contain!important;margin:0 auto 4px!important}
-      #reportTables .daily-print-header b{font-size:16px!important;color:#111!important;margin-top:5px!important}
-      #reportTables h3{font-size:17px!important;line-height:1.2!important;margin:7px 0!important;color:#111!important}
-      #reportTables table{width:100%!important;border-collapse:collapse!important;table-layout:auto!important;margin:10px auto 18px!important;break-inside:auto!important}
-      #reportTables th,#reportTables td{font-size:11px!important;padding:7px 5px!important;line-height:1.22!important;overflow-wrap:anywhere!important;border:1px solid #777!important;color:#111!important;background:#fff!important;vertical-align:middle!important}
-      #reportTables th{background:#eee!important}
-      #reportTables tr{break-inside:avoid!important;page-break-inside:avoid!important}
-      #reportTables .report-total{font-weight:800!important;color:#111!important}
-     `;
-     doc.head.appendChild(printStyle);
-     el.style.display='block';
-     el.style.width='100%';
-     el.style.background='#fff';
-     el.style.color='#111';
-     el.querySelectorAll('.no-print').forEach(x=>x.style.display='none');
-    }
-   },
-   pagebreak:{mode:['css','legacy'],avoid:['tr','.daily-print-header']},
-   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
-  }).from(target).toPdf();
-  const blob=await worker.output('blob');
-  const file=new File([blob],filename,{type:'application/pdf'});
-  if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'سجل اليومية'});
-  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);say('saveStatus','تم تنزيل تقرير PDF؛ يمكنك إرساله من ملفات الهاتف.')}
- }catch(e){say('saveStatus','تعذر إنشاء أو مشاركة PDF: '+e.message)}
+document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;$('printDay').onclick=()=>{activeDailyPageCount=Number($('dailyPageCount').value)||1;adaptiveDailyPrintFit($('reportTables'),activeDailyPageCount);window.print()};$('deleteDay').onclick=deleteSelectedDay;$('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});$('shareDay').onclick=()=>{
+ activeDailyPageCount=Number($('dailyPageCount').value)||1;
+ adaptiveDailyPrintFit($('reportTables'),activeDailyPageCount);
+ say('saveStatus','اختر حفظ بتنسيق PDF من نافذة الطباعة، وبعد الحفظ يمكنك مشاركة الملف.');
+ window.print();
 };$('kind').onchange=renderFields;$('payCategory').onchange=renderFields;$('laborType').onchange=()=>{renderFields();renderPeople()};$('laborType').onchange=renderPeople;$('type').onchange=updateGradeOptions;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signOut==='function'){window.AndroidAuth.signOut();user=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}else signOut(auth)};$('date').value=today();renderFields();init();
 let deferredInstallPrompt=null;
 const installBtn=$('installBtn');
