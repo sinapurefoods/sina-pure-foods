@@ -401,7 +401,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  if(!source||!source.querySelector('.daily-report-section'))throw new Error('لا توجد جداول ظاهرة في التقرير للطباعة.');
  if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
  const clone=source.cloneNode(true);clone.removeAttribute('id');clone.querySelectorAll('.no-print,button,.edit-entry,.empty-report').forEach(el=>el.remove());
- const stage=document.createElement('div');stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1;direction:rtl;overflow:visible;pointer-events:none';
+ const stage=document.createElement('div');stage.style.cssText='position:fixed;left:0;top:0;width:794px;background:#fff;z-index:2147483000;direction:rtl;overflow:visible;pointer-events:none';
  const style=document.createElement('style');style.textContent=`*{box-sizing:border-box!important}
  .daily-print-header{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;background:#fff!important;color:#173b2b!important;padding:4px 8px 10px!important;margin:0 auto 10px!important;border-bottom:3px solid #d5a52e!important}
  .daily-print-header img{display:block!important;width:170px!important;height:68px!important;max-width:70%!important;object-fit:contain!important;margin:0 auto 4px!important}
