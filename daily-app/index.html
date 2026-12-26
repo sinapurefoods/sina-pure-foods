@@ -460,7 +460,8 @@ async function createDailyPdfBlob(){
  const html=buildDailyPrintHtml();
  const frame=document.createElement('iframe');
  frame.setAttribute('aria-hidden','true');
- frame.style.cssText='position:fixed;left:-12000px;top:0;width:900px;height:1200px;border:0;visibility:visible;opacity:1;pointer-events:none;z-index:-1;background:#fff';
+ // Keep the report inside the rendered viewport while html2canvas captures it.
+ frame.style.cssText='position:fixed;left:0;top:0;width:794px;height:1123px;border:0;visibility:visible;opacity:.01;pointer-events:none;z-index:2147483647;background:#fff';
  document.body.appendChild(frame);
  try{
   const doc=frame.contentDocument;
@@ -470,32 +471,33 @@ async function createDailyPdfBlob(){
    else frame.addEventListener('load',resolve,{once:true});
   });
   if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;
-  await Promise.all(Array.from(doc.images).map(img=>{
-   if(img.complete)return Promise.resolve();
-   return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});
+  await Promise.all(Array.from(doc.images).map(async img=>{
+   if(!img.complete)await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});
+   if(img.decode)try{await img.decode()}catch(e){}
   }));
   const pages=Array.from(doc.querySelectorAll('.daily-print-page'));
   if(!pages.length)throw new Error('لم يتم تجهيز صفحات التقرير للمشاركة.');
-  const container=doc.createElement('div');
-  container.className='daily-pdf-export';
-  container.style.cssText='display:block;width:196mm;margin:0;padding:0;background:#fff';
-  pages.forEach((page,index)=>{
-   page.style.breakAfter=index===pages.length-1?'auto':'page';
-   page.style.pageBreakAfter=index===pages.length-1?'auto':'always';
-   container.appendChild(page);
-  });
-  doc.body.replaceChildren(container);
-  const worker=window.html2pdf().set({
+  const options={
    margin:0,
-   filename:'daily-report.pdf',
    image:{type:'jpeg',quality:.98},
-   html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff',windowWidth:900,scrollX:0,scrollY:0},
-   pagebreak:{mode:['css','legacy'],before:'.daily-print-page + .daily-print-page'},
-   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
-  }).from(container).toPdf();
-  const pdf=await worker.get('pdf');
-  if(!pdf||pdf.getNumberOfPages()<1)throw new Error('ملف PDF الناتج فارغ؛ أعد المحاولة.');
-  return pdf.output('blob');
+   html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#fff',windowWidth:794,scrollX:0,scrollY:0},
+   pagebreak:{mode:[]},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true}
+  };
+  pages.forEach(page=>{
+   page.style.breakAfter='auto';
+   page.style.pageBreakAfter='auto';
+  });
+  const first=await window.html2pdf().set(options).from(pages[0]).toPdf().get('pdf');
+  if(!first)throw new Error('تعذر إنشاء ملف PDF.');
+  for(let i=1;i<pages.length;i++){
+   const canvas=await window.html2pdf().set(options).from(pages[i]).toCanvas().get('canvas');
+   if(!canvas||!canvas.width||!canvas.height)throw new Error('تعذر تجهيز الصفحة رقم '+(i+1));
+   first.addPage('a4','portrait');
+   first.addImage(canvas.toDataURL('image/jpeg',.98),'JPEG',0,0,210,297,undefined,'FAST');
+  }
+  if(first.getNumberOfPages()!==pages.length)throw new Error('عدد صفحات PDF لا يطابق عدد الصفحات المختار.');
+  return first.output('blob');
  }finally{frame.remove()}
 }
 function openDailyPrintWindow(){
