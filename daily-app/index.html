@@ -399,21 +399,22 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  const source=$('reportTables');
  if(!source||!source.querySelector('.daily-report-section'))throw new Error('لا توجد جداول ظاهرة في التقرير للطباعة.');
  if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+ const captureWidth=Math.max(320,document.documentElement.clientWidth||document.body.clientWidth||window.innerWidth||360);
  const clone=source.cloneNode(true);
  clone.removeAttribute('id');
  clone.classList.remove('daily-fill-pages','adaptive-daily-print');
- clone.style.cssText='display:block!important;position:static!important;float:none!important;width:794px!important;min-width:794px!important;max-width:794px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;zoom:1!important;direction:rtl!important;overflow:visible!important;box-sizing:border-box!important';
+ clone.style.cssText='display:block!important;position:static!important;float:none!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;zoom:1!important;direction:rtl!important;overflow:visible!important;box-sizing:border-box!important';
  clone.querySelectorAll('.no-print,button,.edit-entry,.empty-report').forEach(el=>el.remove());
  const stage=document.createElement('div');
- stage.style.cssText='position:fixed;left:0;top:0;width:794px;min-width:794px;max-width:794px;background:#fff;color:#111;z-index:2147483000;direction:ltr;overflow:visible;pointer-events:none;font-family:Arial,sans-serif';
+ stage.style.cssText='position:fixed;left:0;top:0;width:'+captureWidth+'px;min-width:'+captureWidth+'px;max-width:'+captureWidth+'px;background:#fff;color:#111;z-index:2147483000;direction:ltr;overflow:visible;pointer-events:none;font-family:Arial,sans-serif';
  const style=document.createElement('style');
  style.textContent=`
  *{box-sizing:border-box!important}
  .daily-print-header{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;width:100%!important;background:#fff!important;color:#173b2b!important;padding:4px 8px 10px!important;margin:0 auto 10px!important;border-bottom:3px solid #d5a52e!important}
  .daily-print-header img{display:block!important;width:170px!important;height:68px!important;max-width:70%!important;object-fit:contain!important;margin:0 auto 4px!important}
  .daily-print-header b{font-size:17px!important;color:#102b46!important;font-weight:900!important}
- #pdfContent{display:block!important;width:794px!important;max-width:794px!important;min-width:794px!important;margin:0!important;padding:0!important;background:#fff!important;direction:rtl!important}
- .daily-report-section{display:block!important;float:none!important;position:static!important;flex:none!important;width:794px!important;max-width:794px!important;min-width:794px!important;height:auto!important;min-height:0!important;break-inside:auto!important;page-break-inside:auto!important;border:1px solid #183d60!important;border-radius:8px!important;overflow:visible!important;background:#fff!important;margin:0 0 10px!important}
+ #pdfContent{display:block!important;width:100%!important;max-width:100%!important;min-width:100%!important;margin:0!important;padding:0!important;background:#fff!important;direction:rtl!important}
+ .daily-report-section{display:block!important;float:none!important;position:static!important;flex:none!important;width:100%!important;max-width:100%!important;min-width:100%!important;height:auto!important;min-height:0!important;break-inside:auto!important;page-break-inside:auto!important;border:1px solid #183d60!important;border-radius:8px!important;overflow:visible!important;background:#fff!important;margin:0 0 10px!important}
  .daily-report-section h3{display:block!important;width:100%!important;background:#0b3154!important;color:#fff!important;text-align:center!important;font-size:15px!important;font-weight:900!important;padding:7px 5px!important;margin:0!important}
  .daily-report-section .report-wrap{display:block!important;flex:none!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
  .daily-report-section .report-table,.report-table{display:table!important;float:none!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;flex:none!important;border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;font-size:11px!important;direction:rtl!important}
@@ -425,7 +426,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  `;
  const content=document.createElement('div');
  content.id='pdfContent';
- content.style.cssText='display:block;position:relative;width:794px;max-width:794px;min-width:794px;background:#fff;color:#111;padding:0;direction:rtl;box-sizing:border-box;margin:0;transform:none;zoom:1';
+ content.style.cssText='display:block;position:relative;width:'+captureWidth+'px;max-width:'+captureWidth+'px;min-width:'+captureWidth+'px;background:#fff;color:#111;padding:0;direction:rtl;box-sizing:border-box;margin:0;transform:none;zoom:1';
  content.appendChild(style);
  Array.from(clone.children).forEach(el=>{el.classList.remove('daily-fill-pages','adaptive-daily-print');el.style.cssText='display:block!important;position:static!important;float:none!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 0 10px!important;padding:0!important;transform:none!important;zoom:1!important;direction:rtl!important;overflow:visible!important;box-sizing:border-box!important';content.appendChild(el);});
  stage.appendChild(content);
@@ -436,7 +437,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
    margin:[0,0,0,0],
    filename:'daily-report.pdf',
    image:{type:'jpeg',quality:0.98},
-   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,windowWidth:794,scrollX:0,scrollY:0,x:0,y:0,logging:false},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:captureWidth,windowWidth:captureWidth,scrollX:0,scrollY:0,x:0,y:0,logging:false,windowWidth:captureWidth},
    pagebreak:{mode:['css','legacy'],avoid:['tr','.daily-print-header','h3']},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
   }).from(content).toPdf().output('blob');
