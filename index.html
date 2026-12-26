@@ -1087,6 +1087,64 @@ function chart(){
 }
 function recent(){const a=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>a.push({s,p,e}))));a.sort((x,y)=>y.e.date.localeCompare(x.e.date)||y.e.id-x.e.id);
 return `<div class="card"><b>آخر العمليات</b>`+(a.length?a.slice(0,8).map(({s,p,e})=>{const v=amt(s,e);return `<div class="row"><div><b>${esc(p.name)}</b><small>${s.n} · ${desc(s,e)||s.op} · ${dayDate(e.date)}</small></div><b class="${e.k=='pay'?'ok':''}">${v===null?'السعر غير محدد':fm(v)}</b></div>`}).join(''):'<div class="empty">لسه مفيش عمليات</div>')+`</div>`}
+async function loadMainPdfLibraries(){
+ const load=(src)=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل مكتبة تجهيز PDF. تأكد من الإنترنت ثم حاول مرة أخرى.'));document.head.appendChild(s)});
+ if(!window.html2canvas)await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+ if(!window.jspdf?.jsPDF)await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+}
+async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',filename='report.pdf'}={}){
+ await loadMainPdfLibraries();
+ const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,margin=28;
+ const frame=document.createElement('iframe');
+ frame.setAttribute('aria-hidden','true');
+ frame.style.cssText='position:fixed;left:0;top:0;width:'+pageW+'px;height:'+pageH+'px;border:0;opacity:.01;pointer-events:none;z-index:-1;background:#fff';
+ document.body.appendChild(frame);
+ try{
+  const styles=Array.from(document.querySelectorAll('style')).map(x=>x.outerHTML).join('');
+  const links=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(x=>x.outerHTML).join('');
+  const clone=sourceNode.cloneNode(true);
+  clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print').forEach(x=>x.remove());
+  frame.srcdoc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="'+document.baseURI+'">'+links+styles+'<style>html,body{margin:0;padding:0;width:'+pageW+'px;min-height:'+pageH+'px;background:#fff!important}body{overflow:visible!important}.main-pdf-sheet{box-sizing:border-box;width:'+pageW+'px;min-height:'+pageH+'px;padding:'+margin+'px;background:#fff;color:#183b29;overflow:visible}.main-pdf-content{box-sizing:border-box;width:'+(pageW-margin*2)+'px;transform-origin:top right}img{max-width:100%}table{max-width:100%}tr,th,td{break-inside:avoid;page-break-inside:avoid}</style></head><body><main class="main-pdf-sheet"><div class="main-pdf-content"></div></main></body></html>';
+  await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(new Error('تعذر فتح صفحة تجهيز PDF.'))});
+  const doc=frame.contentDocument,content=doc.querySelector('.main-pdf-content'),sheet=doc.querySelector('.main-pdf-sheet');
+  content.appendChild(doc.importNode(clone,true));
+  await doc.fonts?.ready;
+  await Promise.all(Array.from(doc.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  const wanted=Math.max(1,Math.min(10,Number(pageCount)||1));
+  const availableHeight=(pageH-margin*2)*wanted;
+  const naturalHeight=Math.max(content.scrollHeight,content.getBoundingClientRect().height,1);
+  const scale=Math.min(1,availableHeight/naturalHeight);
+  if(scale<1){
+   content.style.width=((pageW-margin*2)/scale)+'px';
+   content.style.zoom=String(scale);
+  }
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const canvas=await window.html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,width:pageW,height:Math.max(pageH,sheet.scrollHeight),windowWidth:pageW,windowHeight:pageH,scrollX:0,scrollY:0});
+  const sliceHeight=Math.round(canvas.width*pageH/pageW),totalPages=Math.max(1,Math.min(wanted,Math.ceil(canvas.height/sliceHeight)));
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:landscape?'landscape':'portrait',unit:'px',format:[pageW,pageH],compress:true});
+  for(let i=0;i<totalPages;i++){
+   if(i>0)pdf.addPage([pageW,pageH],landscape?'landscape':'portrait');
+   const part=document.createElement('canvas'),height=Math.min(sliceHeight,canvas.height-i*sliceHeight);
+   part.width=canvas.width;part.height=sliceHeight;
+   const ctx=part.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,part.width,part.height);
+   ctx.drawImage(canvas,0,i*sliceHeight,canvas.width,height,0,0,canvas.width,height);
+   pdf.addImage(part.toDataURL('image/jpeg',.98),'JPEG',0,0,pageW,pageH,undefined,'FAST');
+   part.width=1;part.height=1;
+  }
+  canvas.width=1;canvas.height=1;
+  return pdf.output('blob');
+ }finally{frame.remove()}
+}
+async function shareMainPdf(blob,filename,title,shareText){
+ const file=new File([blob],filename,{type:'application/pdf'});
+ if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+  await navigator.share({files:[file],title:title||filename,text:shareText||''});
+ }else{
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);toast('تم تنزيل ملف PDF — افتحه واختر المشاركة.');
+ }
+}
 function stmt(sid,pi,mode='share'){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);
  if(!s||!p)return;
@@ -1162,16 +1220,11 @@ function stmt(sid,pi,mode='share'){
     printWindow.document.open();
     printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff;text-align:center} @page{size:A4;margin:12mm} table{page-break-inside:auto;margin-left:auto;margin-right:auto} th,td{text-align:center!important} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
     printWindow.document.close();
-   }else if(window.html2pdf){
-    const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(report).outputPdf('blob');
-    const file=new File([blob],filename,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-     await navigator.share({files:[file],title:'كشف حساب '+p.name,text:`كشف حساب ${p.name} من ${from} إلى ${to}`});
-    }else{
-     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-     toast('تم تنزيل PDF — افتح واتساب وأرفق الملف');
-    }
    }else{
+    const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
+    await shareMainPdf(blob,filename,'كشف حساب '+p.name,`كشف حساب ${p.name} من ${from} إلى ${to}`);
+   }
+   if(false){
     const w=window.open('','_blank');if(!w)throw new Error('popup');
     w.document.write('<html dir="rtl"><meta charset="utf-8"><title>كشف الحساب</title><body>'+report.outerHTML+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
    }
@@ -1514,12 +1567,10 @@ function globalStmt(){
    printWindow.document.open();printWindow.document.write(page);printWindow.document.close();m.remove();return;
   }
   try{
-   if(!window.html2pdf)throw new Error('html2pdf unavailable');
    const holder=document.createElement('div');holder.innerHTML=report;const node=adaptivePrintFit(holder.firstElementChild,pageCount);
-   const blob=await html2pdf().set({margin:8,filename:`التصفية-الكلية-${from}-${to}.pdf`,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(node).outputPdf('blob');
-   const file=new File([blob],`التصفية-الكلية-${from}-${to}.pdf`,{type:'application/pdf'});
-   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:'التصفية الكلية',text:`اختار واتساب لمشاركة التصفية الكلية من ${from} إلى ${to}`});}
-   else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('تم تنزيل PDF — افتح واتساب وأرفق الملف');}
+   const filename=`التصفية-الكلية-${from}-${to}.pdf`;
+   const blob=await buildMainPdfBlob(node,{pageCount,orientation:'landscape',filename});
+   await shareMainPdf(blob,filename,'التصفية الكلية',`التصفية الكلية من ${from} إلى ${to}`);
   }catch(err){if(err&&err.name==='AbortError'){return}alert('تعذرت مشاركة PDF مباشرة. جرّب الطباعة أو تنزيل الملف ثم إرفاقه في واتساب.');}
   m.remove();
  };
@@ -1882,12 +1933,10 @@ async function shareCurrentPage(){
  const title=(main.querySelector('h1')?.textContent||'صفحة من دفتر الحسابات').trim();
  const holder=document.createElement('div');holder.dir='rtl';holder.style.cssText='font-family:Arial,Tahoma,sans-serif;background:#fff;color:#183b29;padding:20px;width:760px;max-width:100%;line-height:1.6';holder.innerHTML='<h2 style="text-align:center;color:#0E3B24">SINA PURE FOODS</h2>';holder.appendChild(clone);adaptivePrintFit(holder,pageCount);
  try{
-  if(!window.html2pdf)throw new Error('pdf-unavailable');
   const safeTitle=title.replace(/[\\/:*?"<>|]/g,'-');
-  const blob=await html2pdf().set({margin:8,filename:'مشاركة-'+safeTitle+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(holder).outputPdf('blob');
-  const file=new File([blob],'مشاركة-'+safeTitle+'.pdf',{type:'application/pdf'});
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'مشاركة '+title,text:'مرفق ملف PDF من تطبيق Sina Pure Foods'});}
-  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(navigator.share)await navigator.share({title:'مشاركة '+title,text:'تم تنزيل ملف PDF. يمكنك إرفاقه في واتساب أو أي تطبيق مشاركة.'});else toast('تم تنزيل PDF. افتح واتساب وأرفق الملف.')}
+  const filename='مشاركة-'+safeTitle+'.pdf';
+  const blob=await buildMainPdfBlob(holder,{pageCount,orientation:'portrait',filename});
+  await shareMainPdf(blob,filename,'مشاركة '+title,'مرفق ملف PDF من تطبيق Sina Pure Foods');
  }catch(err){if(err&&err.name==='AbortError')return;alert('تعذرت مشاركة الصفحة كملف PDF. جرّب الطباعة أو أعد المحاولة.')}
 }
 
