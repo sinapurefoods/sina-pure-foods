@@ -400,7 +400,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  if(!source||!source.querySelector('.daily-report-section'))throw new Error('لا توجد جداول ظاهرة في التقرير للطباعة.');
  if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
  const stage=document.createElement('div');
- stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;z-index:-1;direction:ltr;font-family:Arial,sans-serif';
+ stage.style.cssText='position:fixed;left:0;top:0;width:794px;background:#fff;color:#111;z-index:-1;direction:ltr;font-family:Arial,sans-serif';
  const style=document.createElement('style');
  style.textContent=`
  *{box-sizing:border-box!important}
@@ -460,13 +460,15 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
    columns.append(right,left);
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   }
-  return await window.html2pdf().set({
+  const worker=window.html2pdf().set({
    margin:[0,0,0,0],filename:'daily-report.pdf',
    image:{type:'jpeg',quality:0.98},
    html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,windowWidth:794,scrollX:0,scrollY:0,x:0,y:0,logging:false},
    pagebreak:{mode:['css','legacy'],avoid:['.pdf-section','.pdf-head','tr']},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
-  }).from(page).toPdf().output('blob');
+  }).from(page).toPdf();
+  const pdf=await worker.get('pdf');
+  return pdf.output('blob');
  }finally{stage.remove()}
 }$('printDay').onclick=async()=>{
  const btn=$('printDay');
@@ -474,18 +476,20 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  try{
   printTab=window.open('about:blank','_blank');
   btn.disabled=true;
-  if(printTab)try{printTab.document.write('<!doctype html><meta charset="utf-8"><title>تجهيز الطباعة</title><body style="font-family:Arial;text-align:center;padding:32px">جاري تجهيز ملف الطباعة...</body>')}catch(_){}
+  say('saveStatus','جاري تجهيز ملف PDF للطباعة...');
   const blob=await createDailyPdfBlob();
-  const filename='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
+  if(!blob||blob.type!=='application/pdf')throw new Error('لم يتم إنشاء ملف PDF صالح.');
   blobUrl=URL.createObjectURL(blob);
   if(printTab&&!printTab.closed){
-   printTab.location.href=blobUrl;
-   say('saveStatus','تم تجهيز PDF وفتحه. اختر أمر الطباعة من عارض الملف.');
-   setTimeout(()=>URL.revokeObjectURL(blobUrl),5*60*1000);
+   printTab.location.replace(blobUrl);
+   say('saveStatus','تم فتح ملف PDF. من قائمة عارض الملف اختر طباعة.');
+   setTimeout(()=>URL.revokeObjectURL(blobUrl),10*60*1000);
   }else{
-   const link=document.createElement('a');link.href=blobUrl;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
-   say('saveStatus','تم تنزيل PDF. افتحه من التنزيلات ثم اختر طباعة.');
-   setTimeout(()=>URL.revokeObjectURL(blobUrl),5*60*1000);
+   const link=document.createElement('a');
+   link.href=blobUrl;link.download='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
+   document.body.appendChild(link);link.click();link.remove();
+   say('saveStatus','تم تنزيل ملف PDF. افتحه من التنزيلات واختر طباعة.');
+   setTimeout(()=>URL.revokeObjectURL(blobUrl),10*60*1000);
   }
  }catch(e){
   if(printTab&&!printTab.closed)printTab.close();
