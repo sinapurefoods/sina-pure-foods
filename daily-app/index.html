@@ -456,12 +456,13 @@ function buildDailyPrintHtml(){
  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة دفتر اليومية</title><style>'+dailyPrintCss()+'</style></head><body>'+pages.map(p=>p.outerHTML).join('')+'</body></html>';
 }
 async function createDailyPdfBlob(){
- if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+ if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة تجهيز PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+ const JsPDF=window.jspdf&&window.jspdf.jsPDF;
+ if(!JsPDF)throw new Error('مكوّن PDF غير متاح في المتصفح. حدّث الصفحة ثم أعد المحاولة.');
  const html=buildDailyPrintHtml();
  const frame=document.createElement('iframe');
  frame.setAttribute('aria-hidden','true');
- // Keep the report inside the rendered viewport while html2canvas captures it.
- frame.style.cssText='position:fixed;left:0;top:0;width:794px;height:1123px;border:0;visibility:visible;opacity:.01;pointer-events:none;z-index:2147483647;background:#fff';
+ frame.style.cssText='position:fixed;left:0;top:0;width:794px;height:1123px;border:0;visibility:visible;opacity:1;pointer-events:none;z-index:-1;background:#fff';
  document.body.appendChild(frame);
  try{
   const doc=frame.contentDocument;
@@ -477,27 +478,20 @@ async function createDailyPdfBlob(){
   }));
   const pages=Array.from(doc.querySelectorAll('.daily-print-page'));
   if(!pages.length)throw new Error('لم يتم تجهيز صفحات التقرير للمشاركة.');
-  const options={
-   margin:0,
-   image:{type:'jpeg',quality:.98},
-   html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#fff',windowWidth:794,scrollX:0,scrollY:0},
-   pagebreak:{mode:[]},
-   jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true}
-  };
-  pages.forEach(page=>{
-   page.style.breakAfter='auto';
-   page.style.pageBreakAfter='auto';
-  });
-  const first=await window.html2pdf().set(options).from(pages[0]).toPdf().get('pdf');
-  if(!first)throw new Error('تعذر إنشاء ملف PDF.');
-  for(let i=1;i<pages.length;i++){
-   const canvas=await window.html2pdf().set(options).from(pages[i]).toCanvas().get('canvas');
+  const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+  for(let i=0;i<pages.length;i++){
+   const page=pages[i];
+   const canvas=await window.html2pdf().set({
+    margin:0,
+    html2canvas:{scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0,logging:false},
+    image:{type:'jpeg',quality:1}
+   }).from(page).toCanvas().get('canvas');
    if(!canvas||!canvas.width||!canvas.height)throw new Error('تعذر تجهيز الصفحة رقم '+(i+1));
-   first.addPage('a4','portrait');
-   first.addImage(canvas.toDataURL('image/jpeg',.98),'JPEG',0,0,210,297,undefined,'FAST');
+   if(i>0)pdf.addPage('a4','portrait');
+   pdf.addImage(canvas.toDataURL('image/jpeg',1),'JPEG',7,7,196,283,undefined,'FAST');
   }
-  if(first.getNumberOfPages()!==pages.length)throw new Error('عدد صفحات PDF لا يطابق عدد الصفحات المختار.');
-  return first.output('blob');
+  if(pdf.getNumberOfPages()!==pages.length)throw new Error('عدد صفحات PDF لا يطابق عدد الصفحات المختار.');
+  return pdf.output('blob');
  }finally{frame.remove()}
 }
 function openDailyPrintWindow(){
