@@ -1438,6 +1438,7 @@ function detail(s,p){
  ${s.solo?'':`<button class="btn l" style="margin:4px 0 16px" onclick="delP('${s.id}',${p.id})">حذف الحساب</button>`}`;
 }
 
+let activePrintPageCount=null;
 function adaptivePrintFit(root,pageCount){
  if(!root)return root;
  const rows=root.querySelectorAll('table tr').length;
@@ -1450,14 +1451,14 @@ function adaptivePrintFit(root,pageCount){
  root.style.zoom=String(scale);
  if(!root.querySelector(':scope > style[data-adaptive-print]')){
   const style=document.createElement('style');style.dataset.adaptivePrint='1';
-  style.textContent='.adaptive-print-fit{zoom:var(--adaptive-print-scale,1);font-size:calc(12px * var(--adaptive-print-scale,1))!important;line-height:1.32!important}.adaptive-print-fit h1,.adaptive-print-fit h2,.adaptive-print-fit h3{font-size:calc(18px * var(--adaptive-print-scale,1))!important;line-height:1.25!important;margin:calc(7px * var(--adaptive-print-scale,1)) 0!important}.adaptive-print-fit table{width:100%!important;border-collapse:collapse!important;font-size:calc(11px * var(--adaptive-print-scale,1))!important;table-layout:auto!important}.adaptive-print-fit th,.adaptive-print-fit td{font-size:calc(11px * var(--adaptive-print-scale,1))!important;padding:calc(6px * var(--adaptive-print-scale,1)) calc(5px * var(--adaptive-print-scale,1))!important;line-height:1.25!important;overflow-wrap:anywhere!important}.adaptive-print-fit p,.adaptive-print-fit div{line-height:1.3!important}.adaptive-print-fit tr{break-inside:avoid;page-break-inside:avoid}';
+  style.textContent='.adaptive-print-fit{zoom:var(--adaptive-print-scale,1);font-size:12px!important;line-height:1.32!important}.adaptive-print-fit h1,.adaptive-print-fit h2,.adaptive-print-fit h3{font-size:18px!important;line-height:1.25!important;margin:7px 0!important}.adaptive-print-fit table{width:100%!important;border-collapse:collapse!important;font-size:11px!important;table-layout:auto!important}.adaptive-print-fit th,.adaptive-print-fit td{font-size:11px!important;padding:6px 5px!important;line-height:1.25!important;overflow-wrap:anywhere!important}.adaptive-print-fit p,.adaptive-print-fit div{line-height:1.3!important}.adaptive-print-fit tr{break-inside:avoid;page-break-inside:avoid}';
   root.prepend(style);
  }
  return root;
 }
 function updateMainPrintDensity(){
  const root=document.querySelector('#main');
- if(root)adaptivePrintFit(root);
+ if(root)adaptivePrintFit(root,activePrintPageCount);
 }
 window.addEventListener('beforeprint',updateMainPrintDensity);
 
@@ -1845,21 +1846,32 @@ function printCurrentPage(){
   const header=document.createElement('div');header.className='page-print-header';
   header.innerHTML='<img src="'+LOGO+'" alt="SINA PURE FOODS"><div><strong>SINA PURE FOODS</strong><span>Natural Quality … Better Life</span><small>فترة التقرير: '+dayDate(from)+' إلى '+dayDate(to)+'</small></div>';
   main.prepend(header);
+  activePrintPageCount=pageCount;
   adaptivePrintFit(main,pageCount);
   let restored=false;
   const restore=()=>{
-   if(restored)return;restored=true;window.removeEventListener('afterprint',restore);
+   if(restored)return;restored=true;activePrintPageCount=null;window.removeEventListener('afterprint',restore);
    saved.forEach(({person,original})=>{person.e=original});R();
   };
   window.addEventListener('afterprint',restore);
   try{window.print()}catch(err){restore();alert('تعذرت فتح الطباعة. حاول مرة أخرى.')}
  };
 }
+function choosePrintPageCount(){
+ return new Promise(resolve=>{
+  const modal=document.createElement('div');modal.className='md';
+  modal.innerHTML='<div><b>عدد صفحات ملف PDF</b><p style="color:var(--m);font-size:13px">اختار عدد الصفحات، وسيتم ضبط حجم الجداول والخطوط والمسافات تلقائيًا.</p><label>عدد الصفحات</label><select id="sharePageCount">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')+'</select><div class="bar" style="margin-top:14px"><button class="btn" id="sharePageOk">متابعة</button><button class="btn au" id="sharePageCancel">إلغاء</button></div></div>';
+  document.body.appendChild(modal);
+  modal.querySelector('#sharePageOk').onclick=()=>{const n=Number(modal.querySelector('#sharePageCount').value)||1;modal.remove();resolve(n)};
+  modal.querySelector('#sharePageCancel').onclick=()=>{modal.remove();resolve(null)};
+ });
+}
 async function shareCurrentPage(){
  const main=document.getElementById('main');if(!main)return;
+ const pageCount=await choosePrintPageCount();if(!pageCount)return;
  const clone=main.cloneNode(true);clone.querySelectorAll('.page-actions,button,input,select,textarea').forEach(el=>el.remove());
  const title=(main.querySelector('h1')?.textContent||'صفحة من دفتر الحسابات').trim();
- const holder=document.createElement('div');holder.dir='rtl';holder.style.cssText='font-family:Arial,Tahoma,sans-serif;background:#fff;color:#183b29;padding:20px;width:760px;max-width:100%;line-height:1.6';holder.innerHTML='<h2 style="text-align:center;color:#0E3B24">SINA PURE FOODS</h2>';holder.appendChild(clone);
+ const holder=document.createElement('div');holder.dir='rtl';holder.style.cssText='font-family:Arial,Tahoma,sans-serif;background:#fff;color:#183b29;padding:20px;width:760px;max-width:100%;line-height:1.6';holder.innerHTML='<h2 style="text-align:center;color:#0E3B24">SINA PURE FOODS</h2>';holder.appendChild(clone);adaptivePrintFit(holder,pageCount);
  try{
   if(!window.html2pdf)throw new Error('pdf-unavailable');
   const safeTitle=title.replace(/[\\/:*?"<>|]/g,'-');
