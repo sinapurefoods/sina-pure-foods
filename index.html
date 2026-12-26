@@ -1482,7 +1482,7 @@ function cashLedger(kind){
 }
 function globalStmt(){
  const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في التصفية الكلية PDF.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${(()=>{const ds=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>ds.push(e.date))));return ds.length?ds.sort()[0]:today()})()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><div class="bar" style="margin-top:14px"><button class="btn" id="globalPrint">🖨️ طباعة مباشرة</button><button class="btn au" id="globalShare">مشاركة عبر واتساب</button><button class="btn" id="globalCancel">إلغاء</button></div></div>`;
+ m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في التصفية الكلية PDF.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${(()=>{const ds=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>ds.push(e.date))));return ds.length?ds.sort()[0]:today()})()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><label>عدد صفحات التصفية</label><select id="globalPageCount">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')}</select><div class="bar" style="margin-top:14px"><button class="btn" id="globalPrint">🖨️ طباعة مباشرة</button><button class="btn au" id="globalShare">مشاركة عبر واتساب</button><button class="btn" id="globalCancel">إلغاء</button></div></div>`;
  document.body.appendChild(m);m.querySelector('#globalCancel').onclick=()=>m.remove();
  const buildReport=(from,to)=>{
   const all=[];let grandTotal=0,grandPaid=0,gearTotal=0,gearPaid=0,gearReceivedTotal=0;
@@ -1494,11 +1494,11 @@ function globalStmt(){
   return report;
  };
  const runGlobal=async(mode)=>{
-  const from=m.querySelector('#globalFrom').value,to=m.querySelector('#globalTo').value;
+  const from=m.querySelector('#globalFrom').value,to=m.querySelector('#globalTo').value,pageCount=Number(m.querySelector('#globalPageCount').value)||1;
   if(!from||!to||from>to){alert('راجع تاريخ البداية والنهاية');return}
   const report=buildReport(from,to);
   const reportHolder=document.createElement('div');reportHolder.innerHTML=report;
-  const reportNode=adaptivePrintFit(reportHolder.firstElementChild);
+  const reportNode=adaptivePrintFit(reportHolder.firstElementChild,pageCount);
   if(mode==='print'){
    const printWindow=window.open('','_blank');if(!printWindow){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
    const page='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التصفية الكلية</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff}@page{size:A4 landscape;margin:12mm}table{page-break-inside:auto}tr{page-break-inside:avoid;page-break-after:auto}thead{display:table-header-group}td,th{border:1px solid #ddd;padding:7px 6px;text-align:right;vertical-align:top}tbody tr:nth-child(even){background:#f6f8f5}</style></head><body>'+reportNode.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>';
@@ -1506,7 +1506,7 @@ function globalStmt(){
   }
   try{
    if(!window.html2pdf)throw new Error('html2pdf unavailable');
-   const holder=document.createElement('div');holder.innerHTML=report;const node=adaptivePrintFit(holder.firstElementChild);
+   const holder=document.createElement('div');holder.innerHTML=report;const node=adaptivePrintFit(holder.firstElementChild,pageCount);
    const blob=await html2pdf().set({margin:8,filename:`التصفية-الكلية-${from}-${to}.pdf`,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(node).outputPdf('blob');
    const file=new File([blob],`التصفية-الكلية-${from}-${to}.pdf`,{type:'application/pdf'});
    if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:'التصفية الكلية',text:`اختار واتساب لمشاركة التصفية الكلية من ${from} إلى ${to}`});}
