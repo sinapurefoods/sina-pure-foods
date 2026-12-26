@@ -364,7 +364,7 @@ function renderDayReport(){
  const d=$('reportDate').value||today();
  const sections=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['labor','العمالة'],['collect','التحصيلات'],['pay','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
  let html='';
- for(const [sid,title] of sections)html+=buildDailySectionHtml(sid,title,collectDailyRows(sid,d,d,false),false);
+ for(const [sid,title] of sections){if(sid==='labor'){for(const [key,label] of [['nawala','النوالات'],['khar','التخريط'],['nafar','أنفار النوالة']])html+=buildDailySectionHtml(key,label,collectDailyRows(key,d,d,false),false);}else html+=buildDailySectionHtml(sid,title,collectDailyRows(sid,d,d,false),false);}
  $('reportTables').innerHTML=dailyReportHeader('سجل يوم '+d,d)+html;
  if(!html)$('reportTables').innerHTML+='<p class="empty-report">لا توجد حركات مسجلة في هذا اليوم.</p>';
 }
@@ -375,7 +375,7 @@ function renderPeriodReport(){
  if(from>to){$('reportTables').innerHTML='<p class="hint">تاريخ البداية لازم يكون قبل تاريخ النهاية.</p>';return}
  const sections=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['labor','العمالة'],['collect','التحصيلات'],['pay','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
  let html='';
- for(const [sid,title] of sections)html+=buildDailySectionHtml(sid,title,collectDailyRows(sid,from,to,true),true);
+ for(const [sid,title] of sections){if(sid==='labor'){for(const [key,label] of [['nawala','النوالات'],['khar','التخريط'],['nafar','أنفار النوالة']])html+=buildDailySectionHtml(key,label,collectDailyRows(key,from,to,true),true);}else html+=buildDailySectionHtml(sid,title,collectDailyRows(sid,from,to,true),true);}
  $('reportTables').innerHTML=dailyReportHeader('تقرير الفترة من '+from+' إلى '+to,from)+html;
  if(!html)$('reportTables').innerHTML+='<p class="empty-report">لا توجد حركات خلال الفترة المحددة.</p>';
 }
