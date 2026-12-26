@@ -395,7 +395,7 @@ async function saveEntry(){
 async function login(){if(window.AndroidAuth&&typeof window.AndroidAuth.signIn==='function'){window.AndroidAuth.signIn();return}const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))await signInWithRedirect(auth,p);else throw e}}
 window.nativeLogin=async function(idToken,email){if(!ALLOWED.has((email||'').toLowerCase())){say('authStatus','هذا الحساب غير مصرح له بالدخول.');if(window.AndroidAuth)window.AndroidAuth.signOut();return}user={email,getIdToken:async()=>idToken};$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message)}};
 async function init(){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){say('authStatus','تعذر إكمال الدخول: '+e.message)}$('login').style.display='block';$('login').onclick=()=>login().catch(e=>say('authStatus','خطأ تسجيل الدخول: '+e.message));onAuthStateChanged(auth,async u=>{user=u;if(!u){$('app').classList.add('hidden');$('authCard').classList.remove('hidden');return}if(!ALLOWED.has((u.email||'').toLowerCase())){await signOut(auth);say('authStatus','هذا الحساب غير مصرح له بالدخول.');return}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message);setPill('خطأ')}})}catch(e){say('authStatus','تعذر تشغيل تسجيل الدخول: '+e.message)}}
-document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;async function createDailyPdfBlob(){
+document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;async function createDailyPdfBlob(printWindow=null){
  const source=$('reportTables');
  if(!source||!source.querySelector('.daily-report-section'))throw new Error('لا توجد جداول ظاهرة في التقرير للطباعة.');
  if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
@@ -460,6 +460,11 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
    columns.append(right,left);
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   }
+  if(printWindow&&!printWindow.closed){
+   const printHtml='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة سجل اليومية</title><style>body{margin:0;background:#fff;color:#111;font-family:Arial,Tahoma,sans-serif}@page{size:A4 portrait;margin:8mm}'+style.textContent+'</style></head><body>'+page.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>';
+   printWindow.document.open();printWindow.document.write(printHtml);printWindow.document.close();
+   return null;
+  }
   const worker=window.html2pdf().set({
    margin:[0,0,0,0],filename:'daily-report.pdf',
    image:{type:'jpeg',quality:0.98},
@@ -472,28 +477,14 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  }finally{stage.remove()}
 }$('printDay').onclick=async()=>{
  const btn=$('printDay');
- let printTab=null,blobUrl='';
+ let printTab=null;
  try{
-  printTab=window.open('about:blank','_blank');
+  printTab=window.open('','_blank');
+  if(!printTab){say('saveStatus','اسمح بفتح النوافذ المنبثقة لإكمال الطباعة.');return}
   btn.disabled=true;
-  say('saveStatus','جاري تجهيز ملف PDF وفتح خيارات الطباعة...');
-  const blob=await createDailyPdfBlob();
-  if(!blob||blob.type!=='application/pdf')throw new Error('لم يتم إنشاء ملف PDF صالح.');
-  blobUrl=URL.createObjectURL(blob);
-  if(printTab&&!printTab.closed){
-   const safeUrl=blobUrl;
-   printTab.document.open();
-   printTab.document.write('<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة التقرير</title><style>html,body{margin:0;width:100%;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;}</style></head><body><iframe id="pdf" src="'+safeUrl+'"></iframe><script>const f=document.getElementById("pdf");f.addEventListener("load",()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){try{window.focus();window.print()}catch(_){}}},900)},{once:true});<\/script></body></html>');
-   printTab.document.close();
-   say('saveStatus','تم تجهيز التقرير. جاري فتح خيارات الطباعة؛ إذا لم تظهر تلقائيًا استخدم طباعة من قائمة المتصفح.');
-   setTimeout(()=>URL.revokeObjectURL(blobUrl),10*60*1000);
-  }else{
-   const link=document.createElement('a');
-   link.href=blobUrl;link.download='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
-   document.body.appendChild(link);link.click();link.remove();
-   say('saveStatus','تم تنزيل ملف PDF. افتحه من التنزيلات واختر طباعة.');
-   setTimeout(()=>URL.revokeObjectURL(blobUrl),10*60*1000);
-  }
+  say('saveStatus','جاري تجهيز صفحة الطباعة...');
+  await createDailyPdfBlob(printTab);
+  say('saveStatus','تم تجهيز صفحة الطباعة.');
  }catch(e){
   if(printTab&&!printTab.closed)printTab.close();
   say('saveStatus','تعذرت الطباعة: '+(e&&e.message?e.message:'خطأ غير معروف'));
