@@ -413,7 +413,7 @@ async function saveEntry(){
   const isSimple=['exp','debt','owners'].includes(k);
   if(isMoneyFlow){if(!qtyText||!Number.isFinite(qty)||qty<=0)throw Error('أدخل مبلغًا صحيحًا في خانة الكمية');}
   else if(!isSimple&&!isAttendance&&(!qtyText||!Number.isFinite(qty)||qty<=0))throw Error('أدخل كمية صحيحة');
-  if(k==='cars'&&(!priceText||!Number.isFinite(price)||price<=0))throw Error('أدخل النولون اليومي الثابت المتفق عليه');
+  if(k==='cars'&&!isMoneyFlow&&(!priceText||!Number.isFinite(price)||price<=0))throw Error('أدخل النولون اليومي الثابت المتفق عليه');
   if(priceText!==''&&(!Number.isFinite(price)||price<0))throw Error('السعر غير صحيح');
   if(discountText!==''&&(!Number.isFinite(discount)||discount<0||discount>100))throw Error('الخصم لازم يكون من 0 إلى 100٪');
   const entry={k:isMoneyFlow?'pay':'op',id:editingEntry?editingEntry.id:Date.now(),date:d,note:$('note').value.trim()};
