@@ -70,6 +70,14 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
  #reportTables.daily-fill-pages>.daily-report-section>.report-wrap{width:100%!important;max-width:none!important;min-width:0!important}
  #reportTables.daily-fill-pages .report-table{width:100%!important;min-width:100%!important;max-width:100%!important;table-layout:fixed!important}
 }
+
+/* Daily PDF report: matching navy, gold and cream theme */
+@media print{.daily-report-section{break-inside:avoid!important;page-break-inside:avoid!important}}
+#reportTables .daily-report-section{border:1px solid #294c68;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0}
+#reportTables .daily-report-section h3{background:#0b3154;color:#fff;text-align:center;padding:9px;margin:0;font-size:15px}
+#reportTables .report-table th{background:#fff0c8;color:#111}
+#reportTables .report-table tfoot td{background:#ffdf82;color:#111;font-weight:800}
+#reportTables .empty-report{display:none}
 </style></head>
 <body><main>
 <header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><div style="display:flex;align-items:center;gap:7px"><button type="button" class="install-btn" id="installBtn">⬇ تثبيت التطبيق</button><span class="pill" id="syncPill">غير متصل</span></div></header>
@@ -294,50 +302,50 @@ window.addEventListener('beforeprint',()=>adaptiveDailyPrintFit($('reportTables'
 window.addEventListener('afterprint',()=>{activeDailyPageCount=null;});
 
 function dailyReportHeader(title){return '<div class="daily-print-header"><img src="'+LOGO+'" alt="Sina Pure Foods"><b>'+escapeHtml(title)+'</b></div>'}
+function buildDailySectionHtml(sid,title,rows,periodMode){
+ if(!rows.length)return '';
+ let total=0,html='<section class="daily-report-section"><h3>'+escapeHtml(title)+'</h3><div class="report-wrap"><table class="report-table"><thead><tr>'+(periodMode?'<th>التاريخ</th>':'')+'<th>الاسم</th><th>البيان</th><th>الكمية</th><th>المبلغ / العدد</th>'+(periodMode?'':'<th class="no-print">تعديل</th>')+'</tr></thead><tbody>';
+ for(const r of rows){
+  const v=sid==='tools'?(Number(r.e.barrelSigned)||((r.e.barrelDirection==='out'?1:r.e.barrelDirection==='in'?-1:0)*(Number(r.e.qty)||0))):amount(r.e,r.key);
+  total+=v;
+  const shown=sid==='tools'?(v>0?'عليه لنا '+Math.abs(v)+' برميل':v<0?'لنا عليه '+Math.abs(v)+' برميل':'متوازن'):money(v);
+  html+='<tr>'+(periodMode?'<td>'+escapeHtml(r.e.date)+'</td>':'')+'<td>'+escapeHtml(r.p.name)+'</td><td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml(r.e.qty??'—')+'</td><td>'+escapeHtml(shown)+'</td>'+(periodMode?'':'<td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td>')+'</tr>';
+ }
+ const colspan=periodMode?4:3;
+ html+='</tbody><tfoot><tr><td colspan="'+colspan+'">إجمالي القسم'+(sid==='tools'?' (برميل)':'')+'</td><td class="report-total">'+(sid==='tools'?(total>0?'عليه لنا '+total+' برميل':total<0?'لنا عليه '+Math.abs(total)+' برميل':'متوازن'):money(total))+'</td>'+(periodMode?'':'<td></td>')+'</tr></tfoot></table></div></section>';
+ return html;
+}
+function collectDailyRows(sid,from,to,periodMode){
+ const keys=sid==='labor'?['nawala','khar','nafar']:sid==='collect'?['sales']:sid==='pay'?['jalab','buy','nawala','khar','nafar','owners']:[sid];
+ const rows=[];
+ for(const key of keys)for(const p of peopleFor(key))for(const e of (p.e||[])){
+  if(!e.date||(periodMode?(e.date<from||e.date>to):e.date!==from))continue;
+  if(sid==='collect'&&!(e.k==='collect'||(!periodMode&&e.k==='pay'&&e.type==='تحصيلات')))continue;
+  if(sid==='pay'&&!(e.k==='pay'&&(!periodMode||e.type!=='تحصيلات')))continue;
+  if(sid!=='collect'&&sid!=='pay'&&(e.k==='collect'||e.k==='pay'))continue;
+  rows.push({p,e,key});
+ }
+ return rows;
+}
 function renderDayReport(){
- if(!book)return;const d=$('reportDate').value||today();
+ if(!book)return;
+ const d=$('reportDate').value||today();
  const sections=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['labor','العمالة'],['collect','التحصيلات'],['pay','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
  let html='';
- for(const [sid,title] of sections){
-  let rows=[];
-  const keys=sid==='labor'?['nawala','khar','nafar']:sid==='collect'?['sales']:sid==='pay'?['jalab','buy','nawala','khar','nafar','owners']: [sid];
-  for(const key of keys)for(const p of peopleFor(key))for(const e of (p.e||[])){
-   if(e.date!==d)continue;
-   if(sid==='collect'&&!(e.k==='collect'||(e.k==='pay'&&e.type==='تحصيلات')))continue;
-   if(sid==='pay'&&!(e.k==='pay'&&e.type!=='تحصيلات'))continue;
-   if(sid!=='collect'&&sid!=='pay'&&(e.k==='collect'||e.k==='pay'))continue;
-   rows.push({p,e,key});
-  }
-  let total=0;html+='<h3>'+title+'</h3><div class="report-wrap"><table class="report-table"><thead><tr><th>الاسم</th><th>البيان</th><th>الكمية</th><th>المبلغ / العدد</th><th>ملاحظات</th><th class="no-print">تعديل</th></tr></thead><tbody>';
-  if(rows.length){for(const r of rows){const v=sid==='tools'?(Number(r.e.barrelSigned)||((r.e.barrelDirection==='out'?1:r.e.barrelDirection==='in'?-1:0)*(Number(r.e.qty)||0))):amount(r.e,r.key);total+=v;const shown=sid==='tools'?(v>0?'عليه لنا '+Math.abs(v)+' برميل':v<0?'لنا عليه '+Math.abs(v)+' برميل':'متوازن') : money(v);html+='<tr><td>'+escapeHtml(r.p.name)+'</td><td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml((r.e.qty??'—')+(r.key==='sales'&&Number(r.e.barrelsOut)>0?' | براميل مسلّمة: '+Number(r.e.barrelsOut):''))+'</td><td>'+escapeHtml(shown)+'</td><td>'+escapeHtml([r.e.note,r.key==='sales'&&Number(r.e.barrelsOut)>0?'براميل مسلّمة: '+Number(r.e.barrelsOut):''].filter(Boolean).join(' — '))+'</td><td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td></tr>'}}
-  else html+='<tr><td colspan="6">لا توجد حركات</td></tr>';
-  html+='</tbody><tfoot><tr><td colspan="3">إجمالي القسم'+(sid==='tools'?' (برميل)':'')+'</td><td class="report-total">'+(sid==='tools'?(total>0?'عليه لنا '+total+' برميل':total<0?'لنا عليه '+Math.abs(total)+' برميل':'متوازن'):money(total))+'</td><td></td></tr></tfoot></table></div>';
- }
+ for(const [sid,title] of sections)html+=buildDailySectionHtml(sid,title,collectDailyRows(sid,d,d,false),false);
  $('reportTables').innerHTML=dailyReportHeader('سجل يوم '+d)+html;
+ if(!html)$('reportTables').innerHTML+='<p class="empty-report">لا توجد حركات مسجلة في هذا اليوم.</p>';
 }
 function renderPeriodReport(){
  if(!book)return;
  const from=$('reportFrom').value,to=$('reportTo').value;
  if(!from||!to){$('reportTables').innerHTML='<p class="hint">اختار تاريخ البداية والنهاية لعرض التقرير.</p>';return}
  if(from>to){$('reportTables').innerHTML='<p class="hint">تاريخ البداية لازم يكون قبل تاريخ النهاية.</p>';return}
- const reportSections=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['labor','العمالة'],['collect','التحصيلات'],['pay','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
+ const sections=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['labor','العمالة'],['collect','التحصيلات'],['pay','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
  let html='';
- for(const [sid,title] of reportSections){
-  let rows=[];
-  const keys=sid==='labor'?['nawala','khar','nafar']:sid==='collect'?['sales']:sid==='pay'?['jalab','buy','nawala','khar','nafar','owners']:[sid];
-  for(const key of keys)for(const p of peopleFor(key))for(const e of (p.e||[])){
-   if(!e.date||e.date<from||e.date>to)continue;
-   if(sid==='collect'&&e.k!=='collect')continue;
-   if(sid==='pay'&&e.k!=='pay')continue;
-   if(sid!=='collect'&&sid!=='pay'&&(e.k==='collect'||e.k==='pay'))continue;
-   rows.push({p,e,key});
-  }
-  let total=0;html+='<h3>'+title+'</h3><div class="report-wrap"><table class="report-table"><thead><tr><th>التاريخ</th><th>الاسم</th><th>البيان</th><th>الكمية</th><th>المبلغ / العدد</th></tr></thead><tbody>';
-  if(rows.length){for(const r of rows){const v=sid==='tools'?(Number(r.e.barrelSigned)||0):amount(r.e,r.key);total+=v;const shown=sid==='tools'?(v>0?'عليه لنا '+Math.abs(v)+' برميل':v<0?'لنا عليه '+Math.abs(v)+' برميل':'متوازن'):money(v);html+='<tr><td>'+escapeHtml(r.e.date)+'</td><td>'+escapeHtml(r.p.name)+'</td><td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml(r.e.qty??'—')+'</td><td>'+escapeHtml(shown)+'</td></tr>'}}
-  else html+='<tr><td colspan="5">لا توجد حركات</td></tr>';
-  html+='</tbody><tfoot><tr><td colspan="4">إجمالي الفترة'+(sid==='tools'?' (برميل)':'')+'</td><td class="report-total">'+(sid==='tools'?(total>0?'عليه لنا '+total+' برميل':total<0?'لنا عليه '+Math.abs(total)+' برميل':'متوازن'):money(total))+'</td></tr></tfoot></table></div>';
- }
+ for(const [sid,title] of sections)html+=buildDailySectionHtml(sid,title,collectDailyRows(sid,from,to,true),true);
  $('reportTables').innerHTML=dailyReportHeader('تقرير الفترة من '+from+' إلى '+to)+html;
+ if(!html)$('reportTables').innerHTML+='<p class="empty-report">لا توجد حركات خلال الفترة المحددة.</p>';
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function startEdit(section,name,id){const person=peopleFor(section).find(p=>String(p.name||'').trim().toLowerCase()===name.trim().toLowerCase()),entry=person?.e?.find(e=>String(e.id)===String(id));if(!entry)return alert('لم أجد الحركة المطلوبة');editingEntry={section,name,id:String(id),original:{...entry}};let raw=entry.k==='pay'?(entry.type==='تحصيلات'?'collect':'pay'):entry.k==='collect'?'collect':section==='jal'?'jalab':section==='gear'?'tools':section;if(raw==='owners')raw='pay';$('kind').disabled=false;$('kind').value=raw;if(raw==='pay')$('payCategory').value=section==='owners'?'owners':(['nawala','khar','nafar'].includes(section)?'labor':section);if(raw==='pay'&&$('payCategory').value==='labor')$('laborType').value=section;if(raw==='labor')$('laborType').value=section;renderFields();$('kind').disabled=true;if(raw==='pay'&&$('payCategory').value==='labor')renderFields();renderPeople();const sel=$('personSelect');if([...sel.options].some(o=>o.value===name))sel.value=name;else{sel.value='__new__';$('personNew').classList.remove('hidden');$('personNew').value=name}if(entry.type&&['jalab','sales','buy','nawala','khar'].includes(section))$('type').value=entry.type;if(entry.grade)$('grade').value=entry.grade;if(entry.qty!=null)$('qty').value=entry.qty;if(entry.price!=null)$('price').value=entry.price;if(entry.disc!=null)$('discount').value=entry.disc;if(entry.amount!=null)$('qty').value=entry.amount;if(entry.k==='nafar')$('attendance').value=entry.type;if(section==='tools')$('barrelType').value=entry.barrelDirection||'give';if(section==='exp')$('expenseType').value=entry.type||'أخرى / غير ذلك';$('salesBarrels').value=entry.barrelsOut||'';$('date').value=entry.date||today();$('note').value=entry.note||'';$('save').textContent='حفظ التعديل';$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('dayReport').classList.add('hidden');$('formScreen').classList.remove('hidden');say('saveStatus','تعديل الحركة المحددة');}
@@ -386,73 +394,88 @@ async function saveEntry(){
 async function login(){if(window.AndroidAuth&&typeof window.AndroidAuth.signIn==='function'){window.AndroidAuth.signIn();return}const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))await signInWithRedirect(auth,p);else throw e}}
 window.nativeLogin=async function(idToken,email){if(!ALLOWED.has((email||'').toLowerCase())){say('authStatus','هذا الحساب غير مصرح له بالدخول.');if(window.AndroidAuth)window.AndroidAuth.signOut();return}user={email,getIdToken:async()=>idToken};$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message)}};
 async function init(){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){say('authStatus','تعذر إكمال الدخول: '+e.message)}$('login').style.display='block';$('login').onclick=()=>login().catch(e=>say('authStatus','خطأ تسجيل الدخول: '+e.message));onAuthStateChanged(auth,async u=>{user=u;if(!u){$('app').classList.add('hidden');$('authCard').classList.remove('hidden');return}if(!ALLOWED.has((u.email||'').toLowerCase())){await signOut(auth);say('authStatus','هذا الحساب غير مصرح له بالدخول.');return}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message);setPill('خطأ')}})}catch(e){say('authStatus','تعذر تشغيل تسجيل الدخول: '+e.message)}}
-document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;$('printDay').onclick=()=>{activeDailyPageCount=Number($('dailyPageCount').value)||1;adaptiveDailyPrintFit($('reportTables'),activeDailyPageCount);window.print()};$('deleteDay').onclick=deleteSelectedDay;$('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});$('shareDay').onclick=async()=>{
- const source=$('reportTables');
- const pages=Math.max(1,Number($('dailyPageCount').value)||1);
- const btn=$('shareDay');
- if(!window.html2pdf){say('saveStatus','تعذر تجهيز PDF. تحقق من اتصال الإنترنت.');return}
- const filename='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
- btn.disabled=true;
- let stage=null;
+document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;async function createDailyPdfBlob(){
+ const source=$('reportTables'),pages=Math.max(1,Number($('dailyPageCount').value)||1);
+ if(!window.html2pdf)throw new Error('تعذر تجهيز PDF؛ تحقق من اتصال الإنترنت.');
+ const clone=source.cloneNode(true);clone.removeAttribute('id');
+ clone.querySelectorAll('.no-print,button,.edit-entry,.empty-report').forEach(el=>el.remove());
+ const stage=document.createElement('div');
+ stage.style.cssText='position:fixed;left:0;top:0;width:794px;background:#fff;z-index:2147483000;direction:rtl;overflow:visible;pointer-events:none';
+ const style=document.createElement('style');
+ style.textContent=`
+ *{box-sizing:border-box!important}
+ .daily-print-header{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;background:#fff!important;color:#173b2b!important;padding:4px 8px 10px!important;margin:0 auto 10px!important;border-bottom:3px solid #d5a52e!important;direction:rtl!important;break-inside:avoid!important}
+ .daily-print-header img{display:block!important;width:170px!important;height:68px!important;max-width:70%!important;object-fit:contain!important;margin:0 auto 4px!important}
+ .daily-print-header b{font-size:17px!important;color:#102b46!important;font-weight:800!important}
+ .daily-report-section{min-width:0!important;break-inside:avoid!important;page-break-inside:avoid!important;border:1px solid #183d60!important;border-radius:8px!important;overflow:hidden!important;background:#fff!important;margin:0 0 9px!important}
+ .daily-report-section h3{background:#0b3154!important;color:#fff!important;text-align:center!important;font-size:15px!important;font-weight:800!important;padding:7px 5px!important;margin:0!important;line-height:1.25!important}
+ .report-wrap{width:100%!important;overflow:visible!important;margin:0!important}
+ .report-table{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;font-size:10px!important;direction:rtl!important}
+ .report-table th,.report-table td{border:1px solid #9b9b9b!important;color:#111!important;text-align:center!important;vertical-align:middle!important;padding:5px 4px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ .report-table th{background:#fff0c8!important;font-weight:800!important}
+ .report-table tfoot td{background:#ffdf82!important;font-weight:800!important}
+ .report-total{font-weight:900!important;color:#111!important}
+ .daily-print-page{width:100%!important;height:1010px!important;min-height:1010px!important;max-height:1010px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;padding:5px!important;background:#fff!important}
+ .daily-print-columns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:column!important;gap:10px!important;align-items:start!important;min-height:0!important;flex:1 1 auto!important}
+ .daily-print-columns .daily-report-section{margin:0 0 8px!important}
+ `;
+ stage.appendChild(style);
+ const pagesWrap=document.createElement('div');
+ pagesWrap.style.cssText='width:794px;height:'+(1010*pages)+'px;display:flex;flex-direction:column;background:#fff;color:#111;font-family:Arial,sans-serif;direction:rtl;padding:5px;box-sizing:border-box';
+ const header=clone.querySelector('.daily-print-header');
+ const sections=Array.from(clone.querySelectorAll('.daily-report-section'));
+ const page=document.createElement('div');page.className='daily-print-page';page.style.flex='1 1 auto';
+ if(header)page.appendChild(header);
+ const oneCol=document.createElement('div');oneCol.style.cssText='display:flex;flex-direction:column;gap:7px;min-height:0;flex:1 1 auto';
+ sections.forEach(el=>oneCol.appendChild(el));
+ page.appendChild(oneCol);pagesWrap.appendChild(page);
+ stage.appendChild(pagesWrap);document.body.appendChild(stage);
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const target=1010*pages;
+ const oneHeight=Math.max(oneCol.scrollHeight,oneCol.getBoundingClientRect().height,1);
+ if(oneHeight>target-130&&sections.length>1){
+  const columns=document.createElement('div');columns.className='daily-print-columns';
+  const rows=Math.ceil(sections.length/2);columns.style.gridTemplateRows='repeat('+rows+',max-content)';
+  sections.forEach(el=>columns.appendChild(el));
+  oneCol.replaceWith(columns);
+ }
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const contentHeight=Math.max(page.scrollHeight,page.getBoundingClientRect().height,1);
+ const scale=Math.min(1,target/contentHeight);
+ pagesWrap.style.zoom=String(scale);
  try{
-  const clone=source.cloneNode(true);
-  clone.removeAttribute('id');
-  clone.querySelectorAll('.no-print,button,.edit-entry').forEach(el=>el.remove());
-  prepareDailyPageLayout(clone,pages);
-  clone.querySelectorAll('[colspan="6"]').forEach(el=>el.setAttribute('colspan','5'));
-  clone.querySelectorAll('h3').forEach(el=>{el.style.cssText='font-size:12px!important;font-weight:700!important;text-align:center!important;color:#111!important;margin:7px 0 5px!important;break-after:avoid!important;page-break-after:avoid!important'});
-  stage=document.createElement('div');
-  stage.style.cssText='position:fixed;left:0;right:auto;top:0;width:794px;max-width:none;background:#fff;z-index:2147483000;direction:rtl;overflow:visible;pointer-events:none';
-  clone.style.cssText='display:flex!important;flex-direction:column!important;width:794px!important;height:'+(1010*pages)+'px!important;min-height:'+(1010*pages)+'px!important;max-width:none!important;align-items:stretch!important;justify-content:stretch!important;margin:0!important;padding:4px!important;box-sizing:border-box!important;background:#fff!important;color:#111!important;direction:rtl!important;text-align:center!important;font-family:Arial,sans-serif!important;font-size:10px!important;line-height:1.2!important;zoom:1';
-  const style=document.createElement('style');
-  style.textContent=`
-   *{box-sizing:border-box!important}
-   .daily-print-header{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;background:#fff!important;color:#183b29!important;padding:2px 4px 8px!important;margin:0 auto 8px!important;border-bottom:2px solid #C49A3A!important;direction:rtl!important;break-inside:avoid!important;page-break-inside:avoid!important}
-   .daily-print-header img{display:block!important;width:150px!important;height:58px!important;max-width:70%!important;object-fit:contain!important;margin:0 auto 3px!important}
-   .daily-print-header b{display:block!important;font-size:12px!important;color:#111!important;margin:2px auto 0!important;font-weight:700!important}
-   h3{font-size:12px!important;font-weight:700!important;text-align:center!important;color:#111!important;margin:7px 0 5px!important;break-after:avoid!important;page-break-after:avoid!important}
-   .daily-fill-pages{display:flex!important;flex-direction:column!important;height:${1010*pages}px!important;min-height:${1010*pages}px!important;width:100%!important}
-   .daily-report-section{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
-   .daily-report-section h3{flex:0 0 auto!important}
-   .daily-report-section{width:100%!important;max-width:none!important;min-width:0!important;align-self:stretch!important}
-   .daily-report-section h3{display:block!important;width:100%!important;max-width:none!important;text-align:center!important;margin:9px 0 6px!important;line-height:1.35!important}
-   .report-wrap{display:flex!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;min-width:0!important;align-self:stretch!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
-   .report-table{display:table!important;flex:1 1 auto!important;height:100%!important;width:100%!important;min-width:100%!important;max-width:100%!important;align-self:stretch!important;box-sizing:border-box!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 auto 10px!important;font-size:9px!important;direction:rtl!important;break-inside:auto!important;page-break-inside:auto!important}
-   .report-table th,.report-table td{border:1px solid #888!important;color:#111!important;background:#fff!important;text-align:center!important;vertical-align:middle!important;font-size:9px!important;font-weight:400!important;line-height:1.15!important;padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere!important}
-   .report-table th{font-weight:700!important;background:#f4f4f4!important}
-   .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
-   .report-table th:nth-child(1),.report-table td:nth-child(1){width:18%!important}
-   .report-table th:nth-child(2),.report-table td:nth-child(2){width:24%!important}
-   .report-table th:nth-child(3),.report-table td:nth-child(3){width:14%!important}
-   .report-table th:nth-child(4),.report-table td:nth-child(4){width:18%!important}
-   .report-table th:nth-child(5),.report-table td:nth-child(5){width:26%!important}
-   .report-total{font-weight:700!important;color:#111!important}
-  `;
-  stage.appendChild(style);stage.appendChild(clone);document.body.appendChild(stage);
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  // Apply explicit physical heights to every section and every table row.
-  stretchDailyReportTables(clone,pages);
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const naturalHeight=Math.max(clone.scrollHeight,clone.getBoundingClientRect().height,1);
-  const scale=Math.min(1,(1010*pages)/naturalHeight);
-  clone.style.zoom=String(scale);
-  const blob=await window.html2pdf().set({
-   margin:[7,7,7,7],filename,
-   image:{type:'jpeg',quality:.99},
-   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,windowWidth:794,scrollX:0,scrollY:0,x:0,y:0},
-   pagebreak:{mode:['css','legacy'],avoid:['tr','h3','.daily-print-header']},
+  return await window.html2pdf().set({
+   margin:[7,7,7,7],image:{type:'jpeg',quality:.98},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,windowWidth:794,scrollX:0,scrollY:0},
+   pagebreak:{mode:['css','legacy'],avoid:['tr','h3','.daily-print-header','.daily-report-section']},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
-  }).from(clone).toPdf().output('blob');
+  }).from(pagesWrap).toPdf().output('blob');
+ }finally{stage.remove()}
+}
+$('printDay').onclick=async()=>{
+ const btn=$('printDay');btn.disabled=true;
+ try{
+  const blob=await createDailyPdfBlob(),url=URL.createObjectURL(blob);
+  const frame=document.createElement('iframe');frame.style.cssText='position:fixed;width:1px;height:1px;right:0;bottom:0;border:0';frame.src=url;document.body.appendChild(frame);
+  frame.onload=()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch(e){say('saveStatus','تعذرت الطباعة: '+e.message)}};
+  setTimeout(()=>{URL.revokeObjectURL(url);frame.remove()},60000);
+ }catch(e){say('saveStatus','تعذرت تجهيز الطباعة: '+e.message)}
+ finally{btn.disabled=false}
+};
+$('deleteDay').onclick=deleteSelectedDay;
+$('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});
+$('shareDay').onclick=async()=>{
+ const btn=$('shareDay');btn.disabled=true;
+ try{
+  const blob=await createDailyPdfBlob();
+  const filename='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
   const file=new File([blob],filename,{type:'application/pdf'});
-  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-   await navigator.share({files:[file],title:'سجل اليومية'});
-  }else{
-   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-   say('saveStatus','تم تنزيل PDF؛ هذا المتصفح لا يدعم مشاركة الملفات مباشرة.');
-  }
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:'سجل اليومية'});
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);say('saveStatus','تم تنزيل PDF؛ يمكنك مشاركته من ملفات الجهاز.')}
  }catch(e){if(e.name!=='AbortError')say('saveStatus','تعذرت مشاركة PDF: '+e.message)}
- finally{if(stage)stage.remove();btn.disabled=false}
-};$('kind').onchange=renderFields;$('payCategory').onchange=renderFields;$('laborType').onchange=()=>{renderFields();renderPeople()};$('laborType').onchange=renderPeople;$('type').onchange=updateGradeOptions;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signOut==='function'){window.AndroidAuth.signOut();user=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}else signOut(auth)};$('date').value=today();renderFields();init();
+ finally{btn.disabled=false}
+};
+$('kind').onchange=renderFields;$('payCategory').onchange=renderFields;$('laborType').onchange=()=>{renderFields();renderPeople()};$('laborType').onchange=renderPeople;$('type').onchange=updateGradeOptions;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signOut==='function'){window.AndroidAuth.signOut();user=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}else signOut(auth)};$('date').value=today();renderFields();init();
 let deferredInstallPrompt=null;
 const installBtn=$('installBtn');
 function setInstallLabel(message){installBtn.textContent=message}
