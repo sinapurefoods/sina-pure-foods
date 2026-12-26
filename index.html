@@ -920,7 +920,16 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
 #main .hero:not(.dashboard-hero){display:none}
 @media(max-width:700px){#main .dashboard-hero{padding:20px;border-radius:18px;min-height:125px}#main .dashboard-hero img{width:90px}#main .analytics-card{padding:16px}#main .dash-chart{gap:13px}}
 </style>
-</head><body>
+<style>
+@media print {
+  html,body,#main,main,#main * { text-align:center!important; }
+  .page-print-header { display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:6px!important; text-align:center!important; direction:rtl!important; }
+  .page-print-header img { display:block!important; margin:0 auto!important; width:150px!important; max-height:85px!important; object-fit:contain!important; }
+  .page-print-header div { align-items:center!important; text-align:center!important; }
+  .page-print-header small { text-align:center!important; direction:rtl!important; }
+  #main table, #main th, #main td { text-align:center!important; }
+}
+</style></head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em><button id="installApp" class="install-app" style="font-size:12px;line-height:1.3" hidden>＋ تثبيت التطبيق</button></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <div id="splash"><img alt="Sina Pure Foods"><i></i><p>Natural Quality … Better Life</p></div><nav id="nav"></nav><main id="main" class="pre"></main>
@@ -1151,7 +1160,7 @@ function stmt(sid,pi,mode='share'){
   try{
    if(mode==='print'){
     printWindow.document.open();
-    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff} @page{size:A4;margin:12mm} table{page-break-inside:auto} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
+    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#fff;text-align:center} @page{size:A4;margin:12mm} table{page-break-inside:auto;margin-left:auto;margin-right:auto} th,td{text-align:center!important} tr{page-break-inside:avoid;page-break-after:auto} thead{display:table-header-group} img{max-width:100%} @media print{.no-print{display:none}}</style></head><body>'+report.outerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
     printWindow.document.close();
    }else if(window.html2pdf){
     const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(report).outputPdf('blob');
