@@ -1140,6 +1140,13 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
   return pdf.output('blob');
  }finally{frame.remove()}
 }
+function downloadMainPdfForPrint(blob,filename){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename||'report.pdf';a.style.display='none';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+ toast('تم تنزيل ملف PDF. افتحه من التنزيلات ثم اختر طباعة.');
+}
 async function shareMainPdf(blob,filename,title,shareText){
  const file=new File([blob],filename,{type:'application/pdf'});
  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
@@ -1165,8 +1172,6 @@ function stmt(sid,pi,mode='share'){
  m.querySelector('#makePdf').onclick=async()=>{
   const from=m.querySelector('#stmtFrom').value,to=m.querySelector('#stmtTo').value,pageCount=Number(m.querySelector('#stmtPageCount').value)||1;
   if(!from||!to||from>to){alert('راجع تاريخ البداية والنهاية');return}
-  const printWindow=mode==='print'?window.open('','_blank'):null;
-  if(mode==='print'&&!printWindow){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
   const entries=p.e.filter(e=>e.date>=from&&e.date<=to).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
   let total=0,paid=0,quantityTotal=0,received=0,hasQuantity=false;
   entries.forEach(e=>{
@@ -1222,14 +1227,11 @@ function stmt(sid,pi,mode='share'){
   try{
    const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
    if(mode==='print'){
-    const url=URL.createObjectURL(blob);
-    printWindow.location.href=url;
-    setTimeout(()=>{try{printWindow.focus();printWindow.print()}catch(e){}},1200);
-    setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+    downloadMainPdfForPrint(blob,filename);
    }else{
     await shareMainPdf(blob,filename,'كشف حساب '+p.name,`كشف حساب ${p.name} من ${from} إلى ${to}`);
    }
-  }catch(err){if(printWindow&&!printWindow.closed)printWindow.close();alert(mode==='print'?'تعذرت فتح صفحة الطباعة. حاول مرة أخرى.':'تعذرت المشاركة المباشرة. جرّب تنزيل PDF ثم إرفاقه في واتساب.')}
+  }catch(err){alert(mode==='print'?'تعذر تجهيز ملف الطباعة. حاول مرة أخرى.':'تعذرت المشاركة المباشرة. جرّب تنزيل PDF ثم إرفاقه في واتساب.')}
   m.remove();
  };
 }
@@ -1562,22 +1564,16 @@ function globalStmt(){
   const report=buildReport(from,to);
   const reportHolder=document.createElement('div');reportHolder.innerHTML=report;
   const reportNode=adaptivePrintFit(reportHolder.firstElementChild,pageCount);
-  let printWindow=null;
-  if(mode==='print'){
-   printWindow=window.open('about:blank','_blank');if(!printWindow){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
-  }
   try{
    const holder=document.createElement('div');holder.innerHTML=report;const node=adaptivePrintFit(holder.firstElementChild,pageCount);
    const filename=`التصفية-الكلية-${from}-${to}.pdf`;
    const blob=await buildMainPdfBlob(node,{pageCount,orientation:'landscape',filename});
    if(mode==='print'){
-    const url=URL.createObjectURL(blob);printWindow.location.href=url;
-    setTimeout(()=>{try{printWindow.focus();printWindow.print()}catch(e){}},1200);
-    setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+    downloadMainPdfForPrint(blob,filename);
    }else{
     await shareMainPdf(blob,filename,'التصفية الكلية',`التصفية الكلية من ${from} إلى ${to}`);
    }
-  }catch(err){if(err&&err.name==='AbortError'){return}if(printWindow&&!printWindow.closed)printWindow.close();alert('تعذر تجهيز PDF. حاول مرة أخرى.');}
+  }catch(err){if(err&&err.name==='AbortError'){return}alert('تعذر تجهيز PDF. حاول مرة أخرى.');}
   m.remove();
  };
  m.querySelector('#globalPrint').onclick=()=>runGlobal('print');
@@ -1901,8 +1897,6 @@ async function printCurrentPage(){
   const from=modal.querySelector('#pagePrintFrom').value,to=modal.querySelector('#pagePrintTo').value,pageCount=Number(modal.querySelector('#pagePrintCount').value)||1;
   if(!from||!to){alert('من فضلك اختر تاريخ البداية والنهاية');return}
   if(from>to){alert('تاريخ البداية لازم يكون قبل تاريخ النهاية أو نفس اليوم');return}
-  const printWindow=window.open('about:blank','_blank');
-  if(!printWindow){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
   modal.remove();
   const saved=[];
   try{
@@ -1917,12 +1911,8 @@ async function printCurrentPage(){
    main.prepend(header);
    const filename='تقرير-'+from+'-'+to+'.pdf';
    const blob=await buildMainPdfBlob(main,{pageCount,orientation:'portrait',filename});
-   const url=URL.createObjectURL(blob);
-   printWindow.location.href=url;
-   setTimeout(()=>{try{printWindow.focus();printWindow.print()}catch(e){}},1200);
-   setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+   downloadMainPdfForPrint(blob,filename);
   }catch(err){
-   if(!printWindow.closed)printWindow.close();
    alert('تعذر تجهيز ملف الطباعة: '+(err?.message||'حاول مرة أخرى'));
   }finally{
    saved.forEach(({person,original})=>{person.e=original});
