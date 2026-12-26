@@ -1095,22 +1095,23 @@ async function loadMainPdfLibraries(){
 async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',filename='report.pdf'}={}){
  await loadMainPdfLibraries();
  const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,margin=28;
+ const wanted=Math.max(1,Math.min(10,Number(pageCount)||1));
+ const captureHeight=pageH*wanted;
  const frame=document.createElement('iframe');
  frame.setAttribute('aria-hidden','true');
- frame.style.cssText='position:fixed;left:0;top:0;width:'+pageW+'px;height:'+pageH+'px;border:0;opacity:.01;pointer-events:none;z-index:-1;background:#fff';
+ frame.style.cssText='position:fixed;left:0;top:0;width:'+pageW+'px;height:'+captureHeight+'px;border:0;opacity:.01;pointer-events:none;z-index:-1;background:#fff';
  document.body.appendChild(frame);
  try{
   const styles=Array.from(document.querySelectorAll('style')).map(x=>x.outerHTML).join('');
   const links=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(x=>x.outerHTML).join('');
   const clone=sourceNode.cloneNode(true);
   clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print').forEach(x=>x.remove());
-  frame.srcdoc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="'+document.baseURI+'">'+links+styles+'<style>html,body{margin:0;padding:0;width:'+pageW+'px;min-height:'+pageH+'px;background:#fff!important}body{overflow:visible!important}.main-pdf-sheet{box-sizing:border-box;width:'+pageW+'px;min-height:'+pageH+'px;padding:'+margin+'px;background:#fff;color:#183b29;overflow:visible}.main-pdf-content{box-sizing:border-box;width:'+(pageW-margin*2)+'px;transform-origin:top right}img{max-width:100%}table{max-width:100%}tr,th,td{break-inside:avoid;page-break-inside:avoid}</style></head><body><main class="main-pdf-sheet"><div class="main-pdf-content"></div></main></body></html>';
+  frame.srcdoc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="'+document.baseURI+'">'+links+styles+'<style>html,body{margin:0;padding:0;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;background:#fff!important;overflow:hidden!important}body{overflow:hidden!important}.main-pdf-sheet{box-sizing:border-box;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;padding:'+margin+'px;background:#fff;color:#183b29;overflow:hidden!important}.main-pdf-content{box-sizing:border-box;width:'+(pageW-margin*2)+'px;transform-origin:top right}img{max-width:100%}table{max-width:100%}tr,th,td{break-inside:avoid;page-break-inside:avoid}</style></head><body><main class="main-pdf-sheet"><div class="main-pdf-content"></div></main></body></html>';
   await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(new Error('تعذر فتح صفحة تجهيز PDF.'))});
   const doc=frame.contentDocument,content=doc.querySelector('.main-pdf-content'),sheet=doc.querySelector('.main-pdf-sheet');
   content.appendChild(doc.importNode(clone,true));
   await doc.fonts?.ready;
   await Promise.all(Array.from(doc.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
-  const wanted=Math.max(1,Math.min(10,Number(pageCount)||1));
   const availableHeight=(pageH-margin*2)*wanted;
   const naturalHeight=Math.max(content.scrollHeight,content.getBoundingClientRect().height,1);
   const scale=Math.min(1,availableHeight/naturalHeight);
@@ -1119,16 +1120,16 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
    content.style.zoom=String(scale);
   }
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const canvas=await window.html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,width:pageW,height:Math.max(pageH,sheet.scrollHeight),windowWidth:pageW,windowHeight:pageH,scrollX:0,scrollY:0});
-  const sliceHeight=Math.round(canvas.width*pageH/pageW),totalPages=Math.max(1,Math.min(wanted,Math.ceil(canvas.height/sliceHeight)));
+  const canvas=await window.html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,width:pageW,height:captureHeight,windowWidth:pageW,windowHeight:captureHeight,scrollX:0,scrollY:0});
+  const sliceHeight=Math.round(canvas.width*pageH/pageW);
   const {jsPDF}=window.jspdf;
   const pdf=new jsPDF({orientation:landscape?'landscape':'portrait',unit:'px',format:[pageW,pageH],compress:true});
-  for(let i=0;i<totalPages;i++){
+  for(let i=0;i<wanted;i++){
    if(i>0)pdf.addPage([pageW,pageH],landscape?'landscape':'portrait');
-   const part=document.createElement('canvas'),height=Math.min(sliceHeight,canvas.height-i*sliceHeight);
+   const part=document.createElement('canvas'),sourceY=i*sliceHeight;
    part.width=canvas.width;part.height=sliceHeight;
    const ctx=part.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,part.width,part.height);
-   ctx.drawImage(canvas,0,i*sliceHeight,canvas.width,height,0,0,canvas.width,height);
+   if(sourceY<canvas.height)ctx.drawImage(canvas,0,sourceY,canvas.width,Math.min(sliceHeight,canvas.height-sourceY),0,0,canvas.width,sliceHeight);
    pdf.addImage(part.toDataURL('image/jpeg',.98),'JPEG',0,0,pageW,pageH,undefined,'FAST');
    part.width=1;part.height=1;
   }
