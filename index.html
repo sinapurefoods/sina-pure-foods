@@ -1094,7 +1094,7 @@ async function loadMainPdfLibraries(){
 }
 function buildMainPrintHtml(sourceNode,{pageCount=1,orientation='portrait'}={}){
  const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,wanted=Math.max(1,Math.min(10,Number(pageCount)||1));
- const clone=sourceNode.cloneNode(true);clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print,.page-print-header').forEach(x=>x.remove());
+ const clone=sourceNode.cloneNode(true);clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print').forEach(x=>x.remove());
  const styles=Array.from(document.querySelectorAll('style')).map(x=>x.outerHTML).join(''),links=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(x=>x.outerHTML).join('');
  const pages=Array.from({length:wanted},(_,i)=>'<section class="main-print-page"><div class="main-print-content" data-page="'+i+'">'+clone.outerHTML+'</div></section>').join('');
  const css=`
