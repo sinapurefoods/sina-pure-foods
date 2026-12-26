@@ -1150,8 +1150,9 @@ async function shareMainPdf(blob,filename,title,shareText){
 function stmt(sid,pi,mode='share'){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);
  if(!s||!p)return;
+ const personName=String(p.name??'').trim()||String(document.querySelector('.person-identity b')?.textContent||'').trim()||String(p.p||s.p||s.n||'').trim();
  const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>مشاركة كشف حساب ${esc(p.name)}</b>
+ m.innerHTML=`<div><b>مشاركة كشف حساب ${esc(personName)}</b>
  <p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في كشف الحساب PDF.</p>
  <label>من تاريخ</label><input id="stmtFrom" type="date" value="${p.e.length?p.e.map(e=>e.date).sort()[0]:today()}">
  <label>إلى تاريخ</label><input id="stmtTo" type="date" value="${today()}">
@@ -1201,7 +1202,7 @@ function stmt(sid,pi,mode='share'){
   }).join('');
   const report=document.createElement('div');
   report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px;max-width:100%;font-size:12px;line-height:1.6';
-  report.innerHTML=`${barrelSummaryHtml}<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h3 style="margin:0;color:#0E3B24;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important">كشف حساب تفصيلي للشخص: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
+  report.innerHTML=`${barrelSummaryHtml}<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h3 style="margin:0;color:#0E3B24;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important">كشف حساب تفصيلي للشخص: ${esc(personName)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
   <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap">${s.id==='gear'?`
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العدد<br><b>${fm(total)}</b></div>
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المستحق<br><b>${fm(net)}</b></div>
@@ -1214,13 +1215,13 @@ function stmt(sid,pi,mode='share'){
   <p style="margin-top:24px;font-size:12px;color:#777">تم استخراج الكشف من دفتر حسابات Sina Pure Foods — جميع التفاصيل المعروضة مأخوذة من البيانات المسجلة.</p>`;
   report.querySelectorAll('td,th').forEach(el=>{el.style.border='1px solid #ddd';el.style.padding='7px 6px';el.style.verticalAlign='top';el.style.wordBreak='break-word'});report.querySelectorAll('tbody tr:nth-child(even)').forEach(el=>el.style.background='#f6f8f5');
   adaptivePrintFit(report,pageCount);
-  const filename=`كشف-${p.name}-${from}-${to}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
+  const filename=`كشف-${personName}-${from}-${to}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
   try{
    if(mode==='print'){
     await openMainPrintWindow(report,{pageCount,orientation:'portrait'});
    }else{
     const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
-    await shareMainPdf(blob,filename,'كشف حساب '+p.name,`كشف حساب ${p.name} من ${from} إلى ${to}`);
+    await shareMainPdf(blob,filename,'كشف حساب '+personName,`كشف حساب ${personName} من ${from} إلى ${to}`);
    }
   }catch(err){alert(mode==='print'?'تعذر تجهيز ملف الطباعة. حاول مرة أخرى.':'تعذرت المشاركة المباشرة. جرّب تنزيل PDF ثم إرفاقه في واتساب.')}
   m.remove();
