@@ -265,8 +265,8 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
   clone.querySelectorAll('[colspan="6"]').forEach(el=>el.setAttribute('colspan','5'));
   clone.querySelectorAll('h3').forEach(el=>{el.style.cssText='font-size:12px!important;font-weight:700!important;text-align:center!important;color:#111!important;margin:7px 0 5px!important;break-after:avoid!important;page-break-after:avoid!important'});
   stage=document.createElement('div');
-  stage.style.cssText='position:fixed;left:-12000px;top:0;width:741px;background:#fff;z-index:-1;direction:rtl;overflow:visible';
-  clone.style.cssText='display:block!important;width:741px!important;max-width:none!important;margin:0!important;padding:4px!important;box-sizing:border-box!important;background:#fff!important;color:#111!important;direction:rtl!important;text-align:center!important;font-family:Arial,sans-serif!important;font-size:10px!important;line-height:1.2!important;zoom:1';
+  stage.style.cssText='position:fixed;left:0;right:auto;top:0;width:794px;max-width:none;background:#fff;z-index:2147483000;direction:rtl;overflow:visible;pointer-events:none';
+  clone.style.cssText='display:block!important;width:794px!important;max-width:none!important;margin:0!important;padding:4px!important;box-sizing:border-box!important;background:#fff!important;color:#111!important;direction:rtl!important;text-align:center!important;font-family:Arial,sans-serif!important;font-size:10px!important;line-height:1.2!important;zoom:1';
   const style=document.createElement('style');
   style.textContent=`
    *{box-sizing:border-box!important}
@@ -295,7 +295,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
   const blob=await window.html2pdf().set({
    margin:[7,7,7,7],filename,
    image:{type:'jpeg',quality:.99},
-   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:741,windowWidth:741,scrollX:0,scrollY:0},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,windowWidth:794,scrollX:0,scrollY:0,x:0,y:0},
    pagebreak:{mode:['css','legacy'],avoid:['tr','h3','.daily-print-header']},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
   }).from(clone).toPdf().output('blob');
