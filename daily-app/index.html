@@ -24,6 +24,17 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 .report-table .report-total{color:#72f0cb!important;font-weight:900!important}
 .entry .amount{color:#ffffff!important;font-weight:900!important;text-shadow:0 1px 2px #0008}
 .entry b{color:#f7fbff!important}
+/* Screen-only contrast fix for tables opened from سجل الأيام */
+@media screen{
+#reportTables .report-table{background:#102b3d!important;color:#fff!important}
+#reportTables .report-table thead th{background:#173b50!important;color:#fff!important}
+#reportTables .report-table tbody td{background:#102b3d!important;color:#fff!important;font-weight:800!important}
+#reportTables .report-table tbody tr:nth-child(even) td{background:#18394d!important;color:#fff!important}
+#reportTables .report-table .pdf-number{color:#fff!important;font-weight:900!important}
+#reportTables .report-table .pdf-negative{color:#ff7777!important;font-weight:900!important}
+#reportTables .report-table tfoot td{background:#214b55!important;color:#fff!important;font-weight:900!important}
+#reportTables .report-table .report-total{color:#83f4d0!important}
+}
 .daily-fill-pages{display:flex!important;flex-direction:column!important;min-height:var(--daily-report-min-height,1010px)!important;width:100%!important}
 .daily-fill-pages>.daily-print-header{flex:0 0 auto!important}
 .daily-report-section{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
