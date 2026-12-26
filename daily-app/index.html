@@ -57,6 +57,19 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 .daily-print-header span{font-size:11px;color:#315440}
 .daily-print-header b{font-size:16px;color:#111;margin-top:5px}
 @media print{#reportTables *{text-align:center!important}#reportTables table{margin-left:auto!important;margin-right:auto!important}}
+</style><style>
+/* Consistent full-width daily report layout */
+#reportTables.daily-fill-pages{width:100%!important;max-width:none!important;align-items:stretch!important;box-sizing:border-box!important}
+#reportTables.daily-fill-pages>.daily-report-section{display:flex!important;width:100%!important;max-width:none!important;min-width:0!important;align-self:stretch!important;box-sizing:border-box!important}
+#reportTables.daily-fill-pages>.daily-report-section>h3{display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;text-align:center!important;margin:9px 0 6px!important;line-height:1.35!important;position:static!important}
+#reportTables.daily-fill-pages>.daily-report-section>.report-wrap{display:flex!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;min-width:0!important;align-self:stretch!important;box-sizing:border-box!important;overflow:visible!important;margin:0!important;padding:0!important}
+#reportTables.daily-fill-pages .report-table{display:table!important;width:100%!important;min-width:100%!important;max-width:100%!important;flex:1 1 auto!important;align-self:stretch!important;box-sizing:border-box!important;margin:0 0 9px!important;border-collapse:collapse!important;table-layout:fixed!important}
+#reportTables.daily-fill-pages .report-table th,#reportTables.daily-fill-pages .report-table td{box-sizing:border-box!important;text-align:center!important;vertical-align:middle!important}
+@media print{
+ #reportTables.daily-fill-pages, #reportTables.daily-fill-pages>.daily-report-section,
+ #reportTables.daily-fill-pages>.daily-report-section>.report-wrap{width:100%!important;max-width:none!important;min-width:0!important}
+ #reportTables.daily-fill-pages .report-table{width:100%!important;min-width:100%!important;max-width:100%!important;table-layout:fixed!important}
+}
 </style></head>
 <body><main>
 <header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><div style="display:flex;align-items:center;gap:7px"><button type="button" class="install-btn" id="installBtn">⬇ تثبيت التطبيق</button><span class="pill" id="syncPill">غير متصل</span></div></header>
@@ -325,8 +338,10 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
    #reportTables.daily-fill-pages{display:flex!important;flex-direction:column!important;min-height:${1010*pages}px!important;width:100%!important}
    .daily-report-section{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
    .daily-report-section h3{flex:0 0 auto!important}
-   .report-wrap{display:flex!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
-   .report-table{display:table!important;flex:1 1 auto!important;height:100%!important;width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 auto 10px!important;font-size:9px!important;direction:rtl!important;break-inside:auto!important;page-break-inside:auto!important}
+   .daily-report-section{width:100%!important;max-width:none!important;min-width:0!important;align-self:stretch!important}
+   .daily-report-section h3{display:block!important;width:100%!important;max-width:none!important;text-align:center!important;margin:9px 0 6px!important;line-height:1.35!important}
+   .report-wrap{display:flex!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;min-width:0!important;align-self:stretch!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
+   .report-table{display:table!important;flex:1 1 auto!important;height:100%!important;width:100%!important;min-width:100%!important;max-width:100%!important;align-self:stretch!important;box-sizing:border-box!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 auto 10px!important;font-size:9px!important;direction:rtl!important;break-inside:auto!important;page-break-inside:auto!important}
    .report-table th,.report-table td{border:1px solid #888!important;color:#111!important;background:#fff!important;text-align:center!important;vertical-align:middle!important;font-size:9px!important;font-weight:400!important;line-height:1.15!important;padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere!important}
    .report-table th{font-weight:700!important;background:#f4f4f4!important}
    .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
