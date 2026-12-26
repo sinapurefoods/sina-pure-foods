@@ -1,5 +1,5 @@
-const CACHE = 'sina-pure-foods-shell-v71';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png?v=71', './icons/icon-512.png?v=71', './icons/icon-512-maskable.png?v=71'];
+const CACHE = 'sina-pure-foods-shell-v72';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png?v=72', './icons/icon-512.png?v=71', './icons/icon-512-maskable.png?v=71'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
