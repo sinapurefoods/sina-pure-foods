@@ -158,7 +158,7 @@ function adaptiveDailyPrintFit(root,pageCount){
 window.addEventListener('beforeprint',()=>adaptiveDailyPrintFit($('reportTables'),activeDailyPageCount));
 window.addEventListener('afterprint',()=>{activeDailyPageCount=null;});
 
-function dailyReportHeader(title){return '<div class="daily-print-header"><img src="'+LOGO+'" alt="Sina Pure Foods"><strong>SINA PURE FOODS</strong><span>Natural Quality … Better Life</span><b>'+escapeHtml(title)+'</b></div>'}
+function dailyReportHeader(title){return '<div class="daily-print-header"><img src="'+LOGO+'" alt="Sina Pure Foods"><b>'+escapeHtml(title)+'</b></div>'}
 function renderDayReport(){
  if(!book)return;const d=$('reportDate').value||today();
  const sections=[['sales','المبيعات'],['jalab','الجلابة'],['buy','المشتريات'],['labor','العمالة'],['collect','التحصيلات'],['pay','المدفوعات'],['tools','العدة'],['debt','المديونية'],['exp','مصاريف وعربيات']];
