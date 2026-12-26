@@ -49,8 +49,7 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
   #reportTables * { text-align:center!important; }
   #reportTables table { margin-left:auto!important; margin-right:auto!important; }
   #reportTables th,#reportTables td { text-align:center!important; vertical-align:middle!important; }
-}
-<style>
+}</style><style>
 .daily-print-header{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;background:#fff;color:#183b29;padding:4px 8px 14px;margin:0 auto 12px;border-bottom:3px solid #C49A3A;direction:rtl}
 .daily-print-header img{display:block;width:190px;height:78px;max-width:70%;object-fit:contain;margin:0 auto 4px}
 .daily-print-header strong{font-size:18px;font-weight:800;color:#183b29}
@@ -311,7 +310,7 @@ function buildDailySectionHtml(sid,title,rows,periodMode){
   const shown=sid==='tools'?(v>0?'عليه لنا '+Math.abs(v)+' برميل':v<0?'لنا عليه '+Math.abs(v)+' برميل':'متوازن'):money(v);
   const qty=(r.e.qty??'—')+(r.key==='sales'&&Number(r.e.barrelsOut)>0?' | براميل مسلّمة: '+Number(r.e.barrelsOut):'');
   const note=[r.e.note,r.key==='sales'&&Number(r.e.barrelsOut)>0?'براميل مسلّمة: '+Number(r.e.barrelsOut):''].filter(Boolean).join(' — ');
-  html+='<tr>'+(periodMode?'<td>'+escapeHtml(r.e.date)+'</td>':'')+'<td><span class="'+(v<0?'pdf-negative':'pdf-number')+'">'+escapeHtml(shown)+'</span></td>'+(periodMode?'':'<td>'+escapeHtml(note)+'</td><td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td>')+'</tr>';
+  html+='<tr>'+(periodMode?'<td>'+escapeHtml(r.e.date)+'</td>':'')+'<td>'+escapeHtml(r.p.name)+'</td><td>'+escapeHtml(r.e.type||title)+'</td><td>'+escapeHtml(qty)+'</td><td><span class="'+(v<0?'pdf-negative':'pdf-number')+'">'+escapeHtml(shown)+'</span></td>'+(periodMode?'':'<td>'+escapeHtml(note)+'</td><td class="no-print"><button class="btn secondary edit-entry" data-section="'+r.key+'" data-name="'+escapeHtml(r.p.name)+'" data-id="'+String(r.e.id)+'" style="margin:0;padding:6px">تعديل</button></td>')+'</tr>';
  }
  const colspan=periodMode?4:3;
  html+='</tbody><tfoot><tr><td colspan="'+colspan+'">إجمالي القسم'+(sid==='tools'?' (برميل)':'')+'</td><td class="report-total">'+(sid==='tools'?(total>0?'عليه لنا '+total+' برميل':total<0?'لنا عليه '+Math.abs(total)+' برميل':'متوازن'):money(total))+'</td>'+(periodMode?'':'<td></td><td></td>')+'</tr></tfoot></table></div></section>';
@@ -442,19 +441,28 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  }finally{stage.remove()}
 }
 $('printDay').onclick=async()=>{
- const btn=$('printDay');btn.disabled=true;
+ const btn=$('printDay');
+ let printTab=null,blobUrl='';
  try{
+  printTab=window.open('about:blank','_blank');
+  btn.disabled=true;
+  if(printTab)try{printTab.document.write('<!doctype html><meta charset="utf-8"><title>تجهيز الطباعة</title><body style="font-family:Arial;text-align:center;padding:32px">جاري تجهيز ملف الطباعة...</body>')}catch(_){}
   const blob=await createDailyPdfBlob();
   const filename='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
-  const url=URL.createObjectURL(blob);
-  const opened=window.open(url,'_blank');
-  if(!opened){
-   const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
-   say('saveStatus','تم تنزيل ملف PDF. افتحه من التنزيلات ثم اختر طباعة.');
-  }else say('saveStatus','تم فتح ملف PDF؛ اختر الطباعة من عارض الملفات.');
-  setTimeout(()=>URL.revokeObjectURL(url),120000);
- }catch(e){say('saveStatus','تعذرت تجهيز الطباعة: '+e.message)}
- finally{btn.disabled=false}
+  blobUrl=URL.createObjectURL(blob);
+  if(printTab&&!printTab.closed){
+   printTab.location.href=blobUrl;
+   say('saveStatus','تم تجهيز PDF وفتحه. اختر أمر الطباعة من عارض الملف.');
+   setTimeout(()=>URL.revokeObjectURL(blobUrl),5*60*1000);
+  }else{
+   const link=document.createElement('a');link.href=blobUrl;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
+   say('saveStatus','تم تنزيل PDF. افتحه من التنزيلات ثم اختر طباعة.');
+   setTimeout(()=>URL.revokeObjectURL(blobUrl),5*60*1000);
+  }
+ }catch(e){
+  if(printTab&&!printTab.closed)printTab.close();
+  say('saveStatus','تعذرت الطباعة: '+(e&&e.message?e.message:'خطأ غير معروف'));
+ }finally{btn.disabled=false}
 };
 $('deleteDay').onclick=deleteSelectedDay;
 $('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});
