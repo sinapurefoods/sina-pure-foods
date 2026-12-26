@@ -1202,7 +1202,7 @@ function stmt(sid,pi,mode='share'){
   }).join('');
   const report=document.createElement('div');
   report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px;max-width:100%;font-size:12px;line-height:1.6';
-  report.innerHTML=`${barrelSummaryHtml}<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
+  report.innerHTML=`${barrelSummaryHtml}<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><div class="person-statement-title" dir="rtl" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;min-height:44px!important;margin:10px auto 12px!important;padding:5px 0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#0E3B24!important;font-family:Arial,Tahoma,sans-serif!important;font-size:24px!important;font-weight:900!important;line-height:1.6!important;text-align:center!important;white-space:normal!important;overflow:visible!important">كشف حساب تفصيلي للشخص: ${esc(personName||"غير محدد")}</div><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
   <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap">${s.id==='gear'?`
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العدد<br><b>${fm(total)}</b></div>
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المستحق<br><b>${fm(net)}</b></div>
@@ -1213,13 +1213,6 @@ function stmt(sid,pi,mode='share'){
   <h3 style="color:#0E3B24;margin:18px 0 8px">تفاصيل جميع الحركات</h3>
   <table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr style="background:#0E3B24;color:#fff"><th style="padding:8px;width:17%">التاريخ</th><th style="padding:8px;width:34%">تفاصيل العملية / الصنف</th>${s.id==='gear'?'':'<th style="padding:8px;width:10%">الكمية</th><th style="padding:8px;width:12%">سعر الوحدة</th><th style="padding:8px;width:9%">الخصم</th>'}<th style="padding:8px;width:18%">${s.id==='gear'?'العدد':'الإجمالي'}</th></tr></thead><tbody>${rows||`<tr><td colspan="${s.id==='gear'?3:6}" style="padding:16px;text-align:center">لا توجد معاملات في الفترة المحددة</td></tr>`}</tbody></table>
   <p style="margin-top:24px;font-size:12px;color:#777">تم استخراج الكشف من دفتر حسابات Sina Pure Foods — جميع التفاصيل المعروضة مأخوذة من البيانات المسجلة.</p>`;
-  const reportLogo=report.querySelector('img[alt="Sina Pure Foods"]');
-  const clearTitle=document.createElement('div');
-  clearTitle.className='person-statement-title';
-  clearTitle.textContent='كشف حساب تفصيلي للشخص: '+(personName||'غير محدد');
-  clearTitle.setAttribute('dir','rtl');
-  clearTitle.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;min-height:42px!important;margin:10px auto 8px!important;padding:4px 0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#0E3B24!important;font-family:Arial,Tahoma,sans-serif!important;font-size:23px!important;font-weight:900!important;line-height:1.6!important;text-align:center!important;white-space:normal!important;overflow:visible!important;';
-  if(reportLogo&&reportLogo.parentNode)reportLogo.insertAdjacentElement('afterend',clearTitle);else report.prepend(clearTitle);
   report.querySelectorAll('td,th').forEach(el=>{el.style.border='1px solid #ddd';el.style.padding='7px 6px';el.style.verticalAlign='top';el.style.wordBreak='break-word'});report.querySelectorAll('tbody tr:nth-child(even)').forEach(el=>el.style.background='#f6f8f5');
   adaptivePrintFit(report,pageCount);
   const filename=`كشف-${personName}-${from}-${to}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
