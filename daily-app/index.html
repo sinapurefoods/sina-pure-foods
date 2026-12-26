@@ -439,28 +439,39 @@ window.nativeLogin=async function(idToken,email){if(!ALLOWED.has((email||'').toL
 async function init(){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){say('authStatus','تعذر إكمال الدخول: '+e.message)}$('login').style.display='block';$('login').onclick=()=>login().catch(e=>say('authStatus','خطأ تسجيل الدخول: '+e.message));onAuthStateChanged(auth,async u=>{user=u;if(!u){$('app').classList.add('hidden');$('authCard').classList.remove('hidden');return}if(!ALLOWED.has((u.email||'').toLowerCase())){await signOut(auth);say('authStatus','هذا الحساب غير مصرح له بالدخول.');return}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message);setPill('خطأ')}})}catch(e){say('authStatus','تعذر تشغيل تسجيل الدخول: '+e.message)}}
 document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;function buildDailyPrintPages(){
  const source=$('reportTables');
- const sections=Array.from(source.querySelectorAll('.daily-report-section'));
- if(!sections.length)throw new Error('لا توجد أقسام في التقرير.');
+ const sections=Array.from(source.querySelectorAll('.daily-report-section')).filter(section=>section.querySelectorAll('tbody tr').length>0);
+ if(!sections.length)throw new Error('لا توجد حركات مسجلة للطباعة أو المشاركة.');
  const requested=Math.max(1,Math.min(10,Number($('dailyPageCount')?.value||1)));
- const pageCount=requested;
- const pages=[];
- const perPage=Math.ceil(sections.length/pageCount);
+ const pageCount=Math.min(requested,sections.length),pages=[];
+ const weights=sections.map(section=>section.querySelectorAll('tbody tr').length+1.8);
+ const totalWeight=weights.reduce((sum,value)=>sum+value,0),target=totalWeight/pageCount;
+ let cursor=0,usedWeight=0;
  for(let p=0;p<pageCount;p++){
   const page=document.createElement('section');page.className='daily-print-page';
   const header=source.querySelector('.daily-print-header');
   if(header){
-   const h=header.cloneNode(true);
-   const number=h.querySelector('.daily-page-number');if(number)number.textContent=(p+1)+' / '+pageCount;
+   const h=header.cloneNode(true),number=h.querySelector('.daily-page-number');
+   if(number)number.textContent=(p+1)+' / '+pageCount;
    page.appendChild(h);
   }
   const grid=document.createElement('div');grid.className='daily-print-grid';
-  const from=p*perPage,to=Math.min(sections.length,from+perPage);
-  sections.slice(from,to).forEach(old=>{
-   const box=old.cloneNode(true);
+  const remainingPages=pageCount-p-1;
+  while(cursor<sections.length){
+   const remainingSections=sections.length-cursor;
+   if(grid.children.length&&remainingPages>0&&usedWeight>=target&&remainingSections>=remainingPages)break;
+   const box=sections[cursor].cloneNode(true);
    box.querySelectorAll('button,.no-print,.edit-entry').forEach(x=>x.remove());
    box.classList.add('daily-print-card');
-   grid.appendChild(box);
-  });
+   box.style.flexGrow=String(weights[cursor]);
+   grid.appendChild(box);usedWeight+=weights[cursor];cursor++;
+   if(remainingPages>0&&usedWeight>=target&&sections.length-cursor>=remainingPages)break;
+  }
+  const rowCount=Array.from(grid.querySelectorAll('.daily-report-section')).reduce((sum,section)=>sum+section.querySelectorAll('tbody tr').length,0);
+  const sectionCount=grid.children.length;
+  const estimatedHeight=sectionCount*28+rowCount*8.5;
+  const availableHeight=240;
+  const fitScale=Math.min(1,availableHeight/Math.max(availableHeight,estimatedHeight));
+  grid.style.setProperty('--daily-fit-scale',String(fitScale));
   page.appendChild(grid);pages.push(page);
  }
  return pages;
@@ -477,14 +488,15 @@ function dailyPrintCss(){
  .daily-head-brand img{display:block;width:65mm;height:25mm;object-fit:contain;margin:0 auto 1mm}
  .daily-head-brand b{display:block;background:#0b3154;color:#fff;border-radius:8mm;padding:2mm 7mm;font-size:15pt;white-space:nowrap}
  .daily-head-page{grid-column:3}
- .daily-print-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;align-content:stretch;gap:4mm 3mm}
- .daily-report-section{width:100%;min-width:0;margin:0;border:1px solid #294c68;border-radius:3mm;overflow:hidden;background:#fff;break-inside:avoid;display:flex;flex-direction:column}
- .daily-report-section h3{margin:0;padding:2.5mm 1mm;background:#0b3154;color:#fff;text-align:center;font-size:13pt;line-height:1.25}
- .report-wrap{width:100%;overflow:visible;flex:1;min-height:0}
- .report-table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt;margin:0}
- .report-table th,.report-table td{border:1px solid #888;padding:1.7mm 1mm;text-align:center;vertical-align:middle;color:#172536;overflow-wrap:anywhere;line-height:1.25}
- .report-table th{background:#fff0c8;color:#102b46;font-weight:900}
- .report-table tfoot td{background:#ffdf82;color:#111;font-weight:900}
+ .daily-print-grid{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3mm;overflow:hidden}
+ .daily-print-card{flex:var(--card-grow,1) 1 auto;min-height:0;width:100%;min-width:0;margin:0;border:1px solid #294c68;border-radius:3mm;overflow:hidden;background:#fff;break-inside:avoid;display:flex;flex-direction:column}
+ .daily-print-card h3{flex:0 0 auto;margin:0;padding:calc(2.5mm * var(--daily-fit-scale,1)) 1mm;background:#0b3154;color:#fff;text-align:center;font-size:calc(13pt * var(--daily-fit-scale,1));line-height:1.25}
+ .daily-print-card .report-wrap{width:100%;overflow:visible;flex:0 0 auto;min-height:0}
+ .daily-print-card .report-table{width:100%;height:auto;border-collapse:collapse;table-layout:auto;font-size:calc(9pt * var(--daily-fit-scale,1));margin:0}
+ .daily-print-card .report-table th,.daily-print-card .report-table td{border:1px solid #888;padding:calc(1.7mm * var(--daily-fit-scale,1)) 1mm;text-align:center;vertical-align:middle;color:#172536;overflow-wrap:anywhere;line-height:1.25}
+ .daily-print-card .report-table th{background:#fff0c8;color:#102b46;font-weight:900}
+ .daily-print-card .report-table tfoot td{background:#ffdf82;color:#111;font-weight:900}
+ .daily-print-card .report-table td.person-merged{vertical-align:middle!important;text-align:center!important;font-weight:900!important;background:#f3f6f8!important}
  .report-total{font-weight:900}.pdf-negative{color:#c00020!important;font-weight:900}.pdf-number{color:#102b46!important;font-weight:900}
  @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
  `;
