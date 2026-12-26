@@ -1201,7 +1201,7 @@ function stmt(sid,pi,mode='share'){
   }).join('');
   const report=document.createElement('div');
   report.dir='rtl';report.style.cssText='font-family:Arial,Tahoma,sans-serif;color:#183b29;background:#fff;padding:26px;width:760px;max-width:100%;font-size:12px;line-height:1.6';
-  report.innerHTML=`${barrelSummaryHtml}<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h2 style="margin:0;color:#0E3B24">SINA PURE FOODS</h2><h3>كشف حساب تفصيلي: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
+  report.innerHTML=`${barrelSummaryHtml}<div style="text-align:center;border-bottom:3px solid #C49A3A;padding-bottom:14px"><img src="${LOGO}" alt="Sina Pure Foods" style="display:block;width:190px;height:auto;max-height:82px;object-fit:contain;margin:0 auto 10px"><h3 style="margin:0;color:#0E3B24;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important">كشف حساب تفصيلي: ${esc(p.name)}</h3><p>القسم: ${esc(s.n)} &nbsp; | &nbsp; نوع الحساب: ${esc(s.p||s.n)}</p><p>الفترة من ${dayDate(from)} إلى ${dayDate(to)}</p></div>
   <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap">${s.id==='gear'?`
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي العدد<br><b>${fm(total)}</b></div>
    <div style="border:1px solid #ddd;padding:10px;flex:1;min-width:120px">إجمالي المستحق<br><b>${fm(net)}</b></div>
