@@ -111,7 +111,7 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 <button class="btn" id="save">حفظ الحركة في الدفتر</button><div class="status" id="saveStatus"></div>
 </section>
 <section class="card no-print" id="quickEntries"><div class="top"><h2>حركات اليوم</h2><button class="btn secondary" id="refresh" style="width:auto;margin:0;padding:8px 12px;font-size:13px">تحديث</button></div><div id="entries"><p class="hint">لا توجد حركات لهذا اليوم بعد.</p></div></section>
-<section class="card hidden" id="dayList"><h2>الأيام المسجلة</h2><div id="dayChoices"></div><button class="btn secondary" id="daysBack">رجوع للرئيسية</button></section><section class="card hidden" id="dayReport"><div class="section-head no-print"><h2>سجل اليوم</h2><div class="tabs"><button class="btn secondary" id="printDay">طباعة</button></div></div><button class="btn danger secondary no-print" id="deleteDay" style="margin:8px 0">حذف هذا اليوم</button><div class="no-print report-filters"><label>تقرير يوم محدد</label><input id="reportDate" type="date"><div class="period-filter"><label>من تاريخ</label><input id="reportFrom" type="date"><label>إلى تاريخ</label><input id="reportTo" type="date"><label>عدد صفحات التقرير</label><select id="dailyPageCount"><option value="1" selected>1 صفحة</option><option value="2">2 صفحة</option><option value="3">3 صفحات</option><option value="4">4 صفحات</option><option value="5">5 صفحات</option><option value="6">6 صفحات</option><option value="7">7 صفحات</option><option value="8">8 صفحات</option><option value="9">9 صفحات</option><option value="10">10 صفحات</option></select><button class="btn secondary" id="showPeriod">عرض التقرير للفترة</button></div></div><div id="reportTables"></div><button class="btn secondary no-print" id="reportBack">رجوع للرئيسية</button></section>
+<section class="card hidden" id="dayList"><h2>الأيام المسجلة</h2><div id="dayChoices"></div><button class="btn secondary" id="daysBack">رجوع للرئيسية</button></section><section class="card hidden" id="dayReport"><div class="section-head no-print"><h2>سجل اليوم</h2><div class="tabs"><button class="btn secondary" id="printDay">طباعة ومشاركة</button></div></div><button class="btn danger secondary no-print" id="deleteDay" style="margin:8px 0">حذف هذا اليوم</button><div class="no-print report-filters"><label>تقرير يوم محدد</label><input id="reportDate" type="date"><div class="period-filter"><label>من تاريخ</label><input id="reportFrom" type="date"><label>إلى تاريخ</label><input id="reportTo" type="date"><label>عدد صفحات التقرير</label><select id="dailyPageCount"><option value="1" selected>1 صفحة</option><option value="2">2 صفحة</option><option value="3">3 صفحات</option><option value="4">4 صفحات</option><option value="5">5 صفحات</option><option value="6">6 صفحات</option><option value="7">7 صفحات</option><option value="8">8 صفحات</option><option value="9">9 صفحات</option><option value="10">10 صفحات</option></select><button class="btn secondary" id="showPeriod">عرض التقرير للفترة</button></div></div><div id="reportTables"></div><button class="btn secondary no-print" id="reportBack">رجوع للرئيسية</button></section>
 <button class="btn secondary no-print" id="logout">تسجيل الخروج</button>
 <p class="hint">الحركات المحفوظة دون إنترنت تظل على هذا الجهاز حتى عودة الاتصال. تتم المزامنة مع الدفتر الرئيسي عند توفر الإنترنت.</p>
 </div></main>
@@ -463,12 +463,40 @@ async function openDailyPrintWindow(){
  if(win.document.readyState==='complete')setTimeout(trigger,500);
  else win.addEventListener('load',()=>setTimeout(trigger,500),{once:true});
 }
-$('printDay').onclick=()=>{
- const btn=$('printDay');btn.disabled=true;
- try{openDailyPrintWindow();say('saveStatus','تم تجهيز التقرير للطباعة.')}
- catch(e){say('saveStatus','تعذرت الطباعة: '+e.message)}
- finally{btn.disabled=false}
-};
+function showPrintShareChoice(){
+ const old=document.getElementById('printShareChoice');if(old)old.remove();
+ const box=document.createElement('div');box.id='printShareChoice';
+ box.style.cssText='position:fixed;inset:0;z-index:99999;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px';
+ box.innerHTML='<div dir="rtl" style="width:min(100%,360px);background:#102438;border:1px solid #c49a3a;border-radius:18px;padding:20px;color:#f1f7fa;text-align:center;box-shadow:0 12px 40px #0008"><h3 style="margin:0 0 8px">طباعة ومشاركة التقرير</h3><p style="font-size:13px;color:#a9bfca;margin:0 0 16px">اختار هتعمل إيه بالملف</p><button id="choicePrint" class="btn" style="margin:0 0 9px">🖨️ طباعة</button><button id="choiceShare" class="btn secondary" style="margin:0 0 9px">📄 مشاركة PDF</button><button id="choiceCancel" class="btn secondary" style="margin:0">إلغاء</button></div>';
+ document.body.appendChild(box);
+ box.querySelector('#choicePrint').onclick=()=>{box.remove();try{openDailyPrintWindow();say('saveStatus','تم فتح معاينة الطباعة.')}catch(e){say('saveStatus','تعذرت الطباعة: '+e.message)}};
+ box.querySelector('#choiceShare').onclick=async()=>{const b=box.querySelector('#choiceShare');b.disabled=true;b.textContent='جارٍ تجهيز PDF…';try{await shareDailyPdf();box.remove()}catch(e){b.disabled=false;b.textContent='📄 مشاركة PDF';say('saveStatus','تعذرت مشاركة PDF: '+e.message)}};
+ box.querySelector('#choiceCancel').onclick=()=>box.remove();
+}
+async function loadHtml2Pdf(){
+ if(window.html2pdf)return;
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل أداة إنشاء PDF. تأكد من الإنترنت ثم حاول مرة أخرى.'));document.head.appendChild(s)});
+}
+async function shareDailyPdf(){
+ await loadHtml2Pdf();
+ const sourceHtml=buildDailyPrintHtml();
+ const parsed=new DOMParser().parseFromString(sourceHtml,'text/html');
+ const style=parsed.querySelector('style')?.textContent||'';
+ const holder=document.createElement('div');
+ holder.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1';
+ const css=document.createElement('style');css.textContent=style+' .daily-print-page{width:794px!important;height:1123px!important;min-height:1123px!important;max-height:1123px!important;padding:0!important;margin:0!important;overflow:hidden!important;break-after:page!important;page-break-after:always!important}.daily-print-page:last-child{break-after:auto!important;page-break-after:auto!important}';
+ holder.appendChild(css);
+ const content=document.createElement('div');content.innerHTML=parsed.body.innerHTML;holder.appendChild(content);document.body.appendChild(holder);
+ try{
+  const filename='دفتر-اليومية-'+($('reportDate').value||today())+'.pdf';
+  const opt={margin:0,filename,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794},jsPDF:{unit:'px',format:[794,1123],orientation:'portrait',compress:true},pagebreak:{mode:['css','legacy']}};
+  const blob=await html2pdf().set(opt).from(content).outputPdf('blob');
+  const file=new File([blob],filename,{type:'application/pdf'});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:'تقرير دفتر اليومية'});say('saveStatus','تم فتح مشاركة ملف PDF.')}
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);say('saveStatus','تم تنزيل ملف PDF. افتحه ثم اختر مشاركة.')}
+ }finally{holder.remove()}
+}
+$('printDay').onclick=showPrintShareChoice;
 $('deleteDay').onclick=deleteSelectedDay;
 $('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});
 $('kind').onchange=renderFields;$('payCategory').onchange=renderFields;$('laborType').onchange=()=>{renderFields();renderPeople()};$('laborType').onchange=renderPeople;$('type').onchange=updateGradeOptions;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signOut==='function'){window.AndroidAuth.signOut();user=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}else signOut(auth)};$('date').value=today();renderFields();init();
