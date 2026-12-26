@@ -1092,69 +1092,60 @@ async function loadMainPdfLibraries(){
  if(!window.html2canvas)await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
  if(!window.jspdf?.jsPDF)await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
 }
+function buildMainPrintHtml(sourceNode,{pageCount=1,orientation='portrait'}={}){
+ const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,wanted=Math.max(1,Math.min(10,Number(pageCount)||1));
+ const clone=sourceNode.cloneNode(true);clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print,.page-print-header').forEach(x=>x.remove());
+ const styles=Array.from(document.querySelectorAll('style')).map(x=>x.outerHTML).join(''),links=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(x=>x.outerHTML).join('');
+ const pages=Array.from({length:wanted},(_,i)=>'<section class="main-print-page"><div class="main-print-content" data-page="'+i+'">'+clone.outerHTML+'</div></section>').join('');
+ const css=`
+ *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#172536;font-family:Arial,Tahoma,sans-serif;direction:rtl}
+ @page{size:${landscape?'A4 landscape':'A4 portrait'};margin:7mm}
+ .main-print-page{position:relative;width:${pageW}px;height:${pageH}px;min-height:${pageH}px;max-height:${pageH}px;overflow:hidden;padding:28px;background:#fff;break-after:page;page-break-after:always}
+ .main-print-page:last-child{break-after:auto;page-break-after:auto}
+ .main-print-content{width:${pageW-56}px;transform-origin:top right;color:#172536!important}
+ .main-print-content h1,.main-print-content h2,.main-print-content h3{background:#0b3154!important;color:#fff!important;border-radius:7px!important;padding:8px 10px!important;text-align:center!important}
+ .main-print-content table{width:100%;border-collapse:collapse;table-layout:auto}
+ .main-print-content table th{background:#fff0c8!important;color:#102b46!important;border:1px solid #888!important;font-weight:900!important}
+ .main-print-content table td{color:#172536!important;border:1px solid #888!important}
+ .main-print-content table tbody tr:nth-child(even){background:#f4f7fa!important}
+ .main-print-content table tfoot td{background:#ffdf82!important;color:#111!important;font-weight:900!important}
+ .main-print-content .card,.main-print-content .st,.main-print-content .analytics-card{background:#fff!important;color:#172536!important;border:1px solid #294c68!important;box-shadow:none!important}
+ .main-print-content .bad,.main-print-content .negative,.main-print-content .pdf-negative,.main-print-content .profit-loss{color:#c00020!important;font-weight:900!important}
+ .main-print-content .ok,.main-print-content .profit-gain{color:#167245!important;font-weight:900!important}
+ .main-print-content img{max-width:100%}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ `;
+ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+document.baseURI+'">'+links+styles+'<style>'+css+'</style></head><body>'+pages+'</body></html>';
+}
+function applyMainPrintLayout(doc,pageCount,orientation='portrait'){
+ const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,pages=Array.from(doc.querySelectorAll('.main-print-page'));
+ if(!pages.length)throw new Error('لم يتم العثور على صفحات التقرير.');
+ const first=pages[0].querySelector('.main-print-content'),naturalHeight=Math.max(first.scrollHeight,first.getBoundingClientRect().height,1),scale=Math.min(1,(pageH*pageCount)/naturalHeight);
+ pages.forEach((page,i)=>{const content=page.querySelector('.main-print-content');content.style.width=((pageW-56)/scale)+'px';content.style.zoom=String(scale);content.style.marginTop=(-i*pageH/scale)+'px';page.style.width=pageW+'px';page.style.height=pageH+'px';page.style.minHeight=pageH+'px';page.style.maxHeight=pageH+'px';page.style.padding='28px';page.style.margin='0'});
+ return pages;
+}
 async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',filename='report.pdf'}={}){
- await loadMainPdfLibraries();
- const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,margin=28;
- const wanted=Math.max(1,Math.min(10,Number(pageCount)||1));
- const captureHeight=pageH*wanted;
- const frame=document.createElement('iframe');
- frame.setAttribute('aria-hidden','true');
- frame.style.cssText='position:fixed;left:0;top:0;width:'+pageW+'px;height:'+captureHeight+'px;border:0;opacity:.01;pointer-events:none;z-index:-1;background:#fff';
- document.body.appendChild(frame);
+ await loadMainPdfLibraries();const wanted=Math.max(1,Math.min(10,Number(pageCount)||1)),frame=document.createElement('iframe');
+ frame.setAttribute('aria-hidden','true');frame.style.cssText='position:fixed;left:0;top:0;width:1123px;height:794px;border:0;opacity:.01;pointer-events:none;z-index:-1;background:#fff';document.body.appendChild(frame);
  try{
-  const styles=Array.from(document.querySelectorAll('style')).map(x=>x.outerHTML).join('');
-  const links=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(x=>x.outerHTML).join('');
-  const clone=sourceNode.cloneNode(true);
-  clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print').forEach(x=>x.remove());
-  frame.srcdoc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="'+document.baseURI+'">'+links+styles+'<style>html,body{margin:0;padding:0;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;background:#fff!important;overflow:hidden!important}body{overflow:hidden!important}.main-pdf-sheet{box-sizing:border-box;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;padding:'+margin+'px;background:#fff;color:#183b29;overflow:hidden!important}.main-pdf-content{box-sizing:border-box;width:'+(pageW-margin*2)+'px;transform-origin:top right}img{max-width:100%}table{max-width:100%}tr,th,td{break-inside:avoid;page-break-inside:avoid}\n.main-pdf-content{color:#172536!important}\n.main-pdf-content h1,.main-pdf-content h2,.main-pdf-content h3{background:#0b3154!important;color:#fff!important;border-radius:7px!important;padding:8px 10px!important;text-align:center!important}\n.main-pdf-content table thead th{background:#fff0c8!important;color:#102b46!important;border:1px solid #888!important;font-weight:900!important}\n.main-pdf-content table tbody td{color:#172536!important;border:1px solid #888!important}\n.main-pdf-content table tbody tr:nth-child(even){background:#f4f7fa!important}\n.main-pdf-content table tfoot td{background:#ffdf82!important;color:#111!important;font-weight:900!important}\n.main-pdf-content .card,.main-pdf-content .st,.main-pdf-content .analytics-card{background:#fff!important;color:#172536!important;border:1px solid #294c68!important;box-shadow:none!important}\n.main-pdf-content .bad,.main-pdf-content .negative,.main-pdf-content .pdf-negative{color:#c00020!important;font-weight:900!important}\n.main-pdf-content .ok{color:#167245!important;font-weight:900!important}\n*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}</style></head><body><main class="main-pdf-sheet"><div class="main-pdf-content"></div></main></body></html>';
-  await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(new Error('تعذر فتح صفحة تجهيز PDF.'))});
-  const doc=frame.contentDocument,content=doc.querySelector('.main-pdf-content'),sheet=doc.querySelector('.main-pdf-sheet');
-  content.appendChild(doc.importNode(clone,true));
-  await doc.fonts?.ready;
-  await Promise.all(Array.from(doc.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
-  const availableHeight=(pageH-margin*2)*wanted;
-  const naturalHeight=Math.max(content.scrollHeight,content.getBoundingClientRect().height,1);
-  const scale=Math.min(1,availableHeight/naturalHeight);
-  if(scale<1){
-   content.style.width=((pageW-margin*2)/scale)+'px';
-   content.style.zoom=String(scale);
-  }
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const canvas=await window.html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,width:pageW,height:captureHeight,windowWidth:pageW,windowHeight:captureHeight,scrollX:0,scrollY:0});
-  const sliceHeight=Math.round(canvas.width*pageH/pageW);
-  const {jsPDF}=window.jspdf;
+  frame.srcdoc=buildMainPrintHtml(sourceNode,{pageCount:wanted,orientation});
+  await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(new Error('تعذر تجهيز صفحات التقرير.'))});
+  const doc=frame.contentDocument;await doc.fonts?.ready;await Promise.all(Array.from(doc.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  const pages=applyMainPrintLayout(doc,wanted,orientation);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,{jsPDF}=window.jspdf;
   const pdf=new jsPDF({orientation:landscape?'landscape':'portrait',unit:'px',format:[pageW,pageH],compress:true});
-  for(let i=0;i<wanted;i++){
-   if(i>0)pdf.addPage([pageW,pageH],landscape?'landscape':'portrait');
-   const part=document.createElement('canvas'),sourceY=i*sliceHeight;
-   part.width=canvas.width;part.height=sliceHeight;
-   const ctx=part.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,part.width,part.height);
-   if(sourceY<canvas.height)ctx.drawImage(canvas,0,sourceY,canvas.width,Math.min(sliceHeight,canvas.height-sourceY),0,0,canvas.width,sliceHeight);
-   pdf.addImage(part.toDataURL('image/jpeg',.98),'JPEG',0,0,pageW,pageH,undefined,'FAST');
-   part.width=1;part.height=1;
-  }
-  canvas.width=1;canvas.height=1;
-  // تأكيد عدد الصفحات النهائي داخل ملف PDF نفسه، وليس مساحة الالتقاط فقط.
-  while(pdf.getNumberOfPages()>wanted)pdf.deletePage(pdf.getNumberOfPages());
-  while(pdf.getNumberOfPages()<wanted)pdf.addPage([pageW,pageH],landscape?'landscape':'portrait');
-  return pdf.output('blob');
+  for(let i=0;i<pages.length;i++){const canvas=await window.html2canvas(pages[i],{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,width:pageW,height:pageH,windowWidth:pageW,windowHeight:pageH,scrollX:0,scrollY:0});if(i>0)pdf.addPage([pageW,pageH],landscape?'landscape':'portrait');pdf.addImage(canvas.toDataURL('image/jpeg',.98),'JPEG',0,0,pageW,pageH,undefined,'FAST');canvas.width=1;canvas.height=1}
+  while(pdf.getNumberOfPages()>wanted)pdf.deletePage(pdf.getNumberOfPages());while(pdf.getNumberOfPages()<wanted)pdf.addPage([pageW,pageH],landscape?'landscape':'portrait');return pdf.output('blob');
  }finally{frame.remove()}
 }
-function downloadMainPdfForPrint(blob,filename){
- const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=filename||'report.pdf';a.style.display='none';
- document.body.appendChild(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
- toast('تم تنزيل ملف PDF. افتحه من التنزيلات ثم اختر طباعة.');
+async function openMainPrintWindow(sourceNode,{pageCount=1,orientation='portrait'}={}){
+ const win=window.open('','_blank');if(!win)throw new Error('اسمح بالنوافذ المنبثقة من المتصفح ثم اضغط طباعة مرة أخرى.');
+ win.document.open();win.document.write(buildMainPrintHtml(sourceNode,{pageCount,orientation}));win.document.close();
+ await new Promise(resolve=>{const run=async()=>{try{await win.document.fonts?.ready;await Promise.all(Array.from(win.document.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));applyMainPrintLayout(win.document,Math.max(1,Math.min(10,Number(pageCount)||1)),orientation);setTimeout(()=>{try{win.focus();win.print()}catch(e){console.error('Print dialog:',e)}resolve()},500)}catch(e){resolve()}};if(win.document.readyState==='complete')run();else win.addEventListener('load',run,{once:true})});
 }
 async function shareMainPdf(blob,filename,title,shareText){
  const file=new File([blob],filename,{type:'application/pdf'});
- if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-  await navigator.share({files:[file],title:title||filename,text:shareText||''});
- }else{
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);toast('تم تنزيل ملف PDF — افتحه واختر المشاركة.');
- }
+ if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:title||filename,text:shareText||''});
+ else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('تم تنزيل ملف PDF — افتحه واختر المشاركة.')}
 }
 function stmt(sid,pi,mode='share'){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);
@@ -1225,10 +1216,10 @@ function stmt(sid,pi,mode='share'){
   adaptivePrintFit(report,pageCount);
   const filename=`كشف-${p.name}-${from}-${to}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
   try{
-   const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
    if(mode==='print'){
-    downloadMainPdfForPrint(blob,filename);
+    await openMainPrintWindow(report,{pageCount,orientation:'portrait'});
    }else{
+    const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
     await shareMainPdf(blob,filename,'كشف حساب '+p.name,`كشف حساب ${p.name} من ${from} إلى ${to}`);
    }
   }catch(err){alert(mode==='print'?'تعذر تجهيز ملف الطباعة. حاول مرة أخرى.':'تعذرت المشاركة المباشرة. جرّب تنزيل PDF ثم إرفاقه في واتساب.')}
@@ -1567,10 +1558,10 @@ function globalStmt(){
   try{
    const holder=document.createElement('div');holder.innerHTML=report;const node=adaptivePrintFit(holder.firstElementChild,pageCount);
    const filename=`التصفية-الكلية-${from}-${to}.pdf`;
-   const blob=await buildMainPdfBlob(node,{pageCount,orientation:'landscape',filename});
    if(mode==='print'){
-    downloadMainPdfForPrint(blob,filename);
+    await openMainPrintWindow(node,{pageCount,orientation:'landscape'});
    }else{
+    const blob=await buildMainPdfBlob(node,{pageCount,orientation:'landscape',filename});
     await shareMainPdf(blob,filename,'التصفية الكلية',`التصفية الكلية من ${from} إلى ${to}`);
    }
   }catch(err){if(err&&err.name==='AbortError'){return}alert('تعذر تجهيز PDF. حاول مرة أخرى.');}
@@ -1910,8 +1901,7 @@ async function printCurrentPage(){
    header.innerHTML='<img src="'+LOGO+'" alt="SINA PURE FOODS"><div><strong>SINA PURE FOODS</strong><span>Natural Quality … Better Life</span><small>فترة التقرير: '+dayDate(from)+' إلى '+dayDate(to)+'</small></div>';
    main.prepend(header);
    const filename='تقرير-'+from+'-'+to+'.pdf';
-   const blob=await buildMainPdfBlob(main,{pageCount,orientation:'portrait',filename});
-   downloadMainPdfForPrint(blob,filename);
+   await openMainPrintWindow(main,{pageCount,orientation:'portrait'});
   }catch(err){
    alert('تعذر تجهيز ملف الطباعة: '+(err?.message||'حاول مرة أخرى'));
   }finally{
