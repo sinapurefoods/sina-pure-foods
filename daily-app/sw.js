@@ -1,4 +1,4 @@
-const CACHE='daily-ledger-shell-v25';
+const CACHE='daily-ledger-shell-v26';
 const CORE=[
   './',
   './index.html',
