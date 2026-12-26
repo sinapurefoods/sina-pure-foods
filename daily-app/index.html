@@ -483,7 +483,7 @@ async function shareDailyPdf(){
  const parsed=new DOMParser().parseFromString(sourceHtml,'text/html');
  const style=parsed.querySelector('style')?.textContent||'';
  const holder=document.createElement('div');
- holder.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1';
+ holder.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
  const css=document.createElement('style');css.textContent=style+' .daily-print-page{width:794px!important;height:1123px!important;min-height:1123px!important;max-height:1123px!important;padding:0!important;margin:0!important;overflow:hidden!important;break-after:page!important;page-break-after:always!important}.daily-print-page:last-child{break-after:auto!important;page-break-after:auto!important}';
  holder.appendChild(css);
  const content=document.createElement('div');content.innerHTML=parsed.body.innerHTML;holder.appendChild(content);document.body.appendChild(holder);
