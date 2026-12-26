@@ -483,7 +483,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
   if(printTab&&!printTab.closed){
    const safeUrl=blobUrl;
    printTab.document.open();
-   printTab.document.write('<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة التقرير</title><style>html,body{margin:0;width:100%;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;}</style></head><body><iframe id="pdf" src="'+safeUrl+'"></iframe><script>const f=document.getElementById("pdf");f.addEventListener("load",()=>{setTimeout(()=>{try{window.focus();window.print()}catch(e){}},1200)});<\/script></body></html>');
+   printTab.document.write('<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة التقرير</title><style>html,body{margin:0;width:100%;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;}</style></head><body><iframe id="pdf" src="'+safeUrl+'"></iframe><script>const f=document.getElementById("pdf");f.addEventListener("load",()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){try{window.focus();window.print()}catch(_){}}},900)},{once:true});<\/script></body></html>');
    printTab.document.close();
    say('saveStatus','تم تجهيز التقرير. جاري فتح خيارات الطباعة؛ إذا لم تظهر تلقائيًا استخدم طباعة من قائمة المتصفح.');
    setTimeout(()=>URL.revokeObjectURL(blobUrl),10*60*1000);
