@@ -944,7 +944,8 @@ const S=[
 {id:'nawala',n:'النوالات',p:'عاملة',op:'تقشير جديد',pay:'دفعت',f:[sel('type','الصنف',['هارت','كاسات','حشو']),num('qty','العدد',1),num('price','سعر الألف')]},
 {id:'khar',n:'التخريط',p:'مخرّط',op:'تخريط جديد',pay:'دفعت',f:[sel('type','شكل التخريط',['قطع','قرص','شرائح','حدوه']),num('qty','عدد البراميل',1),num('price','سعر البرميل')]},
 {id:'nafar',n:'أنفار النوالة',p:'نفر',op:'تسجيل يوم',pay:'دفعت',f:[sel('type','الحضور والغياب',['حضور','غياب']),txt('note','ملاحظة')],calc:e=>e.type==='حضور'?(+(e.price||0)):0},
-{id:'exp',n:'المصاريف والعربيات',solo:1,p:'مصروفات',op:'مصروف جديد',f:[sel('type','النوع',['أكل','بنزين','عربية','سجاير','سكاكين','أخرى']),txt('note','وصف'),num('price','المبلغ')],calc:e=>+e.price||0},
+{id:'exp',n:'المصروفات',solo:1,p:'مصروفات',op:'مصروف جديد',f:[sel('type','النوع',['أكل','بنزين','عربية','سجاير','سكاكين','أخرى']),txt('note','وصف'),num('price','المبلغ')],calc:e=>+e.price||0},
+{id:'cars',n:'العربيات',p:'صاحب العربية',op:'تشغيل عربية',f:[num('qty','عدد أيام التشغيل',1),num('price','النولون اليومي الثابت')],calc:e=>(Number(e.qty)||0)*(Number(e.price)||0)},
 {id:'gear',n:'العدة',p:'صنف',op:'إضافة عدة',f:[txt('note','الوصف'),num('qty','العدد',1)]},
 {id:'debt',n:'المديونات',p:'شخص',op:'مديونية جديدة',pay:'سداد',f:[txt('note','ملاحظة'),num('price','المبلغ')],calc:e=>+e.price||0}
 ];
@@ -1583,7 +1584,7 @@ function quickSearch(){
 function dashboardDetail(index){dashDetail=index;R();pg();scrollTo(0,0)}
 function dashboardDetailsPage(){
  const g=id=>sum(S.find(s=>s.id===id)),sl=g('sales'),bu=g('buy'),d=g('debt');
- const costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0);
+ const costs=['jal','buy','nawala','khar','nafar','exp','cars'].reduce((a,i)=>a+g(i).t,0);
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
  const collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);
  const inventory=freshArtichokeInventory();
@@ -1591,14 +1592,14 @@ function dashboardDetailsPage(){
  if(dashDetail===9)return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div>${inventoryPage()}`;
  const defs=[
   {title:'إجمالي المبيعات',sections:['sales'],test:(s,e)=>e.k!=='pay'},
-  {title:'إجمالي التكلفة',sections:['jal','buy','nawala','khar','nafar','exp'],test:(s,e)=>e.k!=='pay'},
+  {title:'إجمالي التكلفة',sections:['jal','buy','nawala','khar','nafar','exp','cars'],test:(s,e)=>e.k!=='pay'},
   {title:'التحصيلات الفعلية',sections:['sales','debt'],test:(s,e)=>e.k==='pay'},
   {title:'إجمالي المشتريات والجلابة',sections:['buy','jal'],test:(s,e)=>e.k!=='pay'},
   {title:'تكلفة العمالة',sections:['nawala','khar','nafar'],test:(s,e)=>e.k!=='pay'},
   {title:'المدفوعات الفعلية',sections:['jal','buy','nawala','khar','nafar'],test:(s,e)=>e.k==='pay'},
-  {title:'المصروفات والعربيات',sections:['exp'],test:(s,e)=>e.k!=='pay'},
+  {title:'المصروفات',sections:['exp'],test:(s,e)=>e.k!=='pay'},
   {title:'المستحق للموردين والعمالة',sections:['jal','buy','nawala','khar','nafar'],test:(s,e)=>true},
-  {title:'صافي التشغيل',sections:['sales','jal','buy','nawala','khar','nafar','exp'],test:(s,e)=>e.k!=='pay'},
+  {title:'صافي التشغيل',sections:['sales','jal','buy','nawala','khar','nafar','exp','cars'],test:(s,e)=>e.k!=='pay'},
   {title:'مخزون الخرشوف الأخضر',sections:[],test:()=>false},
   {title:'عمليات أسعارها غير محددة',sections:S.map(s=>s.id),test:(s,e)=>amt(s,e)===null}
  ];
@@ -1613,7 +1614,7 @@ function dashboardDetailsPage(){
 function dashboardTopMetrics(){const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0),expenses=g('exp').t,ownersList=companyOwners(),capital=ownersList.reduce((a,o)=>a+ownerTotals(o).net,0),liquidity=moneyVal(collections-payments-expenses+capital);return '<div class="dash-top-metrics"><div class="dash-top-metric capital-metric"><small>إجمالي رأس المال</small><b>'+fm(capital)+'</b></div><div class="dash-top-metric liquidity-metric"><small>إجمالي السيولة</small><b>'+fm(liquidity)+'</b></div></div>'}
 function home(){
  if(dashDetail!==null)return dashboardDetailsPage();
- const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
+ const g=id=>sum(S.find(s=>s.id==id)),sl=g('sales'),bu=g('buy'),costs=['jal','buy','nawala','khar','nafar','exp','cars'].reduce((a,i)=>a+g(i).t,0),d=g('debt');
  const payable=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).t-g(i).pd,0);const collections=sl.pd+g('debt').pd;const payments=['jal','buy','nawala','khar','nafar'].reduce((a,i)=>a+g(i).pd,0);const expenses=g('exp').t;const pending=S.reduce((n,s)=>n+(sum(s).pending||0),0);const result=moneyVal(sl.t-costs);
  return`<div class="hero dashboard-hero"><div class="dashboard-hero-copy"><span class="dashboard-kicker">SINA PURE FOODS · BUSINESS OVERVIEW</span><b>أهلًا بيك في لوحة التحكم</b><span>كل أرقام نشاطك في مكان واحد — نظرة واضحة وسريعة على الأداء</span></div><img src="${LOGO}" alt=""></div>`+stats([['إجمالي المبيعات',sl.t,'sales-gold'],['إجمالي التكلفة',costs],['التحصيلات الفعلية',collections],['إجمالي المشتريات',moneyVal(bu.t+g('jal').t),'purchases-blue'],['تكلفة العمالة',g('nawala').t+g('khar').t+g('nafar').t,'labor-purple'],['المدفوعات الفعلية',payments],['المصروفات',expenses],['المستحق للموردين والعمالة',payable,'bad'],['صافي التشغيل (مبيعات − التكاليف والمصروفات)',result,result<0?'profit-loss':'profit-gain'],['مخزون الخرشوف الأخضر',freshArtichokeInventory().balance,'ok'],['عمليات أسعارها غير محددة',pending,'bad']],true)+`<div class="bar" style="margin:12px 0"><button class="btn au" onclick="globalStmt()">📄 طباعة التصفية الكلية PDF</button></div>`+chart()+recent()}
 // أسعار الموسم القديمة تظل مدعومة للحفاظ على البيانات السابقة؛ واجهة التسعير الجديدة مستقلة.
