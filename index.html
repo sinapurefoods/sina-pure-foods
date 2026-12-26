@@ -945,7 +945,7 @@ const S=[
 {id:'khar',n:'التخريط',p:'مخرّط',op:'تخريط جديد',pay:'دفعت',f:[sel('type','شكل التخريط',['قطع','قرص','شرائح','حدوه']),num('qty','عدد البراميل',1),num('price','سعر البرميل')]},
 {id:'nafar',n:'أنفار النوالة',p:'نفر',op:'تسجيل يوم',pay:'دفعت',f:[sel('type','الحضور والغياب',['حضور','غياب']),txt('note','ملاحظة')],calc:e=>e.type==='حضور'?(+(e.price||0)):0},
 {id:'exp',n:'المصروفات',solo:1,p:'مصروفات',op:'مصروف جديد',f:[sel('type','النوع',['أكل','بنزين','عربية','سجاير','سكاكين','أخرى']),txt('note','وصف'),num('price','المبلغ')],calc:e=>+e.price||0},
-{id:'cars',n:'العربيات',p:'صاحب العربية',op:'تشغيل عربية',f:[num('qty','عدد أيام التشغيل',1),num('price','النولون اليومي الثابت')],calc:e=>(Number(e.qty)||0)*(Number(e.price)||0)},
+{id:'cars',n:'العربيات',p:'صاحب العربية',op:'تشغيل عربية',f:[num('qty','عدد أيام التشغيل',1),num('price','النولون اليومي الثابت',1)],calc:e=>(Number(e.qty)||0)*(Number(e.price)||0)},
 {id:'gear',n:'العدة',p:'صنف',op:'إضافة عدة',f:[txt('note','الوصف'),num('qty','العدد',1)]},
 {id:'debt',n:'المديونات',p:'شخص',op:'مديونية جديدة',pay:'سداد',f:[txt('note','ملاحظة'),num('price','المبلغ')],calc:e=>+e.price||0}
 ];
@@ -975,7 +975,7 @@ const effectiveOperationPrice=(s,e)=>{
 const operationAmount=(s,e)=>{
  if(s.id==='gear')return numVal(e.qty);
  if(s.id==='nafar'){if(e.type!=='حضور')return 0;const p=effectiveOperationPrice(s,e);return p===''?null:moneyVal(numVal(p));}
- if(s.calc){if((s.id==='exp'||s.id==='debt')&&!hasSavedPrice(e))return null;return moneyVal(s.calc(e));}
+ if(s.calc){if((s.id==='exp'||s.id==='debt'||s.id==='cars')&&!hasSavedPrice(e))return null;return moneyVal(s.calc(e));}
  const p=effectiveOperationPrice(s,e);if(p===''||p===null||p===undefined)return null;
  const qty=e.qty!==undefined&&e.qty!==''?numVal(e.qty):1;
  const discount=Math.min(100,Math.max(0,Number(e.disc)||0));
