@@ -402,7 +402,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  const stage=document.createElement('div');
  stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;z-index:-1;direction:ltr;font-family:Arial,sans-serif';
  const style=document.createElement('style');
- style.textContent=\`
+ style.textContent=`
  *{box-sizing:border-box!important}
  .pdf-page{width:794px;background:#fff;color:#111;padding:18px 20px;direction:rtl}
  .pdf-head{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-bottom:3px solid #c49a3a;padding:0 0 12px;margin:0 0 14px}
@@ -420,7 +420,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  .pdf-table tfoot td{background:#ffdf82;color:#111;font-weight:900}
  .pdf-table .pdf-negative{color:#c00020!important;font-weight:900}
  .pdf-table .pdf-number{color:#102b46!important;font-weight:900}
- \`;
+ `;
  const page=document.createElement('div');page.className='pdf-page';
  const header=source.querySelector('.daily-print-header');
  if(header){
