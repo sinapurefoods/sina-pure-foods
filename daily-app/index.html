@@ -458,15 +458,44 @@ function buildDailyPrintHtml(){
 async function createDailyPdfBlob(){
  if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
  const html=buildDailyPrintHtml();
- const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0';
+ const frame=document.createElement('iframe');
+ frame.setAttribute('aria-hidden','true');
+ frame.style.cssText='position:fixed;left:-12000px;top:0;width:900px;height:1200px;border:0;visibility:hidden';
  document.body.appendChild(frame);
  try{
-  frame.contentDocument.open();frame.contentDocument.write(html);frame.contentDocument.close();
-  await new Promise(resolve=>setTimeout(resolve,350));
-  const pages=Array.from(frame.contentDocument.querySelectorAll('.daily-print-page'));
-  const container=frame.contentDocument.createElement('div');pages.forEach(page=>container.appendChild(page));frame.contentDocument.body.appendChild(container);
-  const worker=window.html2pdf().set({margin:0,filename:'daily-report.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff',windowWidth:900},pagebreak:{mode:['css','legacy'],before:'.daily-print-page'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(container).toPdf();
-  const pdf=await worker.get('pdf');return pdf.output('blob');
+  const doc=frame.contentDocument;
+  doc.open();doc.write(html);doc.close();
+  await new Promise(resolve=>{
+   if(doc.readyState==='complete')resolve();
+   else frame.addEventListener('load',resolve,{once:true});
+  });
+  if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;
+  await Promise.all(Array.from(doc.images).map(img=>{
+   if(img.complete)return Promise.resolve();
+   return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});
+  }));
+  const pages=Array.from(doc.querySelectorAll('.daily-print-page'));
+  if(!pages.length)throw new Error('لم يتم تجهيز صفحات التقرير للمشاركة.');
+  const container=doc.createElement('div');
+  container.className='daily-pdf-export';
+  container.style.cssText='display:block;width:196mm;margin:0;padding:0;background:#fff';
+  pages.forEach((page,index)=>{
+   page.style.breakAfter=index===pages.length-1?'auto':'page';
+   page.style.pageBreakAfter=index===pages.length-1?'auto':'always';
+   container.appendChild(page);
+  });
+  doc.body.replaceChildren(container);
+  const worker=window.html2pdf().set({
+   margin:0,
+   filename:'daily-report.pdf',
+   image:{type:'jpeg',quality:.98},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff',windowWidth:900,scrollX:0,scrollY:0},
+   pagebreak:{mode:['css','legacy'],before:'.daily-print-page + .daily-print-page'},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  }).from(container).toPdf();
+  const pdf=await worker.get('pdf');
+  if(!pdf||pdf.getNumberOfPages()<1)throw new Error('ملف PDF الناتج فارغ؛ أعد المحاولة.');
+  return pdf.output('blob');
  }finally{frame.remove()}
 }
 function openDailyPrintWindow(){
