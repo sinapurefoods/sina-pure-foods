@@ -1106,7 +1106,17 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
   const links=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(x=>x.outerHTML).join('');
   const clone=sourceNode.cloneNode(true);
   clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print').forEach(x=>x.remove());
-  frame.srcdoc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="'+document.baseURI+'">'+links+styles+'<style>html,body{margin:0;padding:0;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;background:#fff!important;overflow:hidden!important}body{overflow:hidden!important}.main-pdf-sheet{box-sizing:border-box;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;padding:'+margin+'px;background:#fff;color:#183b29;overflow:hidden!important}.main-pdf-content{box-sizing:border-box;width:'+(pageW-margin*2)+'px;transform-origin:top right}img{max-width:100%}table{max-width:100%}tr,th,td{break-inside:avoid;page-break-inside:avoid}</style></head><body><main class="main-pdf-sheet"><div class="main-pdf-content"></div></main></body></html>';
+  frame.srcdoc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="'+document.baseURI+'">'+links+styles+'<style>html,body{margin:0;padding:0;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;background:#fff!important;overflow:hidden!important}body{overflow:hidden!important}.main-pdf-sheet{box-sizing:border-box;width:'+pageW+'px;height:'+captureHeight+'px;min-height:'+captureHeight+'px;max-height:'+captureHeight+'px;padding:'+margin+'px;background:#fff;color:#183b29;overflow:hidden!important}.main-pdf-content{box-sizing:border-box;width:'+(pageW-margin*2)+'px;transform-origin:top right}img{max-width:100%}table{max-width:100%}tr,th,td{break-inside:avoid;page-break-inside:avoid}
+.main-pdf-content{color:#172536!important}
+.main-pdf-content h1,.main-pdf-content h2,.main-pdf-content h3{background:#0b3154!important;color:#fff!important;border-radius:7px!important;padding:8px 10px!important;text-align:center!important}
+.main-pdf-content table thead th{background:#fff0c8!important;color:#102b46!important;border:1px solid #888!important;font-weight:900!important}
+.main-pdf-content table tbody td{color:#172536!important;border:1px solid #888!important}
+.main-pdf-content table tbody tr:nth-child(even){background:#f4f7fa!important}
+.main-pdf-content table tfoot td{background:#ffdf82!important;color:#111!important;font-weight:900!important}
+.main-pdf-content .card,.main-pdf-content .st,.main-pdf-content .analytics-card{background:#fff!important;color:#172536!important;border:1px solid #294c68!important;box-shadow:none!important}
+.main-pdf-content .bad,.main-pdf-content .negative,.main-pdf-content .pdf-negative{color:#c00020!important;font-weight:900!important}
+.main-pdf-content .ok{color:#167245!important;font-weight:900!important}
+*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}</style></head><body><main class="main-pdf-sheet"><div class="main-pdf-content"></div></main></body></html>';
   await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(new Error('تعذر فتح صفحة تجهيز PDF.'))});
   const doc=frame.contentDocument,content=doc.querySelector('.main-pdf-content'),sheet=doc.querySelector('.main-pdf-sheet');
   content.appendChild(doc.importNode(clone,true));
@@ -1884,37 +1894,44 @@ function owners(){
  ownerPid=null;
  return '<h1>ملاك الشركة</h1>'+stats([['رأس المال الفعلي للشركة',all.net,all.net<0?'bad':'ok'],['نصيب الملاك من صافي الأرباح',all.profitShare,'profit-gain'],['إجمالي مساهمات الملاك',all.added],['إجمالي مسحوبات الملاك',all.withdrawn,'bad'],['مجموع نسب الأرباح',all.percent+'%'],['عدد الملاك',list.length]])+'<div class="bar"><button class="btn" onclick="addCompanyOwner()">＋ إضافة مالك جديد</button></div>'+(list.length?list.map(o=>{const t=ownerTotals(o);return '<div class="card pc" onclick="openCompanyOwner('+Number(o.id)+')"><span class="av">'+(esc(o.name).trim().slice(0,1)||'؟')+'</span><b style="flex:1;margin:0 10px">'+esc(o.name)+'</b><span style="text-align:left">رأس المال الفعلي <b class="'+(t.net<0?'bad':'ok')+'">'+fm(t.net)+'</b><small style="display:block;color:var(--m)">نسبة الأرباح '+fm(t.profitSharePercent)+'% · نصيبه '+fm(t.profitShare)+' · أضاف '+fm(t.added)+' · سحب '+fm(t.withdrawn)+'</small></span></div>'}).join(''):'<div class="card empty">لسه مفيش ملاك — اضغط «إضافة مالك جديد» لإضافة أول مالك وتسجيل رأس ماله.</div>')+(pending?'<div class="card bad">يوجد '+pending+' عملية أسعارها غير محددة؛ لذلك صافي التشغيل الحالي لا يشمل قيمتها.</div>':'')+'<div class="card"><b>صافي ربح الشركة الحالي:</b> <span class="'+(netProfit<0?'profit-loss':'profit-gain')+'">'+fm(netProfit)+'</span><small style="display:block;color:var(--m)">الحساب بنفس معادلة الصفحة الرئيسية: المبيعات ناقص الجلابة والمشتريات والعمالة والمصاريف.</small></div>'
 }
-function printCurrentPage(){
+async function printCurrentPage(){
  const modal=document.createElement('div');modal.className='md';
  const dates=[];S.forEach(s=>P(s).forEach(p=>(p.e||[]).forEach(e=>{if(e.date)dates.push(e.date)})));
  const first=dates.length?dates.sort()[0]:today();
- modal.innerHTML=`<div><b>اختيار فترة الطباعة</b><p style="color:var(--m);font-size:13px">حدد يومًا واحدًا أو فترة من تاريخ إلى تاريخ. ستُطبع حركات الفترة فقط، مع تحديث الإجماليات وإظهار لوجو الشركة.</p><label>من تاريخ</label><input id="pagePrintFrom" type="date" value="${first}"><label>إلى تاريخ</label><input id="pagePrintTo" type="date" value="${today()}"><label>عدد صفحات التقرير</label><select id="pagePrintCount">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')}</select><div class="bar" style="margin-top:14px"><button class="btn" id="pagePrintGo">🖨️ طباعة</button><button class="btn au" id="pagePrintCancel">إلغاء</button></div></div>`;
+ modal.innerHTML=`<div><b>اختيار فترة الطباعة</b><p style="color:var(--m);font-size:13px">حدد يومًا واحدًا أو فترة، وسيتم ضبط التقرير على عدد الصفحات الذي تختاره.</p><label>من تاريخ</label><input id="pagePrintFrom" type="date" value="${first}"><label>إلى تاريخ</label><input id="pagePrintTo" type="date" value="${today()}"><label>عدد صفحات التقرير</label><select id="pagePrintCount">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')}</select><div class="bar" style="margin-top:14px"><button class="btn" id="pagePrintGo">🖨️ تجهيز وفتح الطباعة</button><button class="btn au" id="pagePrintCancel">إلغاء</button></div></div>`;
  document.body.appendChild(modal);
  modal.querySelector('#pagePrintCancel').onclick=()=>modal.remove();
- modal.querySelector('#pagePrintGo').onclick=()=>{
+ modal.querySelector('#pagePrintGo').onclick=async()=>{
   const from=modal.querySelector('#pagePrintFrom').value,to=modal.querySelector('#pagePrintTo').value,pageCount=Number(modal.querySelector('#pagePrintCount').value)||1;
   if(!from||!to){alert('من فضلك اختر تاريخ البداية والنهاية');return}
   if(from>to){alert('تاريخ البداية لازم يكون قبل تاريخ النهاية أو نفس اليوم');return}
+  const printWindow=window.open('about:blank','_blank');
+  if(!printWindow){alert('اسمح بفتح النوافذ المنبثقة لإكمال الطباعة');return}
   modal.remove();
   const saved=[];
-  S.forEach(s=>P(s).forEach(person=>{
-   const original=person.e||[];saved.push({person,original});
-   person.e=original.filter(e=>e.date&&e.date>=from&&e.date<=to);
-  }));
-  R();
-  const main=document.getElementById('main');
-  const header=document.createElement('div');header.className='page-print-header';
-  header.innerHTML='<img src="'+LOGO+'" alt="SINA PURE FOODS"><div><strong>SINA PURE FOODS</strong><span>Natural Quality … Better Life</span><small>فترة التقرير: '+dayDate(from)+' إلى '+dayDate(to)+'</small></div>';
-  main.prepend(header);
-  activePrintPageCount=pageCount;
-  adaptivePrintFit(main,pageCount);
-  let restored=false;
-  const restore=()=>{
-   if(restored)return;restored=true;activePrintPageCount=null;window.removeEventListener('afterprint',restore);
-   saved.forEach(({person,original})=>{person.e=original});R();
-  };
-  window.addEventListener('afterprint',restore);
-  try{window.print()}catch(err){restore();alert('تعذرت فتح الطباعة. حاول مرة أخرى.')}
+  try{
+   S.forEach(section=>P(section).forEach(person=>{
+    const original=person.e||[];saved.push({person,original});
+    person.e=original.filter(e=>e.date&&e.date>=from&&e.date<=to);
+   }));
+   R();
+   const main=document.getElementById('main');
+   const header=document.createElement('div');header.className='page-print-header';
+   header.innerHTML='<img src="'+LOGO+'" alt="SINA PURE FOODS"><div><strong>SINA PURE FOODS</strong><span>Natural Quality … Better Life</span><small>فترة التقرير: '+dayDate(from)+' إلى '+dayDate(to)+'</small></div>';
+   main.prepend(header);
+   const filename='تقرير-'+from+'-'+to+'.pdf';
+   const blob=await buildMainPdfBlob(main,{pageCount,orientation:'portrait',filename});
+   const url=URL.createObjectURL(blob);
+   printWindow.location.href=url;
+   setTimeout(()=>{try{printWindow.focus();printWindow.print()}catch(e){}},1200);
+   setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+  }catch(err){
+   if(!printWindow.closed)printWindow.close();
+   alert('تعذر تجهيز ملف الطباعة: '+(err?.message||'حاول مرة أخرى'));
+  }finally{
+   saved.forEach(({person,original})=>{person.e=original});
+   R();
+  }
  };
 }
 function choosePrintPageCount(){
