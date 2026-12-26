@@ -24,6 +24,14 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 .report-table .report-total{color:#72f0cb!important;font-weight:900!important}
 .entry .amount{color:#ffffff!important;font-weight:900!important;text-shadow:0 1px 2px #0008}
 .entry b{color:#f7fbff!important}
+/* سجل الأيام: تحريك الجداول أفقيًا ورأسيًا دون ضغط الأعمدة */
+@media screen{
+#reportTables .daily-report-section{min-width:0!important;overflow:visible!important}
+#reportTables .daily-report-section>.report-wrap{display:block!important;width:100%!important;max-width:100%!important;max-height:58vh!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important}
+#reportTables .daily-report-section .report-table{width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important;margin:0!important}
+#reportTables .daily-report-section .report-table th,#reportTables .daily-report-section .report-table td{white-space:nowrap!important;min-width:72px!important;padding:10px 12px!important}
+#reportTables .daily-report-section .report-table thead th{position:sticky!important;top:0!important;z-index:2!important}
+}
 /* Screen-only contrast fix for tables opened from سجل الأيام */
 @media screen{
 #reportTables .report-table{background:#102b3d!important;color:#fff!important}
