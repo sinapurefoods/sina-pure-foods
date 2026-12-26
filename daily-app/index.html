@@ -111,11 +111,11 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 <button class="btn" id="save">حفظ الحركة في الدفتر</button><div class="status" id="saveStatus"></div>
 </section>
 <section class="card no-print" id="quickEntries"><div class="top"><h2>حركات اليوم</h2><button class="btn secondary" id="refresh" style="width:auto;margin:0;padding:8px 12px;font-size:13px">تحديث</button></div><div id="entries"><p class="hint">لا توجد حركات لهذا اليوم بعد.</p></div></section>
-<section class="card hidden" id="dayList"><h2>الأيام المسجلة</h2><div id="dayChoices"></div><button class="btn secondary" id="daysBack">رجوع للرئيسية</button></section><section class="card hidden" id="dayReport"><div class="section-head no-print"><h2>سجل اليوم</h2><div class="tabs"><button class="btn secondary" id="printDay">طباعة</button><button class="btn secondary" id="shareDay">مشاركة PDF</button></div></div><button class="btn danger secondary no-print" id="deleteDay" style="margin:8px 0">حذف هذا اليوم</button><div class="no-print report-filters"><label>تقرير يوم محدد</label><input id="reportDate" type="date"><div class="period-filter"><label>من تاريخ</label><input id="reportFrom" type="date"><label>إلى تاريخ</label><input id="reportTo" type="date"><label>عدد صفحات التقرير</label><select id="dailyPageCount"><option value="1" selected>1 صفحة</option><option value="2">2 صفحة</option><option value="3">3 صفحات</option><option value="4">4 صفحات</option><option value="5">5 صفحات</option><option value="6">6 صفحات</option><option value="7">7 صفحات</option><option value="8">8 صفحات</option><option value="9">9 صفحات</option><option value="10">10 صفحات</option></select><button class="btn secondary" id="showPeriod">عرض التقرير للفترة</button></div></div><div id="reportTables"></div><button class="btn secondary no-print" id="reportBack">رجوع للرئيسية</button></section>
+<section class="card hidden" id="dayList"><h2>الأيام المسجلة</h2><div id="dayChoices"></div><button class="btn secondary" id="daysBack">رجوع للرئيسية</button></section><section class="card hidden" id="dayReport"><div class="section-head no-print"><h2>سجل اليوم</h2><div class="tabs"><button class="btn secondary" id="printDay">طباعة</button></div></div><button class="btn danger secondary no-print" id="deleteDay" style="margin:8px 0">حذف هذا اليوم</button><div class="no-print report-filters"><label>تقرير يوم محدد</label><input id="reportDate" type="date"><div class="period-filter"><label>من تاريخ</label><input id="reportFrom" type="date"><label>إلى تاريخ</label><input id="reportTo" type="date"><label>عدد صفحات التقرير</label><select id="dailyPageCount"><option value="1" selected>1 صفحة</option><option value="2">2 صفحة</option><option value="3">3 صفحات</option><option value="4">4 صفحات</option><option value="5">5 صفحات</option><option value="6">6 صفحات</option><option value="7">7 صفحات</option><option value="8">8 صفحات</option><option value="9">9 صفحات</option><option value="10">10 صفحات</option></select><button class="btn secondary" id="showPeriod">عرض التقرير للفترة</button></div></div><div id="reportTables"></div><button class="btn secondary no-print" id="reportBack">رجوع للرئيسية</button></section>
 <button class="btn secondary no-print" id="logout">تسجيل الخروج</button>
 <p class="hint">الحركات المحفوظة دون إنترنت تظل على هذا الجهاز حتى عودة الاتصال. تتم المزامنة مع الدفتر الرئيسي عند توفر الإنترنت.</p>
 </div></main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
@@ -455,59 +455,7 @@ function buildDailyPrintHtml(){
  const pages=buildDailyPrintPages();
  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة دفتر اليومية</title><style>'+dailyPrintCss()+'</style></head><body>'+pages.map(p=>p.outerHTML).join('')+'</body></html>';
 }
-async async function createDailyPdfBlob(){
- if(!window.html2canvas)throw new Error('مكتبة تحويل الصفحات إلى PDF لم يتم تحميلها. افتح التطبيق مع الإنترنت ثم أعد المحاولة.');
- const JsPDF=window.jspdf&&window.jspdf.jsPDF?window.jspdf.jsPDF:window.jsPDF;
- if(!JsPDF)throw new Error('مكتبة PDF لم يتم تحميلها بشكل كامل. حدّث الصفحة ثم أعد المحاولة.');
- const pages=buildDailyPrintPages();
- if(!pages.length)throw new Error('لا توجد صفحات جاهزة في التقرير.');
- const stage=document.createElement('div');
- stage.setAttribute('aria-hidden','true');
- stage.style.cssText='position:fixed;left:0;top:0;width:794px;z-index:2147483646;background:#fff;opacity:.01;pointer-events:none;direction:rtl;overflow:visible;';
- const style=document.createElement('style');
- style.textContent=dailyPrintCss()+' .daily-print-page{width:740px!important;height:1069px!important;min-height:1069px!important;max-height:1069px!important;overflow:hidden!important;margin:0 auto 0!important;box-sizing:border-box!important;}';
- stage.appendChild(style);
- pages.forEach(page=>stage.appendChild(page));
- document.body.appendChild(stage);
- try{
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-  await Promise.race([
-   Promise.all(Array.from(stage.querySelectorAll('img')).map(img=>{
-    if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();
-    return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});
-   })),
-   new Promise(resolve=>setTimeout(resolve,2000))
-  ]);
-  const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
-  for(let i=0;i<pages.length;i++){
-   const page=pages[i];
-   const canvas=await window.html2canvas(page,{
-    scale:2,
-    useCORS:true,
-    allowTaint:false,
-    backgroundColor:'#ffffff',
-    width:page.scrollWidth,
-    height:page.scrollHeight,
-    windowWidth:794,
-    windowHeight:Math.max(1123,page.scrollHeight),
-    scrollX:0,
-    scrollY:0,
-    logging:false
-   });
-   if(!canvas||!canvas.width||!canvas.height)throw new Error('تعذر تجهيز الصفحة رقم '+(i+1)+' من التقرير.');
-   if(i>0)pdf.addPage('a4','portrait');
-   pdf.addImage(canvas.toDataURL('image/jpeg',.98),'JPEG',7,7,196,283,undefined,'FAST');
-  }
-  if(pdf.getNumberOfPages()!==pages.length)throw new Error('عدد صفحات PDF الناتج لا يطابق عدد الصفحات المحدد.');
-  const blob=pdf.output('blob');
-  if(!blob||!blob.size)throw new Error('ملف PDF الناتج فارغ.');
-  return blob;
- }finally{
-  stage.remove();
- }
-}
-function openDailyPrintWindow(){
+async function openDailyPrintWindow(){
  const win=window.open('','_blank');
  if(!win)throw new Error('اسمح بالنوافذ المنبثقة من المتصفح ثم اضغط طباعة مرة أخرى.');
  win.document.open();win.document.write(buildDailyPrintHtml());win.document.close();
@@ -523,38 +471,6 @@ $('printDay').onclick=()=>{
 };
 $('deleteDay').onclick=deleteSelectedDay;
 $('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});
-$('shareDay').onclick=async()=>{
- const btn=$('shareDay');
- if(btn.disabled)return;
- btn.disabled=true;
- const oldLabel=btn.textContent;
- btn.textContent='جارٍ تجهيز PDF…';
- try{
-  const blob=await createDailyPdfBlob();
-  if(!blob||!blob.size)throw new Error('ملف PDF الناتج فارغ؛ أعد المحاولة.');
-  const file=new File([blob],'دفتر-اليومية.pdf',{type:'application/pdf'});
-  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-   await navigator.share({files:[file],title:'دفتر الحساب - تسجيل يومية',text:'تقرير دفتر اليومية'});
-   say('saveStatus','تم فتح قائمة مشاركة ملف PDF.');
-  }else{
-   const url=URL.createObjectURL(blob);
-   const a=document.createElement('a');
-   a.href=url;a.download='دفتر-اليومية.pdf';
-   document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),60000);
-   say('saveStatus','تم تنزيل ملف PDF بنفس تنسيق الطباعة؛ يمكنك إرساله من الملفات.');
-  }
- }catch(e){
-  if(e&&e.name==='AbortError')say('saveStatus','تم إلغاء المشاركة.');
-  else{
-   console.error('Daily PDF share failed:',e);
-   say('saveStatus','تعذرت مشاركة PDF: '+(e&&e.message?e.message:'خطأ غير معروف'));
-  }
- }finally{
-  btn.disabled=false;
-  btn.textContent=oldLabel;
- }
-};
 $('kind').onchange=renderFields;$('payCategory').onchange=renderFields;$('laborType').onchange=()=>{renderFields();renderPeople()};$('laborType').onchange=renderPeople;$('type').onchange=updateGradeOptions;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signOut==='function'){window.AndroidAuth.signOut();user=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}else signOut(auth)};$('date').value=today();renderFields();init();
 let deferredInstallPrompt=null;
 const installBtn=$('installBtn');
