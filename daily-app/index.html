@@ -497,8 +497,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  .report-table th{background:#fff0c8;color:#102b46;font-weight:800}.report-table tfoot td{background:#ffdf82;font-weight:800}
  .empty-report{display:none!important}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
  `;
- const header=clone.querySelector('.daily-print-header');
- const markup=(header?header.outerHTML:'')+clone.innerHTML;
+ const markup=clone.innerHTML;
  win.document.open();
  win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة دفتر اليومية</title><style>'+css+'</style></head><body>'+markup+'</body></html>');
  win.document.close();
