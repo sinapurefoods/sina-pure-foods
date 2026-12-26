@@ -15,7 +15,16 @@ h2{font-size:16px;margin:0 0 13px}.summary{display:grid;grid-template-columns:re
 label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,textarea{width:100%;padding:13px 12px;border:1px solid #36576a;border-radius:12px;background:#091a28;color:var(--txt);font:inherit;font-size:16px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--mint)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{width:100%;border:0;border-radius:13px;padding:14px;background:linear-gradient(130deg,#0d907a,#086453);color:white;font-size:16px;font-weight:750;margin-top:15px}.btn:disabled{opacity:.55}.secondary{background:#1b3a4f;border:1px solid var(--line)}.danger{color:var(--red)}
 #login{display:none}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.7}.entry{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #294354}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);margin-top:3px}.amount{font-weight:800;white-space:nowrap}.status{font-size:12px;color:var(--mint);margin-top:10px;min-height:18px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tabs button{margin:0}
-.install-btn{border:1px solid #43cfb5;border-radius:11px;padding:9px 11px;background:#123d43;color:#eafffb;font-size:12px;font-weight:750;white-space:nowrap}.install-btn:disabled{opacity:.6}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-tile{border:1px solid var(--line);border-radius:16px;background:#102b3d;color:var(--txt);padding:17px 8px;min-height:92px;font:inherit;font-weight:800}.home-tile span{display:block;font-size:25px;margin-bottom:7px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.report-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0 18px}.report-table th,.report-table td{border:1px solid #36576a;padding:8px 6px;text-align:right}.report-table th{background:#173247}.report-wrap{overflow-x:auto}.report-total{font-weight:800;color:var(--mint)}@media print{.adaptive-daily-print{zoom:var(--daily-print-scale,1);font-size:12px!important;line-height:1.3!important}.adaptive-daily-print h2,.adaptive-daily-print h3{font-size:17px!important;line-height:1.2!important;margin:7px 0!important}.adaptive-daily-print .report-table{font-size:12px!important;width:100%!important;table-layout:auto!important}.adaptive-daily-print .report-table th,.adaptive-daily-print .report-table td{font-size:11px!important;padding:7px 5px!important;line-height:1.22!important;overflow-wrap:anywhere!important}.adaptive-daily-print .report-table tr{break-inside:avoid;page-break-inside:avoid}.adaptive-daily-print .report-table{break-inside:auto;page-break-inside:auto}.daily-print-header{break-inside:avoid;page-break-inside:avoid} body{background:#fff!important;color:#111!important;padding:0}main{max-width:none;padding:0}.no-print,#authCard,#homeScreen,#logout{display:none!important}#dayReport{display:block!important}.card{background:#fff!important;color:#111!important;border:0;box-shadow:none;padding:4px;margin:0}.report-table th,.report-table td{border:1px solid #777;color:#111}.report-table th{background:#eee!important}.report-total{color:#111}}@media(max-width:380px){.grid{grid-template-columns:1fr}.brand{font-size:19px}}
+.install-btn{border:1px solid #43cfb5;border-radius:11px;padding:9px 11px;background:#123d43;color:#eafffb;font-size:12px;font-weight:750;white-space:nowrap}.install-btn:disabled{opacity:.6}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-tile{border:1px solid var(--line);border-radius:16px;background:#102b3d;color:var(--txt);padding:17px 8px;min-height:92px;font:inherit;font-weight:800}.home-tile span{display:block;font-size:25px;margin-bottom:7px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.report-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0 18px}.report-table th,.report-table td{border:1px solid #36576a;padding:8px 6px;text-align:right}.report-table th{background:#173247}.report-wrap{overflow-x:auto}.report-total{font-weight:800;color:var(--mint)}
+.daily-fill-pages{display:flex!important;flex-direction:column!important;min-height:var(--daily-report-min-height,1010px)!important;width:100%!important}
+.daily-fill-pages>.daily-print-header{flex:0 0 auto!important}
+.daily-report-section{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.daily-report-section h3{flex:0 0 auto!important}
+.daily-report-section .report-wrap{flex:1 1 auto!important;display:flex!important;overflow:visible!important;min-height:0!important}
+.daily-report-section .report-table{height:100%!important;flex:1 1 auto!important;table-layout:fixed!important;margin-bottom:8px!important}
+.daily-report-section .report-table tbody,.daily-report-section .report-table tfoot{height:100%!important}
+.daily-report-section .report-table th,.daily-report-section .report-table td{vertical-align:middle!important}
+@media print{.daily-fill-pages{min-height:var(--daily-report-min-height,1010px)!important}.daily-report-section{break-inside:avoid!important;page-break-inside:avoid!important}.daily-report-section .report-wrap{overflow:visible!important}.daily-report-section .report-table{height:100%!important;table-layout:fixed!important}}@media print{.adaptive-daily-print{zoom:var(--daily-print-scale,1);font-size:12px!important;line-height:1.3!important}.adaptive-daily-print h2,.adaptive-daily-print h3{font-size:17px!important;line-height:1.2!important;margin:7px 0!important}.adaptive-daily-print .report-table{font-size:12px!important;width:100%!important;table-layout:auto!important}.adaptive-daily-print .report-table th,.adaptive-daily-print .report-table td{font-size:11px!important;padding:7px 5px!important;line-height:1.22!important;overflow-wrap:anywhere!important}.adaptive-daily-print .report-table tr{break-inside:avoid;page-break-inside:avoid}.adaptive-daily-print .report-table{break-inside:auto;page-break-inside:auto}.daily-print-header{break-inside:avoid;page-break-inside:avoid} body{background:#fff!important;color:#111!important;padding:0}main{max-width:none;padding:0}.no-print,#authCard,#homeScreen,#logout{display:none!important}#dayReport{display:block!important}.card{background:#fff!important;color:#111!important;border:0;box-shadow:none;padding:4px;margin:0}.report-table th,.report-table td{border:1px solid #777;color:#111}.report-table th{background:#eee!important}.report-total{color:#111}}@media(max-width:380px){.grid{grid-template-columns:1fr}.brand{font-size:19px}}
 </style><style>
 @media print {
   header.top,.top,#installBtn,#syncPill,#logout,.hint { display:none!important; }
@@ -141,18 +150,33 @@ function openForm(kind){$('kind').value=kind;$('kind').disabled=true;$('homeScre
 function showDays(){const dates=new Set();for(const key of Object.keys(book?.d||{})){const list=Array.isArray(book.d[key])?book.d[key]:[];for(const p of list)for(const e of (p.e||[]))if(e.date)dates.add(e.date)}for(const o of (book?.owners||[]))for(const e of (o.entries||[]))if(e.date)dates.add(e.date);const ordered=[...dates].sort((a,b)=>b.localeCompare(a));$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayReport').classList.add('hidden');$('dayList').classList.remove('hidden');$('dayChoices').innerHTML=ordered.length?ordered.map(d=>'<button class="btn secondary day-choice" data-date="'+d+'">'+d+'</button>').join(''):'<p class="hint">لا توجد أيام مسجلة حتى الآن.</p>';document.querySelectorAll('.day-choice').forEach(b=>b.onclick=()=>{$('reportDate').value=b.dataset.date;$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');renderDayReport()})}
 
 let activeDailyPageCount=null;
+function prepareDailyPageLayout(root,pageCount){
+ if(!root)return;
+ const pages=Math.max(1,Number(pageCount)||1);
+ if(!root.querySelector(':scope > .daily-report-section')){
+  const nodes=Array.from(root.children),frag=document.createDocumentFragment();
+  let current=null;
+  for(const node of nodes){
+   if(node.classList&&node.classList.contains('daily-print-header')){frag.appendChild(node);continue}
+   if(node.tagName==='H3'){
+    current=document.createElement('section');current.className='daily-report-section';
+    current.appendChild(node);frag.appendChild(current);continue;
+   }
+   if(current&&node.classList&&node.classList.contains('report-wrap')){current.appendChild(node);current=null}
+   else frag.appendChild(node);
+  }
+  root.appendChild(frag);
+ }
+ root.style.setProperty('--daily-report-pages',String(pages));
+ root.style.setProperty('--daily-report-min-height',(1010*pages)+'px');
+ root.classList.add('daily-fill-pages');
+}
 function adaptiveDailyPrintFit(root,pageCount){
  if(!root)return 1;
- const pages=Math.max(1,Number(pageCount)||1);
- const oldZoom=root.style.zoom;
+ prepareDailyPageLayout(root,pageCount);
  root.style.zoom='1';
- const contentHeight=Math.max(root.scrollHeight,root.getBoundingClientRect().height,1);
- const printablePageHeight=1080;
- const scale=Math.max(.25,Math.min(1,(printablePageHeight*pages)/contentHeight));
- root.style.setProperty('--daily-print-scale',String(scale));
- root.style.zoom=String(scale);
  root.classList.add('adaptive-daily-print');
- return scale;
+ return 1;
 }
 window.addEventListener('beforeprint',()=>adaptiveDailyPrintFit($('reportTables'),activeDailyPageCount));
 window.addEventListener('afterprint',()=>{activeDailyPageCount=null;});
@@ -262,6 +286,7 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
   const clone=source.cloneNode(true);
   clone.removeAttribute('id');
   clone.querySelectorAll('.no-print,button,.edit-entry').forEach(el=>el.remove());
+  prepareDailyPageLayout(clone,pages);
   clone.querySelectorAll('[colspan="6"]').forEach(el=>el.setAttribute('colspan','5'));
   clone.querySelectorAll('h3').forEach(el=>{el.style.cssText='font-size:12px!important;font-weight:700!important;text-align:center!important;color:#111!important;margin:7px 0 5px!important;break-after:avoid!important;page-break-after:avoid!important'});
   stage=document.createElement('div');
@@ -274,8 +299,11 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
    .daily-print-header img{display:block!important;width:150px!important;height:58px!important;max-width:70%!important;object-fit:contain!important;margin:0 auto 3px!important}
    .daily-print-header b{display:block!important;font-size:12px!important;color:#111!important;margin:2px auto 0!important;font-weight:700!important}
    h3{font-size:12px!important;font-weight:700!important;text-align:center!important;color:#111!important;margin:7px 0 5px!important;break-after:avoid!important;page-break-after:avoid!important}
-   .report-wrap{display:block!important;width:100%!important;overflow:visible!important;margin:0!important;padding:0!important}
-   .report-table{display:table!important;width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 auto 10px!important;font-size:9px!important;direction:rtl!important;break-inside:auto!important;page-break-inside:auto!important}
+   #reportTables.daily-fill-pages{display:flex!important;flex-direction:column!important;min-height:${1010*pages}px!important;width:100%!important}
+   .daily-report-section{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+   .daily-report-section h3{flex:0 0 auto!important}
+   .report-wrap{display:flex!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
+   .report-table{display:table!important;flex:1 1 auto!important;height:100%!important;width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 auto 10px!important;font-size:9px!important;direction:rtl!important;break-inside:auto!important;page-break-inside:auto!important}
    .report-table th,.report-table td{border:1px solid #888!important;color:#111!important;background:#fff!important;text-align:center!important;vertical-align:middle!important;font-size:9px!important;font-weight:400!important;line-height:1.15!important;padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere!important}
    .report-table th{font-weight:700!important;background:#f4f4f4!important}
    .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
@@ -289,8 +317,8 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
   stage.appendChild(style);stage.appendChild(clone);document.body.appendChild(stage);
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const naturalHeight=Math.max(clone.scrollHeight,clone.getBoundingClientRect().height,1);
-  const fit=Math.min(1,(1020*pages)/naturalHeight);
-  clone.style.zoom=String(fit);
+  clone.style.minHeight=(1010*pages)+'px';
+  clone.style.display='flex';clone.style.flexDirection='column';
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const blob=await window.html2pdf().set({
    margin:[7,7,7,7],filename,
