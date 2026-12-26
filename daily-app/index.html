@@ -354,8 +354,29 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
   `;
   stage.appendChild(style);stage.appendChild(clone);document.body.appendChild(stage);
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  clone.style.minHeight=(1010*pages)+'px';
-  clone.style.display='flex';clone.style.flexDirection='column';
+  // Set physical pixel heights; html2pdf's canvas renderer does not reliably distribute flex heights.
+  const pageHeight=1010*pages;
+  clone.style.display='block';
+  clone.style.height=pageHeight+'px';
+  clone.style.minHeight=pageHeight+'px';
+  clone.style.maxHeight=pageHeight+'px';
+  clone.style.overflow='hidden';
+  const header=clone.querySelector('.daily-print-header');
+  const sections=Array.from(clone.querySelectorAll(':scope > .daily-report-section'));
+  const headerHeight=header?header.getBoundingClientRect().height:0;
+  const available=Math.max(0,pageHeight-headerHeight-16);
+  const sectionHeight=sections.length?available/sections.length:0;
+  sections.forEach(section=>{
+   const heading=section.querySelector('h3');
+   const wrap=section.querySelector('.report-wrap');
+   const headingHeight=heading?heading.getBoundingClientRect().height:0;
+   const table=wrap&&wrap.querySelector('.report-table');
+   section.style.cssText+=';display:block!important;box-sizing:border-box!important;width:100%!important;height:'+sectionHeight+'px!important;min-height:'+sectionHeight+'px!important;max-height:'+sectionHeight+'px!important;overflow:hidden!important;flex:none!important;margin:0!important;padding:0!important';
+   if(heading)heading.style.cssText+=';display:block!important;width:100%!important;height:'+Math.max(22,headingHeight)+'px!important;min-height:'+Math.max(22,headingHeight)+'px!important;max-height:'+Math.max(22,headingHeight)+'px!important;margin:0 0 4px!important;text-align:center!important';
+   const tableHeight=Math.max(20,sectionHeight-Math.max(22,headingHeight)-4);
+   if(wrap)wrap.style.cssText+=';display:block!important;width:100%!important;height:'+tableHeight+'px!important;min-height:'+tableHeight+'px!important;max-height:'+tableHeight+'px!important;overflow:hidden!important;margin:0!important;padding:0!important';
+   if(table)table.style.cssText+=';display:table!important;width:100%!important;height:'+tableHeight+'px!important;min-height:'+tableHeight+'px!important;max-height:'+tableHeight+'px!important;table-layout:fixed!important;margin:0!important;border-collapse:collapse!important';
+  });
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const naturalHeight=Math.max(clone.scrollHeight,clone.getBoundingClientRect().height,1);
   const scale=Math.min(1,(1010*pages)/naturalHeight);
