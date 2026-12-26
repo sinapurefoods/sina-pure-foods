@@ -465,15 +465,21 @@ async function createDailyPdfBlob(){
  try{
   const doc=frame.contentDocument;
   doc.open();doc.write(html);doc.close();
-  await new Promise(resolve=>{
-   if(doc.readyState==='complete')resolve();
-   else frame.addEventListener('load',resolve,{once:true});
-  });
-  if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;
-  await Promise.all(Array.from(doc.images).map(async img=>{
-   if(!img.complete)await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});
-   if(img.decode)try{await img.decode()}catch(e){}
-  }));
+  await Promise.race([
+   new Promise(resolve=>{
+    if(doc.readyState==='complete')resolve();
+    else frame.addEventListener('load',resolve,{once:true});
+   }),
+   new Promise(resolve=>setTimeout(resolve,1200))
+  ]);
+  if(doc.fonts&&doc.fonts.ready)await Promise.race([doc.fonts.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+  await Promise.race([
+   Promise.all(Array.from(doc.images).map(img=>{
+    if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();
+    return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});
+   })),
+   new Promise(resolve=>setTimeout(resolve,2500))
+  ]);
   const pages=Array.from(doc.querySelectorAll('.daily-print-page'));
   if(!pages.length)throw new Error('لم يتم تجهيز صفحات التقرير للمشاركة.');
   const options={
