@@ -456,32 +456,27 @@ function buildDailyPrintHtml(){
  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة دفتر اليومية</title><style>'+dailyPrintCss()+'</style></head><body>'+pages.map(p=>p.outerHTML).join('')+'</body></html>';
 }
 async function createDailyPdfBlob(){
- if(!window.html2pdf)throw new Error('مكتبة PDF لم يتم تحميلها. تأكد من الإنترنت ثم حدّث الصفحة.');
- const html=buildDailyPrintHtml();
- const frame=document.createElement('iframe');
- frame.setAttribute('aria-hidden','true');
- frame.style.cssText='position:fixed;left:0;top:0;width:794px;height:1123px;border:0;visibility:visible;opacity:.01;pointer-events:none;z-index:2147483647;background:#fff';
- document.body.appendChild(frame);
+ if(!window.html2pdf)throw new Error('مكتبة إنشاء PDF لم يتم تحميلها. افتح التطبيق مع اتصال بالإنترنت ثم أعد المحاولة.');
+ const pages=buildDailyPrintPages();
+ if(!pages.length)throw new Error('لا توجد صفحات جاهزة في التقرير.');
+ const stage=document.createElement('div');
+ stage.setAttribute('aria-hidden','true');
+ stage.style.cssText='position:fixed;left:0;top:0;width:794px;z-index:2147483646;background:#fff;opacity:.01;pointer-events:none;direction:rtl;';
+ const style=document.createElement('style');
+ style.textContent=dailyPrintCss();
+ stage.appendChild(style);
+ pages.forEach(page=>stage.appendChild(page));
+ document.body.appendChild(stage);
  try{
-  const doc=frame.contentDocument;
-  doc.open();doc.write(html);doc.close();
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1200))]);
   await Promise.race([
-   new Promise(resolve=>{
-    if(doc.readyState==='complete')resolve();
-    else frame.addEventListener('load',resolve,{once:true});
-   }),
-   new Promise(resolve=>setTimeout(resolve,1200))
-  ]);
-  if(doc.fonts&&doc.fonts.ready)await Promise.race([doc.fonts.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-  await Promise.race([
-   Promise.all(Array.from(doc.images).map(img=>{
+   Promise.all(Array.from(stage.querySelectorAll('img')).map(img=>{
     if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();
     return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});
    })),
-   new Promise(resolve=>setTimeout(resolve,2500))
+   new Promise(resolve=>setTimeout(resolve,1800))
   ]);
-  const pages=Array.from(doc.querySelectorAll('.daily-print-page'));
-  if(!pages.length)throw new Error('لم يتم تجهيز صفحات التقرير للمشاركة.');
   const options={
    margin:0,
    image:{type:'jpeg',quality:.98},
@@ -489,18 +484,21 @@ async function createDailyPdfBlob(){
    pagebreak:{mode:[]},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true}
   };
-  const worker=window.html2pdf().set(options).from(pages[0]).toPdf();
-  const pdf=await worker.get('pdf');
-  if(!pdf)throw new Error('تعذر إنشاء ملف PDF.');
+  const pdf=await window.html2pdf().set(options).from(pages[0]).toPdf().get('pdf');
+  if(!pdf)throw new Error('لم يتم إنشاء ملف PDF.');
   for(let i=1;i<pages.length;i++){
    const canvas=await window.html2pdf().set(options).from(pages[i]).toCanvas().get('canvas');
-   if(!canvas||!canvas.width||!canvas.height)throw new Error('تعذر تجهيز الصفحة رقم '+(i+1));
+   if(!canvas||!canvas.width||!canvas.height)throw new Error('تعذر تجهيز الصفحة رقم '+(i+1)+' من التقرير.');
    pdf.addPage('a4','portrait');
    pdf.addImage(canvas.toDataURL('image/jpeg',.98),'JPEG',0,0,210,297,undefined,'FAST');
   }
-  if(pdf.getNumberOfPages()!==pages.length)throw new Error('عدد صفحات PDF لا يطابق عدد الصفحات المختار.');
-  return pdf.output('blob');
- }finally{frame.remove()}
+  if(pdf.getNumberOfPages()!==pages.length)throw new Error('عدد صفحات PDF الناتج لا يطابق عدد الصفحات المحدد.');
+  const blob=pdf.output('blob');
+  if(!blob||!blob.size)throw new Error('ملف PDF الناتج فارغ.');
+  return blob;
+ }finally{
+  stage.remove();
+ }
 }
 function openDailyPrintWindow(){
  const win=window.open('','_blank');
