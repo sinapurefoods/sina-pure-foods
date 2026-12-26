@@ -397,43 +397,64 @@ async function login(){if(window.AndroidAuth&&typeof window.AndroidAuth.signIn==
 window.nativeLogin=async function(idToken,email){if(!ALLOWED.has((email||'').toLowerCase())){say('authStatus','هذا الحساب غير مصرح له بالدخول.');if(window.AndroidAuth)window.AndroidAuth.signOut();return}user={email,getIdToken:async()=>idToken};$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message)}};
 async function init(){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){say('authStatus','تعذر إكمال الدخول: '+e.message)}$('login').style.display='block';$('login').onclick=()=>login().catch(e=>say('authStatus','خطأ تسجيل الدخول: '+e.message));onAuthStateChanged(auth,async u=>{user=u;if(!u){$('app').classList.add('hidden');$('authCard').classList.remove('hidden');return}if(!ALLOWED.has((u.email||'').toLowerCase())){await signOut(auth);say('authStatus','هذا الحساب غير مصرح له بالدخول.');return}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){say('saveStatus','تعذر تحميل الدفتر: '+e.message);setPill('خطأ')}})}catch(e){say('authStatus','تعذر تشغيل تسجيل الدخول: '+e.message)}}
 document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.screen;if(s==='days'){showDays()}else if(s==='reports'){$('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('dayList').classList.add('hidden');$('dayReport').classList.remove('hidden');$('reportDate').value=$('date').value||today();renderDayReport()}else if(s==='labor'){ $('homeScreen').classList.add('hidden');$('summaryScreen').classList.add('hidden');$('quickEntries').classList.add('hidden');$('formScreen').classList.add('hidden');$('laborMenu').classList.remove('hidden')}else openForm(s==='jalab'?'jalab':s==='collect'?'collect':s==='pay'?'pay':s)}));$('homeBack').onclick=showHome;$('laborMenuBack').onclick=showHome;document.querySelectorAll('[data-labor-kind]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.laborKind)));$('reportBack').onclick=showHome;$('daysBack').onclick=showHome;$('reportDate').onchange=renderDayReport;$('showPeriod').onclick=renderPeriodReport;async function createDailyPdfBlob(){
- const source=$('reportTables'),pages=Math.max(1,Number($('dailyPageCount').value)||1);
+ const source=$('reportTables');
  if(!source||!source.querySelector('.daily-report-section'))throw new Error('لا توجد جداول ظاهرة في التقرير للطباعة.');
  if(!window.html2pdf)throw new Error('تعذر تحميل مكتبة PDF؛ تحقق من اتصال الإنترنت ثم أعد المحاولة.');
- const clone=source.cloneNode(true);clone.removeAttribute('id');clone.querySelectorAll('.no-print,button,.edit-entry,.empty-report').forEach(el=>el.remove());
- const stage=document.createElement('div');stage.style.cssText='position:fixed;left:0;top:0;width:794px;background:#fff;z-index:2147483000;direction:rtl;overflow:visible;pointer-events:none';
- const style=document.createElement('style');style.textContent=`*{box-sizing:border-box!important}
- .daily-print-header{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;background:#fff!important;color:#173b2b!important;padding:4px 8px 10px!important;margin:0 auto 10px!important;border-bottom:3px solid #d5a52e!important}
+ const clone=source.cloneNode(true);
+ clone.removeAttribute('id');
+ clone.querySelectorAll('.no-print,button,.edit-entry,.empty-report').forEach(el=>el.remove());
+ const stage=document.createElement('div');
+ stage.style.cssText='position:fixed;left:0;top:0;width:794px;max-width:794px;background:#fff;color:#111;z-index:2147483000;direction:rtl;overflow:visible;pointer-events:none;font-family:Arial,sans-serif';
+ const style=document.createElement('style');
+ style.textContent=`
+ *{box-sizing:border-box!important}
+ .daily-print-header{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;width:100%!important;background:#fff!important;color:#173b2b!important;padding:4px 8px 10px!important;margin:0 auto 10px!important;border-bottom:3px solid #d5a52e!important}
  .daily-print-header img{display:block!important;width:170px!important;height:68px!important;max-width:70%!important;object-fit:contain!important;margin:0 auto 4px!important}
  .daily-print-header b{font-size:17px!important;color:#102b46!important;font-weight:900!important}
- .daily-report-section{display:block!important;flex:none!important;width:100%!important;height:auto!important;min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important;border:1px solid #183d60!important;border-radius:8px!important;overflow:visible!important;background:#fff!important;margin:0 0 9px!important}
- .daily-report-section h3{display:block!important;background:#0b3154!important;color:#fff!important;text-align:center!important;font-size:15px!important;font-weight:900!important;padding:7px 5px!important;margin:0!important}
- .report-wrap{display:block!important;width:100%!important;height:auto!important;overflow:visible!important;margin:0!important}
- .report-table{display:table!important;width:100%!important;height:auto!important;border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;font-size:11px!important;direction:rtl!important}
- .report-table thead,.report-table tbody,.report-table tfoot{height:auto!important}
- .report-table th,.report-table td{border:1px solid #777!important;color:#111!important;background:#fff!important;text-align:center!important;vertical-align:middle!important;padding:6px 4px!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important;font-weight:800!important}
- .report-table th{background:#fff0c8!important;color:#102b46!important;font-weight:900!important}
- .report-table tfoot td{background:#ffdf82!important;color:#111!important;font-weight:900!important}
+ #pdfContent{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;background:#fff!important;direction:rtl!important}
+ .daily-report-section{display:block!important;float:none!important;position:static!important;flex:none!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;break-inside:auto!important;page-break-inside:auto!important;border:1px solid #183d60!important;border-radius:8px!important;overflow:visible!important;background:#fff!important;margin:0 0 10px!important}
+ .daily-report-section h3{display:block!important;width:100%!important;background:#0b3154!important;color:#fff!important;text-align:center!important;font-size:15px!important;font-weight:900!important;padding:7px 5px!important;margin:0!important}
+ .daily-report-section .report-wrap{display:block!important;flex:none!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
+ .daily-report-section .report-table,.report-table{display:table!important;float:none!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;flex:none!important;border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;font-size:11px!important;direction:rtl!important}
+ .daily-report-section .report-table thead,.daily-report-section .report-table tbody,.daily-report-section .report-table tfoot{height:auto!important}
+ .daily-report-section .report-table th,.daily-report-section .report-table td{border:1px solid #777!important;color:#111!important;background:#fff!important;text-align:center!important;vertical-align:middle!important;padding:6px 4px!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important;font-weight:800!important}
+ .daily-report-section .report-table th{background:#fff0c8!important;color:#102b46!important;font-weight:900!important}
+ .daily-report-section .report-table tfoot td{background:#ffdf82!important;color:#111!important;font-weight:900!important}
  .report-total{font-weight:900!important;color:#111!important}.pdf-negative{color:#c00020!important;font-weight:900!important}
- .daily-pdf-columns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:10px!important;align-items:start!important}`;
+ `;
  stage.appendChild(style);
- const pagesWrap=document.createElement('div');pagesWrap.style.cssText='width:794px;background:#fff;color:#111;font-family:Arial,sans-serif;direction:rtl;padding:10px;box-sizing:border-box';
- const header=clone.querySelector('.daily-print-header'),sections=Array.from(clone.querySelectorAll('.daily-report-section'));
- const content=document.createElement('div');content.style.cssText='display:block;width:100%;height:auto;min-height:0';if(header)content.appendChild(header);
- const holder=document.createElement('div');holder.style.cssText='display:flex!important;flex-direction:column!important;gap:8px!important;width:100%;height:auto;min-height:0';
- sections.forEach(el=>holder.appendChild(el));content.appendChild(holder);pagesWrap.appendChild(content);stage.appendChild(pagesWrap);document.body.appendChild(stage);
+ const content=document.createElement('div');
+ content.id='pdfContent';
+ content.style.cssText='display:block;width:100%;max-width:100%;background:#fff;color:#111;padding:8px;direction:rtl;box-sizing:border-box';
+ Array.from(clone.children).forEach(el=>content.appendChild(el));
+ stage.appendChild(content);
+ document.body.appendChild(stage);
  try{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const pageHeight=1122*pages;
-  if(content.scrollHeight>pageHeight-60&&sections.length>1){const cols=document.createElement('div');cols.className='daily-pdf-columns';sections.forEach(el=>cols.appendChild(el));holder.replaceWith(cols);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
-  const scale=Math.min(1,pageHeight/Math.max(content.scrollHeight,1));pagesWrap.style.zoom=String(scale);
-  return await window.html2pdf().set({margin:[7,7,7,7],image:{type:'jpeg',quality:1},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,windowWidth:794,scrollX:0,scrollY:0,logging:false},pagebreak:{mode:['css','legacy'],avoid:['tr','h3','.daily-print-header','.daily-report-section']},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(pagesWrap).toPdf().output('blob');
+  return await window.html2pdf().set({
+   margin:[7,7,7,7],
+   filename:'daily-report.pdf',
+   image:{type:'jpeg',quality:0.98},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,windowWidth:794,scrollX:0,scrollY:0,logging:false},
+   pagebreak:{mode:['css','legacy'],avoid:['tr','.daily-print-header','h3']},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  }).from(content).toPdf().output('blob');
  }finally{stage.remove()}
 }
 $('printDay').onclick=async()=>{
  const btn=$('printDay');btn.disabled=true;
- try{const blob=await createDailyPdfBlob(),url=URL.createObjectURL(blob),frame=document.createElement('iframe');frame.title='معاينة وطباعة سجل اليومية';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:2147483647';frame.src=url;document.body.appendChild(frame);frame.onload=()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch(e){say('saveStatus','تم تجهيز PDF؛ استخدم تنزيل أو مشاركة من معاينة الملف.')}};setTimeout(()=>{URL.revokeObjectURL(url);frame.remove()},120000)}
- catch(e){say('saveStatus','تعذرت تجهيز الطباعة: '+e.message)}finally{btn.disabled=false}
+ try{
+  const blob=await createDailyPdfBlob();
+  const filename='سجل-اليوم-'+($('reportDate').value||today())+'.pdf';
+  const url=URL.createObjectURL(blob);
+  const opened=window.open(url,'_blank');
+  if(!opened){
+   const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+   say('saveStatus','تم تنزيل ملف PDF. افتحه من التنزيلات ثم اختر طباعة.');
+  }else say('saveStatus','تم فتح ملف PDF؛ اختر الطباعة من عارض الملفات.');
+  setTimeout(()=>URL.revokeObjectURL(url),120000);
+ }catch(e){say('saveStatus','تعذرت تجهيز الطباعة: '+e.message)}
+ finally{btn.disabled=false}
 };
 $('deleteDay').onclick=deleteSelectedDay;
 $('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});
