@@ -417,24 +417,24 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
  .report-table th{background:#fff0c8!important;font-weight:800!important}
  .report-table tfoot td{background:#ffdf82!important;font-weight:800!important}
  .report-total{font-weight:900!important;color:#111!important}
- .daily-print-page{width:100%!important;height:1010px!important;min-height:1010px!important;max-height:1010px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;padding:5px!important;background:#fff!important}
+ .daily-print-page{width:100%!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;padding:5px!important;background:#fff!important}
  .daily-print-columns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:column!important;gap:10px!important;align-items:start!important;min-height:0!important;flex:1 1 auto!important}
  .daily-print-columns .daily-report-section{margin:0 0 8px!important}
  `;
  stage.appendChild(style);
  const pagesWrap=document.createElement('div');
- pagesWrap.style.cssText='width:794px;height:'+(1010*pages)+'px;display:flex;flex-direction:column;background:#fff;color:#111;font-family:Arial,sans-serif;direction:rtl;padding:5px;box-sizing:border-box';
+ pagesWrap.style.cssText='width:794px;height:auto;display:flex;flex-direction:column;background:#fff;color:#111;font-family:Arial,sans-serif;direction:rtl;padding:5px;box-sizing:border-box';
  const header=clone.querySelector('.daily-print-header');
  const sections=Array.from(clone.querySelectorAll('.daily-report-section'));
- const page=document.createElement('div');page.className='daily-print-page';page.style.flex='1 1 auto';
+ const page=document.createElement('div');page.className='daily-print-page';page.style.flex='0 0 auto';
  if(header)page.appendChild(header);
- const oneCol=document.createElement('div');oneCol.style.cssText='display:flex;flex-direction:column;gap:7px;min-height:0;flex:1 1 auto';
+ const oneCol=document.createElement('div');oneCol.style.cssText='display:flex;flex-direction:column;gap:7px;min-height:0;flex:0 0 auto';
  sections.forEach(el=>oneCol.appendChild(el));
  page.appendChild(oneCol);pagesWrap.appendChild(page);
  stage.appendChild(pagesWrap);document.body.appendChild(stage);
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  const target=1010*pages;
- const oneHeight=Math.max(oneCol.scrollHeight,oneCol.getBoundingClientRect().height,1);
+ const oneHeight=Math.max(page.scrollHeight,page.getBoundingClientRect().height,1);
  if(oneHeight>target-130&&sections.length>1){
   const columns=document.createElement('div');columns.className='daily-print-columns';
   const rows=Math.ceil(sections.length/2);columns.style.gridTemplateRows='repeat('+rows+',max-content)';
