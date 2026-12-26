@@ -1134,6 +1134,9 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
    part.width=1;part.height=1;
   }
   canvas.width=1;canvas.height=1;
+  // تأكيد عدد الصفحات النهائي داخل ملف PDF نفسه، وليس مساحة الالتقاط فقط.
+  while(pdf.getNumberOfPages()>wanted)pdf.deletePage(pdf.getNumberOfPages());
+  while(pdf.getNumberOfPages()<wanted)pdf.addPage([pageW,pageH],landscape?'landscape':'portrait');
   return pdf.output('blob');
  }finally{frame.remove()}
 }
