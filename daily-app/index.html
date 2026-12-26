@@ -16,6 +16,14 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{width:100%;border:0;border-radius:13px;padding:14px;background:linear-gradient(130deg,#0d907a,#086453);color:white;font-size:16px;font-weight:750;margin-top:15px}.btn:disabled{opacity:.55}.secondary{background:#1b3a4f;border:1px solid var(--line)}.danger{color:var(--red)}
 #login{display:none}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.7}.entry{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #294354}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);margin-top:3px}.amount{font-weight:800;white-space:nowrap}.status{font-size:12px;color:var(--mint);margin-top:10px;min-height:18px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tabs button{margin:0}
 .install-btn{border:1px solid #43cfb5;border-radius:11px;padding:9px 11px;background:#123d43;color:#eafffb;font-size:12px;font-weight:750;white-space:nowrap}.install-btn:disabled{opacity:.6}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-tile{border:1px solid var(--line);border-radius:16px;background:#102b3d;color:var(--txt);padding:17px 8px;min-height:92px;font:inherit;font-weight:800}.home-tile span{display:block;font-size:25px;margin-bottom:7px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.report-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0 18px}.report-table th,.report-table td{border:1px solid #36576a;padding:8px 6px;text-align:right}.report-table th{background:#173247}.report-wrap{overflow-x:auto}.report-total{font-weight:800;color:var(--mint)}
+/* High-contrast numbers and text in the daily register tables */
+.report-table td{color:#f7fbff!important;font-weight:700!important}
+.report-table th{color:#ffffff!important;font-weight:900!important}
+.report-table tbody tr:nth-child(even) td{background:rgba(255,255,255,.055)!important}
+.report-table tfoot td{background:#173b50!important;color:#ffffff!important;font-weight:900!important}
+.report-table .report-total{color:#72f0cb!important;font-weight:900!important}
+.entry .amount{color:#ffffff!important;font-weight:900!important;text-shadow:0 1px 2px #0008}
+.entry b{color:#f7fbff!important}
 .daily-fill-pages{display:flex!important;flex-direction:column!important;min-height:var(--daily-report-min-height,1010px)!important;width:100%!important}
 .daily-fill-pages>.daily-print-header{flex:0 0 auto!important}
 .daily-report-section{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
