@@ -1378,10 +1378,12 @@ function addOp(s,p){
 function addCarMovement(p,type){
  if(!p)return;
  if(type==='يومية'){
-  const date=today();
-  if(p.e.some(e=>e.k!=='pay'&&e.date===date&&['يومية','حضور','تشغيل عربية'].includes(e.type))){toast('تم تسجيل حضور هذه العربية اليوم بالفعل.');return}
-  p.e.push({k:'op',id:Date.now(),date,type:'يومية',qty:1,price:'',priceSource:'pending-season',manualPrice:false});
-  save();R();return;
+  modal('إضافة يومية — '+p.name,[],v=>{
+   const date=v.date||today();
+   if(p.e.some(e=>e.k!=='pay'&&e.date===date&&['يومية','حضور','تشغيل عربية'].includes(e.type))){toast('تم تسجيل حضور هذه العربية في هذا التاريخ بالفعل.');return}
+   p.e.push({k:'op',id:Date.now(),date,type:'يومية',qty:1,price:'',priceSource:'pending-season',manualPrice:false});
+  },'تأكيد اليومية');
+  return;
  }
  modal('إضافة نقلة — '+p.name,[num('qty','عدد النقلات',1)],v=>{
   const date=v.date||today();
