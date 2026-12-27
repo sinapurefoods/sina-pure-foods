@@ -1398,7 +1398,7 @@ function vehiclePriceFor(p,type,date){
 function vehiclePricingHTML(p){
  const types=[['يومية','سعر اليومية'],['نقلة','سعر النقلة']];
  const rows=types.map(([type,label])=>{const list=(p.vehiclePricingPeriods||[]).filter(x=>x.type===type),current=matchingPeriod(list,today());return '<div class="row"><span>'+label+'</span><b>'+(current?fm(current.price)+' جنيه':'غير محدد')+'</b></div>'}).join('');
- return '<div class="card" style="margin:12px 0"><b>تسعير العربية — '+esc(p.name)+'</b>'+rows+'<button class="btn au" style="width:100%;margin-top:10px" onclick="setVehicleRate(P(S.find(x=>x.id==\'cars\')).find(x=>x.id=='+p.id+'))">＋ إضافة / تعديل تسعير العربية</button></div>';
+ return '<div class="card" style="margin:12px 0"><b>تسعير العربية — '+esc(p.name)+'</b><small style="display:block;color:var(--m);margin-top:5px">الأسعار هنا خاصة بهذه العربية ومستقلة عن باقي العربيات.</small>'+rows+'<button class="btn au" style="width:100%;margin-top:10px" onclick="setVehicleRate(P(S.find(x=>x.id==\'cars\')).find(x=>x.id=='+p.id+'))">＋ تسعير اليومية والنقلة</button></div>';
 }
 function setVehicleRate(p){
  if(!p)return;
