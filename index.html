@@ -1338,7 +1338,7 @@ function addAccountBatch(s,p){
  add();const firstBatchField=rows.querySelector('.sales-batch-row [data-f="qty"]:not([disabled])')||rows.querySelector('.sales-batch-row input:not([disabled]),.sales-batch-row select:not([disabled])');if(firstBatchField)requestAnimationFrame(()=>{if(m.isConnected){firstBatchField.focus();if(firstBatchField.select)firstBatchField.select()}});m.querySelector('#abAdd').onclick=add;m.querySelector('#abCancel').onclick=()=>m.remove();
  m.querySelector('#abSave').onclick=()=>{const date=m.querySelector('#abDate').value;if(!date)return alert('حدد التاريخ أولاً');const items=[...rows.querySelectorAll('.sales-batch-row')].map(r=>{const v={};fs.forEach(f=>v[f.k]=val(r,f.k).trim());return v}).filter(v=>fs.some(f=>v[f.k]!==''));if(!items.length)return alert('أدخل بيانات سطر واحد على الأقل');
  for(const v of items){if(fs.some(f=>f.req&&!v[f.k]))return alert('أكمل البيانات المطلوبة');if(v.qty!==undefined&&v.qty!==''&&(!Number.isFinite(+v.qty)||+v.qty<=0))return alert('راجع الكميات والأعداد');if(v.price!==undefined&&v.price!==''&&(!Number.isFinite(+v.price)||+v.price<0))return alert('راجع الأسعار والمبالغ');if(v.disc!==undefined&&v.disc!==''&&(!Number.isFinite(+v.disc)||+v.disc<0||+v.disc>100))return alert('الخصم من 0 إلى 100%')}
- const bid=Date.now();items.forEach((v,i)=>{if(s.id==='cars'){v.price=p.vehicleRate?Number(p.vehicleRate):'';v.priceSource=v.price===''?'':'vehicle-season';v.manualPrice=false}else if(s.id==='nafar'){if(v.type!=='حضور')v.price='';else{const n=effectiveOperationPrice(s,{...v,date,price:''});v.price=n==null?'':Number(n);if(v.price!=='')v.priceSource='automatic'}}else if(v.price!==undefined&&v.price===''){const n=effectiveOperationPrice(s,{...v,date,price:''});if(n!==''&&n!=null){v.price=Number(n);v.priceSource='automatic';v.manualPrice=false}}else if(v.price!==undefined){v.priceSource='manual';v.manualPrice=true}p.e.push({k:'op',id:bid+i,date,...v,batchId:bid,batchLabel:title,manualPrice:v.manualPrice===true})});m.remove();save();R();toast('تم حفظ المجموعة كاملة ✓')};
+ const bid=Date.now();items.forEach((v,i)=>{if(s.id==='cars'){const own=vehiclePriceFor(p,v.type,date),fallback=effectiveOperationPrice(s,{...v,date,price:''});v.price=own!==''?Number(own):fallback!==''&&fallback!==null?Number(fallback):'';v.priceSource=own!==''?'vehicle-account':v.price===''?'pending-season':'automatic';v.manualPrice=false}else if(s.id==='nafar'){if(v.type!=='حضور')v.price='';else{const n=effectiveOperationPrice(s,{...v,date,price:''});v.price=n==null?'':Number(n);if(v.price!=='')v.priceSource='automatic'}}else if(v.price!==undefined&&v.price===''){const n=effectiveOperationPrice(s,{...v,date,price:''});if(n!==''&&n!=null){v.price=Number(n);v.priceSource='automatic';v.manualPrice=false}}else if(v.price!==undefined){v.priceSource='manual';v.manualPrice=true}p.e.push({k:'op',id:bid+i,date,...v,batchId:bid,batchLabel:title,manualPrice:v.manualPrice===true})});m.remove();save();R();toast('تم حفظ المجموعة كاملة ✓')};
 }
 function addParty(s){
  const m=document.createElement('div');m.className='md';
@@ -1381,16 +1381,41 @@ function addCarMovement(p,type){
   modal('إضافة يومية — '+p.name,[],v=>{
    const date=v.date||today();
    if(p.e.some(e=>e.k!=='pay'&&e.date===date&&['يومية','حضور','تشغيل عربية'].includes(e.type))){toast('تم تسجيل حضور هذه العربية في هذا التاريخ بالفعل.');return}
-   p.e.push({k:'op',id:Date.now(),date,type:'يومية',qty:1,price:'',priceSource:'pending-season',manualPrice:false});
+   const own=vehiclePriceFor(p,'يومية',date),fallback=effectiveOperationPrice(S.find(x=>x.id==='cars'),{type:'يومية',date,price:''});const price=own!==''?own:fallback;p.e.push({k:'op',id:Date.now(),date,type:'يومية',qty:1,price:price===''?'':Number(price),priceSource:own!==''?'vehicle-account':price!==''?'automatic':'pending-season',manualPrice:false});
   },'تأكيد اليومية');
   return;
  }
  modal('إضافة نقلة — '+p.name,[num('qty','عدد النقلات',1)],v=>{
   const date=v.date||today();
-  p.e.push({k:'op',id:Date.now(),date,type:'نقلة',qty:numVal(v.qty),price:'',priceSource:'pending-season',manualPrice:false});
+  const own=vehiclePriceFor(p,'نقلة',date),fallback=effectiveOperationPrice(S.find(x=>x.id==='cars'),{type:'نقلة',date,price:''});const price=own!==''?own:fallback;p.e.push({k:'op',id:Date.now(),date,type:'نقلة',qty:numVal(v.qty),price:price===''?'':Number(price),priceSource:own!==''?'vehicle-account':price!==''?'automatic':'pending-season',manualPrice:false});
  },'حفظ',v=>0);
 }
-function setVehicleRate(p){if(!p)return;toast('يتم تحديد أسعار اليومية والنقلة من قسم التسعيرات طوال الموسم.')}
+function vehiclePriceFor(p,type,date){
+ const list=Array.isArray(p?.vehiclePricingPeriods)?p.vehiclePricingPeriods:[];
+ const period=matchingPeriod(list.filter(x=>x.type===type),date);
+ return period&&period.price!==''&&period.price!==undefined?Number(period.price):'';
+}
+function vehiclePricingHTML(p){
+ const types=[['يومية','سعر اليومية'],['نقلة','سعر النقلة']];
+ const rows=types.map(([type,label])=>{const list=(p.vehiclePricingPeriods||[]).filter(x=>x.type===type),current=matchingPeriod(list,today());return '<div class="row"><span>'+label+'</span><b>'+(current?fm(current.price)+' جنيه':'غير محدد')+'</b></div>'}).join('');
+ return '<div class="card" style="margin:12px 0"><b>تسعير العربية — '+esc(p.name)+'</b>'+rows+'<button class="btn au" style="width:100%;margin-top:10px" onclick="setVehicleRate(P(S.find(x=>x.id==\'cars\')).find(x=>x.id=='+p.id+'))">＋ إضافة / تعديل تسعير العربية</button></div>';
+}
+function setVehicleRate(p){
+ if(!p)return;
+ const m=document.createElement('div');m.className='md';
+ m.innerHTML='<div><b>تسعير العربية — '+esc(p.name)+'</b><label>نوع التسعير</label><select id="carRateType"><option value="يومية">سعر اليومية</option><option value="نقلة">سعر النقلة</option></select><label>السعر بالجنيه</label><input id="carRateValue" type="number" min="0" step="any" inputmode="decimal" placeholder="اكتب السعر"><label>بداية السريان</label><input id="carRateStart" type="date" value="'+today()+'"><label>نهاية السريان</label><input id="carRateEnd" type="date" value="9999-12-31"><div class="bar" style="margin-top:14px"><button class="btn au" id="carRateSave" style="flex:1">حفظ وتطبيق على العربية</button><button class="btn" id="carRateCancel">إلغاء</button></div></div>';
+ document.body.appendChild(m);m.querySelector('#carRateCancel').onclick=()=>m.remove();
+ m.querySelector('#carRateSave').onclick=()=>{
+  const type=m.querySelector('#carRateType').value,raw=m.querySelector('#carRateValue').value,start=m.querySelector('#carRateStart').value,end=m.querySelector('#carRateEnd').value,price=Number(raw);
+  if(raw===''||!Number.isFinite(price)||price<0||!start||!end||end<start){alert('راجع السعر وفترة السريان.');return}
+  p.vehiclePricingPeriods=Array.isArray(p.vehiclePricingPeriods)?p.vehiclePricingPeriods:[];
+  if(pricePeriodOverlaps(p.vehiclePricingPeriods.filter(x=>x.type===type),start,end)){alert('توجد فترة تسعير متداخلة لنفس النوع في حساب هذه العربية. اختر فترة مختلفة أو أوقف الفترة القديمة.');return}
+  p.vehiclePricingPeriods.push({type,price,start,end,enabled:true,createdAt:new Date().toISOString()});
+  let updated=0,preserved=0,outside=0;(p.e||[]).forEach(e=>{if(e.k==='pay'||e.type!==type)return;if(!e.date||e.date<start||e.date>end){outside++;return}if(hasSavedPrice(e)){preserved++;return}e.price=price;e.priceSource='vehicle-account';e.manualPrice=false;updated++});
+  db.priceHistory=db.priceHistory||[];db.priceHistory.push({date:today(),mode:'تسعير عربية: '+p.name+' — '+(type==='يومية'?'سعر اليومية':'سعر النقلة'),price,start,end,retro:{updated,preserved,outside}});
+  m.remove();save();R();toast('تم حفظ تسعير '+p.name+' وتطبيقه على '+updated+' عملية فارغة.');
+ };
+}
 
 function addPay(s,p){modal(s.pay+' — '+p.name,[num('amount','المبلغ',1),txt('note','ملاحظة')],v=>p.e.push({k:'pay',id:Date.now(),...v}),'حفظ',v=>numVal(v.amount))}
 function addGearMovement(p,kind){const label=kind==='gear_paid'?'تسجيل المدفوع':'تسجيل المستلم';modal(label+' — '+p.name,[num('qty','العدد',1),txt('note','ملاحظة')],v=>p.e.push({k:kind,id:Date.now(),...v}),'حفظ',v=>numVal(v.qty))}
@@ -1498,6 +1523,7 @@ function detail(s,p){
    ${['sales','buy'].includes(s.id)?barrelLedgerHTML(s,p):''}
  </section>
  <div class="person-side">
+  ${s.id==='cars'?vehiclePricingHTML(p):''}
   <div class="person-actions">
    ${s.id==='cars'? `<button class="btn au" onclick="addCarMovement(P(S.find(x=>x.id=='cars')).find(x=>x.id==${p.id}),'يومية')">＋ إضافة يومية (حضور يومي)</button><button class="btn au" onclick="addCarMovement(P(S.find(x=>x.id=='cars')).find(x=>x.id==${p.id}),'نقلة')">＋ إضافة نقلة</button>`:''}
    ${s.id==='gear'?`
