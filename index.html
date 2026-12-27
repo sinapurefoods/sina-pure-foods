@@ -1493,7 +1493,7 @@ function detail(s,p){
  </section>
  <div class="person-side">
   <div class="person-actions">
-   ${s.id==='cars'?'<button class="btn au" onclick="addCarMovement(P(S.find(x=>x.id==\'cars\')).find(x=>x.id==${p.id}),\'يومية\')">＋ إضافة يومية (حضور يومي)</button><button class="btn au" onclick="addCarMovement(P(S.find(x=>x.id==\'cars\')).find(x=>x.id==${p.id}),\'نقلة\')">＋ إضافة نقلة</button>':''}
+   ${s.id==='cars'? `<button class="btn au" onclick="addCarMovement(P(S.find(x=>x.id=='cars')).find(x=>x.id==${p.id}),'يومية')">＋ إضافة يومية (حضور يومي)</button><button class="btn au" onclick="addCarMovement(P(S.find(x=>x.id=='cars')).find(x=>x.id==${p.id}),'نقلة')">＋ إضافة نقلة</button>`:''}
    ${s.id==='gear'?`
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_paid')">＋ تسجيل عدة خرجت للشخص</button>
     <button class="btn au" onclick="addGearMovement(P(S.find(x=>x.id=='gear')).find(x=>x.id==${p.id}),'gear_received')">＋ تسجيل عدة رجعت من الشخص</button>
