@@ -1377,26 +1377,16 @@ function addOp(s,p){
 }
 function addCarMovement(p,type){
  if(!p)return;
- const section=S.find(x=>x.id==='cars');
- const getSeasonPrice=date=>{
-  const period=matchingPeriod(pricingList('cars',priceTypeKey(type)),date);
-  return period&&period.enabled!==false&&period.price!==''?Number(period.price):'';
- };
  if(type==='يومية'){
-  modal('تسجيل حضور يومي — '+p.name,[],v=>{
-   const date=v.date||today();
-   if(p.e.some(e=>e.k!=='pay'&&e.date===date&&['يومية','حضور','تشغيل عربية'].includes(e.type))){alert('تم تسجيل حضور هذه العربية في هذا التاريخ بالفعل.');return}
-   const price=getSeasonPrice(date);
-   if(price===''||!Number.isFinite(price)){alert('حدد سعر اليومية أولاً من قسم التسعيرات.');return}
-   p.e.push({k:'op',id:Date.now(),date,type:'يومية',qty:1,price,priceSource:'automatic',manualPrice:false});
-  },'تأكيد الحضور',null);
-  return;
+  const date=today();
+  if(p.e.some(e=>e.k!=='pay'&&e.date===date&&['يومية','حضور','تشغيل عربية'].includes(e.type))){toast('تم تسجيل حضور هذه العربية اليوم بالفعل.');return}
+  p.e.push({k:'op',id:Date.now(),date,type:'يومية',qty:1,price:'',priceSource:'pending-season',manualPrice:false});
+  save();R();return;
  }
  modal('إضافة نقلة — '+p.name,[num('qty','عدد النقلات',1)],v=>{
-  const date=v.date||today(),price=getSeasonPrice(date);
-  if(price===''||!Number.isFinite(price)){alert('حدد سعر النقلة أولاً من قسم التسعيرات.');return}
-  p.e.push({k:'op',id:Date.now(),date,type:'نقلة',qty:numVal(v.qty),price,priceSource:'automatic',manualPrice:false});
- },'حفظ',v=>numVal(v.qty)*numVal(getSeasonPrice(v.date||today())));
+  const date=v.date||today();
+  p.e.push({k:'op',id:Date.now(),date,type:'نقلة',qty:numVal(v.qty),price:'',priceSource:'pending-season',manualPrice:false});
+ },'حفظ',v=>0);
 }
 function setVehicleRate(p){if(!p)return;toast('يتم تحديد أسعار اليومية والنقلة من قسم التسعيرات طوال الموسم.')}
 
