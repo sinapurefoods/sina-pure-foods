@@ -1377,12 +1377,22 @@ function addOp(s,p){
 }
 function addCarMovement(p,type){
  if(!p)return;
- const fields=[{...sel('type','نوع الحركة',[type]),v:type},num('qty',type==='يومية'?'عدد الأيام':'عدد النقلات',1),num('price','السعر')];
- modal((type==='يومية'?'إضافة يومية (حضور يومي)':'إضافة نقلة')+' — '+p.name,fields,v=>{
-  if(type==='يومية'&&p.e.some(e=>e.k!=='pay'&&e.date===v.date&&['يومية','حضور','تشغيل عربية'].includes(e.type))){alert('تم تسجيل يومية لهذه العربية في هذا التاريخ بالفعل.');return}
-  if(v.price===''){const auto=effectiveOperationPrice(S.find(x=>x.id==='cars'),{...v,date:v.date||today(),price:''});if(auto!==''&&auto!==null&&auto!==undefined){v.price=Number(auto);v.priceSource='automatic'}else if(p.vehicleRate!==undefined&&p.vehicleRate!==null&&p.vehicleRate!==''){v.price=Number(p.vehicleRate);v.priceSource='vehicle-season'}}
-  p.e.push({k:'op',id:Date.now(),...v,manualPrice:v.manualPrice===true});
- },'حفظ',v=>numVal(v.qty)*numVal(v.price));
+ const section=S.find(x=>x.id==='cars'),date=today();
+ const seasonPrice=()=>{const period=matchingPeriod(pricingList('cars',priceTypeKey(type)),date);return period&&period.price!==''?Number(period.price):''};
+ if(type==='يومية'){
+  if(p.e.some(e=>e.k!=='pay'&&e.date===date&&['يومية','حضور','تشغيل عربية'].includes(e.type))){alert('تم تسجيل حضور هذه العربية اليوم بالفعل.');return}
+  if(!confirm('تأكيد الحضور؟'))return;
+  const price=seasonPrice();
+  if(price===''||!Number.isFinite(price)){alert('حدد سعر اليومية أولاً من قسم التسعيرات.');return}
+  p.e.push({k:'op',id:Date.now(),date,type:'يومية',qty:1,price,priceSource:'automatic',manualPrice:false});
+  save();R();toast('تم تأكيد الحضور وتسجيل يومية واحدة ✓');return;
+ }
+ const fields=[num('qty','عدد النقلات',1)];
+ modal('إضافة نقلة — '+p.name,fields,v=>{
+  const price=seasonPrice();
+  if(price===''||!Number.isFinite(price)){alert('حدد سعر النقلة أولاً من قسم التسعيرات.');return}
+  p.e.push({k:'op',id:Date.now(),date:v.date||date,type:'نقلة',qty:numVal(v.qty),price,priceSource:'automatic',manualPrice:false});
+ },'حفظ',v=>numVal(v.qty)*numVal(seasonPrice()));
 }
 function setVehicleRate(p){if(!p)return;toast('يتم تحديد أسعار اليومية والنقلة من قسم التسعيرات طوال الموسم.')}
 
