@@ -428,10 +428,11 @@ async function saveEntry(){
   if(navigator.onLine){
    const latest=await api('/api/account'),fresh=prepareCloudBook(latest.data||{});
    if(!fresh||typeof fresh!=='object')throw Error('تعذر قراءة أحدث نسخة من الدفتر');
+   if(k==='nafar'&&entry.type==='حضور'){const people=fresh.d?.nafar||[],person=people.find(p=>String(p.name||'').trim().toLowerCase()===name.trim().toLowerCase());if((person?.e||[]).some(e=>e.k!=='pay'&&e.type==='حضور'&&e.date===d&&String(e.id)!==String(entry.id)))throw Error('تم تسجيل حضور هذا النفر في هذا التاريخ بالفعل.');}
    replaceEntryInData(fresh,item);
    await api('/api/account',{method:'PUT',body:{data:prepareCloudBook(fresh)}});
    book=hydrateDailySections(fresh);cacheBook();setPill('☁ متزامن');say('saveStatus','تم الحفظ في دفتر الحسابات الرئيسي ✓');
-  }else{if(editingEntry){const list=peopleFor(editingEntry.section),p=list.find(x=>String(x.name||'').trim().toLowerCase()===editingEntry.name.toLowerCase());if(p)p.e=p.e.filter(e=>String(e.id)!==String(editingEntry.id));}queue.push(item);if(editingEntry){const target=currentPerson(section,name);target.e=target.e.filter(e=>String(e.id)!==String(entry.id));target.e.push(entry)}else addPendingToBook();cacheBook();setPill('📴 محفوظ على الجهاز');say('saveStatus','تم الحفظ على الجهاز، وستتم المزامنة عند عودة الإنترنت ✓')}
+  }else{if(k==='nafar'&&entry.type==='حضور'){const person=peopleFor('nafar').find(p=>String(p.name||'').trim().toLowerCase()===name.trim().toLowerCase());if((person?.e||[]).some(e=>e.k!=='pay'&&e.type==='حضور'&&e.date===d&&String(e.id)!==String(entry.id)))throw Error('تم تسجيل حضور هذا النفر في هذا التاريخ بالفعل.');}if(editingEntry){const list=peopleFor(editingEntry.section),p=list.find(x=>String(x.name||'').trim().toLowerCase()===editingEntry.name.toLowerCase());if(p)p.e=p.e.filter(e=>String(e.id)!==String(editingEntry.id));}queue.push(item);if(editingEntry){const target=currentPerson(section,name);target.e=target.e.filter(e=>String(e.id)!==String(entry.id));target.e.push(entry)}else addPendingToBook();cacheBook();setPill('📴 محفوظ على الجهاز');say('saveStatus','تم الحفظ على الجهاز، وستتم المزامنة عند عودة الإنترنت ✓')}
   editingEntry=null;$('save').textContent='حفظ الحركة في الدفتر';$('kind').disabled=false;$('personSelect').value='';$('personNew').value='';$('personNew').classList.add('hidden');$('qty').value='';$('price').value='';$('discount').value='';$('note').value='';renderPeople();render();
  }catch(e){say('saveStatus','لم يتم الحفظ: '+e.message);setPill('تعذر الحفظ')}finally{btn.disabled=false}
 }
