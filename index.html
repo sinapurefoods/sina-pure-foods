@@ -1014,6 +1014,14 @@ nav a.on{background:linear-gradient(110deg,#8B2BFF,#7021B5)!important;color:#FFF
   #main .page-print-header { border-color:#999!important; }
 }
 </style>
+
+<style id="print-signature-footer-style">
+@media print {
+  .main-print-page{position:relative!important;padding-bottom:78px!important}
+  .main-print-signature{position:absolute!important;z-index:10!important;bottom:22px!important;left:34px!important;display:flex!important;align-items:center!important;gap:8px!important;color:#111!important;font:12px Arial,Tahoma,sans-serif!important;white-space:nowrap!important;background:#fff!important}
+  .main-print-signature span{display:inline-block!important;width:105px!important;height:17px!important;border-bottom:1px solid #555!important}
+}
+</style>
 </head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em><button id="installApp" class="install-app" style="font-size:12px;line-height:1.3" hidden>＋ تثبيت التطبيق</button></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
@@ -1182,11 +1190,13 @@ function buildMainPrintHtml(sourceNode,{pageCount=1,orientation='portrait'}={}){
  const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,wanted=Math.max(1,Math.min(10,Number(pageCount)||1));
  const clone=sourceNode.cloneNode(true);clone.querySelectorAll('.page-actions,button,input,select,textarea,.no-print').forEach(x=>x.remove());
  const styles=Array.from(document.querySelectorAll('style')).map(x=>x.outerHTML).join(''),links=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(x=>x.outerHTML).join('');
- const pages=Array.from({length:wanted},(_,i)=>'<section class="main-print-page"><div class="main-print-content" data-page="'+i+'">'+clone.outerHTML+'</div></section>').join('');
+ const pages=Array.from({length:wanted},(_,i)=>'<section class="main-print-page"><div class="main-print-content" data-page="'+i+'">'+clone.outerHTML+'</div><div class="main-print-signature">توقيع: <span></span></div></section>').join('');
  const css=`
  *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#172536;font-family:Arial,Tahoma,sans-serif;direction:rtl}
  @page{size:${landscape?'A4 landscape':'A4 portrait'};margin:7mm}
- .main-print-page{position:relative;width:${pageW}px;height:${pageH}px;min-height:${pageH}px;max-height:${pageH}px;overflow:hidden;padding:28px;background:#fff;break-after:page;page-break-after:always}
+ .main-print-page{position:relative;width:${pageW}px;height:${pageH}px;min-height:${pageH}px;max-height:${pageH}px;overflow:hidden;padding:28px 28px 78px;background:#fff;break-after:page;page-break-after:always}
+ .main-print-signature{position:absolute;z-index:10;bottom:22px;left:34px;display:flex;align-items:center;gap:8px;color:#222!important;font:12px Arial,Tahoma,sans-serif;white-space:nowrap;background:#fff!important}
+ .main-print-signature span{display:inline-block;width:105px;height:17px;border-bottom:1px solid #555}
  .main-print-page:last-child{break-after:auto;page-break-after:auto}
  .main-print-content{width:${pageW-56}px;transform-origin:top right;color:#172536!important}
  .main-print-content h1,.main-print-content h2,.main-print-content h3{background:#0b3154!important;color:#fff!important;border-radius:7px!important;padding:8px 10px!important;text-align:center!important}
@@ -1205,7 +1215,7 @@ function buildMainPrintHtml(sourceNode,{pageCount=1,orientation='portrait'}={}){
 function applyMainPrintLayout(doc,pageCount,orientation='portrait'){
  const landscape=orientation==='landscape',pageW=landscape?1123:794,pageH=landscape?794:1123,pages=Array.from(doc.querySelectorAll('.main-print-page'));
  if(!pages.length)throw new Error('لم يتم العثور على صفحات التقرير.');
- const first=pages[0].querySelector('.main-print-content'),naturalHeight=Math.max(first.scrollHeight,first.getBoundingClientRect().height,1),scale=Math.min(1,(pageH*pageCount)/naturalHeight);
+ const first=pages[0].querySelector('.main-print-content'),naturalHeight=Math.max(first.scrollHeight,first.getBoundingClientRect().height,1),scale=Math.min(1,((pageH-78)*pageCount)/naturalHeight);
  pages.forEach((page,i)=>{const content=page.querySelector('.main-print-content');content.style.width=((pageW-56)/scale)+'px';content.style.zoom=String(scale);content.style.marginTop=(-i*pageH/scale)+'px';page.style.width=pageW+'px';page.style.height=pageH+'px';page.style.minHeight=pageH+'px';page.style.maxHeight=pageH+'px';page.style.padding='28px';page.style.margin='0'});
  return pages;
 }
