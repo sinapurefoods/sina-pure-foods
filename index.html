@@ -950,55 +950,7 @@ button:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input
   .page-print-header small { text-align:center!important; direction:rtl!important; }
   #main table, #main th, #main td { text-align:center!important; }
 }
-</style>
-<style>
-
-/* Approved palette — coordinated deep violet, purple and amber */
-:root{color-scheme:dark;--bg:#160D35;--c:#21143F;--surface2:#2D1A55;--t:#F7F4FF;--m:#C7BBDD;--b:#49336F;--g:#7021B5;--gd:#3B176F;--au:#FFA52E;--gold:#FFC15A;--r:#FF777F}
-html,body{background:#160D35!important;color:#F7F4FF!important}
-body{background:radial-gradient(ellipse at 82% -8%,rgba(139,43,255,.25),transparent 40%),radial-gradient(ellipse at 0% 100%,rgba(112,33,181,.20),transparent 42%),#160D35!important}
-.top{background:linear-gradient(110deg,#100820 0%,#32105C 58%,#160D35 100%)!important;border-bottom:1px solid #8B2BFF!important}
-nav{background:linear-gradient(180deg,#100820,#21103F 70%,#32105C)!important;border-color:#49336F!important}
-nav a{color:#E8DFFF!important}
-nav a.on{background:linear-gradient(120deg,#8B2BFF,#7021B5)!important;color:#fff!important;border-color:#B77BFF!important}
-#main h1,#main h2,#main h3,#main h4{color:#F2E9FF!important}
-#main .card,#main .st,#main .pc,#main .analytics-card,.hero,.person-profile,.person-history{background:linear-gradient(145deg,#2A1850,#1B1038)!important;border:1px solid #56347E!important;color:#F7F4FF!important}
-#main .st{border-top:2px solid #FFA52E!important}
-#main .st small,#main .row small,#main label{color:#C7BBDD!important}
-#main .st b,#main [data-v],.analytics-total b{color:#FFC15A!important}
-#main .btn{background:linear-gradient(135deg,#7021B5,#4D1688)!important;border:1px solid #A45AE8!important;color:#fff!important}
-#main .btn.au,#main .btn.primary{background:linear-gradient(135deg,#FFA52E,#D87912)!important;border-color:#FFC15A!important;color:#24152B!important}
-#main input,#main select,#main textarea{background:#160D35!important;color:#fff!important;border-color:#62438B!important}
-#main input:focus,#main select:focus,#main textarea:focus{outline-color:#FFA52E!important;border-color:#FFA52E!important}
-#main th{background:#4D207D!important;color:#fff!important}
-#main td{color:#F7F4FF!important;border-color:#49336F!important}
-#main tr:nth-child(even) td{background:rgba(139,43,255,.08)!important}
-#main .hd{background:linear-gradient(120deg,#32105C,#7021B5)!important;border-color:#FFA52E!important}
-#main .person-balance{background:linear-gradient(135deg,#FFA52E,#D87912)!important;color:#24152B!important}
-#main .analytics-total{background:#321A50!important;border-color:#FFA52E!important}
-#main .analytics-total small{color:#E8DFFF!important}
-#main .analytics-legend{color:#E8DFFF!important}
-#main .row{border-color:#49336F!important}
-
-</style>
-
-<style id="sina-purple-theme-final">
-/* Final enforced palette for the main ledger */
-:root{color-scheme:dark!important;--bg:#160D35!important;--c:#21143F!important;--t:#F7F4FF!important;--m:#C7BBDD!important;--b:#49336F!important;--g:#7021B5!important;--gd:#3B176F!important;--au:#FFA52E!important;--r:#FF777F!important}
-body,#main{background-color:#160D35!important;color:#F7F4FF!important}
-#main .card,#main .st,#main .pc,#main .analytics-card,#main .person-profile,#main .person-history,#main .hero{background:linear-gradient(145deg,#2A1850,#1B1038)!important;border-color:#56347E!important;color:#F7F4FF!important}
-#main .btn{background:linear-gradient(135deg,#7021B5,#4D1688)!important;border:1px solid #A45AE8!important;color:#fff!important}
-#main .btn.au,#main .btn.primary{background:linear-gradient(135deg,#FFA52E,#D87912)!important;border-color:#FFC15A!important;color:#24152B!important}
-#main input,#main select,#main textarea{background:#160D35!important;color:#F7F4FF!important;border-color:#62438B!important}
-#main th{background:#4D207D!important;color:#fff!important}
-#main td{color:#F7F4FF!important;border-color:#49336F!important}
-#main .hd{background:linear-gradient(120deg,#32105C,#7021B5)!important;border-color:#FFA52E!important;color:#fff!important}
-#main h1,#main h2,#main h3,#main h4{color:#F2E9FF!important}
-#main .st b,#main [data-v],#main .analytics-total b{color:#FFC15A!important}
-#main .person-balance{background:linear-gradient(135deg,#FFA52E,#D87912)!important;color:#24152B!important}
-#main .row{border-color:#49336F!important}
-</style>
-</head><body>
+</style></head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
 <div class="top"><button class="menu" onclick="nav.classList.toggle('o')" aria-label="القائمة">☰</button><b>SINA PURE FOODS</b><span>دفتر حسابات تجارة وتصنيع الخرشوف</span><em id="sy" class="sy">📴 غير متصل</em><button id="installApp" class="install-app" style="font-size:12px;line-height:1.3" hidden>＋ تثبيت التطبيق</button></div><script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <div id="splash"><img alt="Sina Pure Foods"><i></i><p>Natural Quality … Better Life</p></div><nav id="nav"></nav><main id="main" class="pre"></main>
@@ -2185,7 +2137,7 @@ if (installControl) installControl.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { if (installControl) installControl.hidden = true; });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js', {scope:'./', updateViaCache:'none'}).then(reg => reg.update().catch(()=>{})).catch(err => console.warn('PWA service worker:', err)));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('PWA service worker:', err)));
 }
 </script>
 </body></html>
