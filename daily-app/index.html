@@ -107,7 +107,36 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 #reportTables .report-table th{background:#fff0c8;color:#111}
 #reportTables .report-table tfoot td{background:#ffdf82;color:#111;font-weight:800}
 #reportTables .empty-report{display:none}
-</style></head>
+</style>
+<style id="daily-purple-gold-theme">
+@media screen{
+:root{color-scheme:dark;--bg:#160D35;--panel:#21143F;--panel2:#2B1950;--line:#7046A0;--mint:#FFA52E;--txt:#FFFFFF;--muted:#D2C5E8;--red:#FF7777}
+body{background:radial-gradient(circle at 90% 0%,#351568 0,transparent 42%),#160D35!important;color:#fff!important}
+.card{background:linear-gradient(145deg,#261747,#1B1035)!important;border:1px solid #583681!important;box-shadow:0 10px 30px #0005!important}
+h2,.brand{color:#fff!important}
+.sub,label,.hint,.metric small,.entry small{color:#D2C5E8!important}
+.pill{border-color:#8B2BFF!important;color:#FFA52E!important;background:#21143F!important}
+.install-btn{border:1px solid #FFA52E!important;background:linear-gradient(135deg,#7021B5,#4B167F)!important;color:#fff!important}
+.metric{background:#2A1948!important;border:1px solid #69429A!important}
+input,select,textarea{background:#180F30!important;border:1px solid #69429A!important;color:#fff!important}
+input:focus,select:focus,textarea:focus{border-color:#FFA52E!important;box-shadow:0 0 0 2px #FFA52E33!important}
+.btn{background:linear-gradient(135deg,#8B2BFF,#6020A8)!important;border:1px solid #B47BFF!important;color:#fff!important}
+.btn.secondary{background:#2A1948!important;border:1px solid #FFA52E!important;color:#fff!important}
+.home-tile{background:linear-gradient(145deg,#38205D,#241440)!important;border:1.5px solid #8B2BFF!important;color:#fff!important;box-shadow:inset 0 0 0 1px #ffffff0a,0 5px 16px #0003!important}
+.home-tile:active{background:linear-gradient(145deg,#4A2679,#2D1850)!important;border-color:#FFA52E!important}
+.entry{border-bottom-color:#563778!important}
+.status{color:#FFA52E!important}
+.report-table th{background:#38205D!important;color:#fff!important;border-color:#7046A0!important}
+.report-table td{background:#21143F!important;color:#fff!important;border-color:#563778!important}
+.report-table tbody tr:nth-child(even) td{background:#2A1948!important}
+.report-table tfoot td{background:#4B2870!important;color:#fff!important}
+.report-table .report-total{color:#FFA52E!important}
+#reportTables .daily-report-section{background:#21143F!important;border-color:#7046A0!important}
+#reportTables .daily-report-section h3{background:#38205D!important;color:#fff!important}
+#reportTables .report-table td.person-merged{background:#4B2870!important;color:#fff!important;border-color:#8B2BFF!important}
+}
+</style>
+</head>
 <body><main>
 <header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><div style="display:flex;align-items:center;gap:7px"><button type="button" class="install-btn" id="installBtn">⬇ تثبيت التطبيق</button><span class="pill" id="syncPill">غير متصل</span></div></header>
 <section class="card" id="authCard"><h2>تسجيل الدخول</h2><p class="hint">استخدم واحدًا من حسابات Google الأربعة المعتمدة في دفتر الحسابات الرئيسي.</p><button class="btn" id="login">الدخول بحساب Google</button><div class="status" id="authStatus">جارٍ تجهيز تسجيل الدخول…</div></section>
