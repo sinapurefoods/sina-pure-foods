@@ -988,6 +988,13 @@ nav a.on{background:linear-gradient(110deg,#8B2BFF,#7021B5)!important;color:#FFF
 #splash img{background:#21143F!important;border:1px solid #49336D;box-shadow:0 0 70px rgba(139,43,255,.32),0 0 32px rgba(255,165,46,.20)!important}
 #splash i{background:linear-gradient(90deg,transparent,#FFA52E,transparent)!important}
 #splash p{color:#FFA52E!important}
+/* Match Google sign-in screen to the purple-and-gold app theme */
+#authGate{background:radial-gradient(ellipse at 50% 20%,rgba(139,43,255,.28),transparent 52%),radial-gradient(ellipse at 50% 100%,rgba(255,165,46,.10),transparent 55%),#160D35!important;color:#FFF!important}
+#authGate .auth-card{background:linear-gradient(145deg,#2A194B,#21143F)!important;border:1px solid #49336D!important;border-top:4px solid #FFA52E!important;border-radius:24px!important;color:#FFF!important;box-shadow:0 22px 65px rgba(0,0,0,.38),0 0 34px rgba(139,43,255,.14)!important}
+#authGate .auth-card h1,#authGate h1{color:#FFA52E!important}
+#authGate .auth-card p,#authGate p{color:#D8CDEB!important}
+#authGate .auth-action{background:linear-gradient(135deg,#FFA52E,#D98216)!important;border:1px solid #FFD08A!important;color:#25143C!important;box-shadow:0 8px 22px rgba(255,165,46,.18)!important}
+#authGate .auth-status{color:#D8CDEB!important}
 </style>
 </head><body>
 <div id="authGate"><div class="auth-card"><img id="authLogo" alt="Sina Pure Foods"><h1>Sina Pure Foods</h1><p>دفتر الحسابات خاص بالشركة. سجّل الدخول باستخدام أحد حسابات Google المعتمدة للوصول إلى بيانات حسابك.</p><button class="auth-action" id="gateLogin" onclick="googleLogin()">الدخول باستخدام Google</button><div class="auth-status" id="gateStatus">جارٍ الاتصال بخدمة تسجيل الدخول…</div></div></div>
