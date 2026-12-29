@@ -107,7 +107,35 @@ label{display:block;font-size:13px;color:#c3d5de;margin:12px 0 6px}input,select,
 #reportTables .report-table th{background:#fff0c8;color:#111}
 #reportTables .report-table tfoot td{background:#ffdf82;color:#111;font-weight:800}
 #reportTables .empty-report{display:none}
-</style></head>
+</style>
+<style>
+
+/* Approved palette — coordinated deep violet, purple and amber */
+:root{color-scheme:dark;--bg:#160D35;--panel:#21143F;--panel2:#2D1A55;--line:#49336F;--mint:#C49AFF;--txt:#F7F4FF;--muted:#C7BBDD;--red:#FF777F}
+html,body{background:#160D35!important;color:#F7F4FF!important}
+body{background:radial-gradient(circle at 90% 0%,rgba(139,43,255,.25),transparent 40%),radial-gradient(circle at 0% 100%,rgba(112,33,181,.18),transparent 42%),#160D35!important}
+.card{background:linear-gradient(145deg,#2A1850,#1B1038)!important;border:1px solid #56347E!important;color:#F7F4FF!important}
+.metric{background:#160D35!important;border-color:#49336F!important}
+.metric b{color:#FFC15A!important}
+h2{color:#F2E9FF!important}
+label{color:#D9CBEF!important}
+input,select,textarea{background:#160D35!important;color:#F7F4FF!important;border-color:#62438B!important}
+input:focus,select:focus,textarea:focus{border-color:#FFA52E!important}
+.btn{background:linear-gradient(130deg,#7021B5,#4D1688)!important;border:1px solid #A45AE8!important;color:#fff!important}
+.btn.secondary{background:linear-gradient(130deg,#33204F,#21143F)!important;border-color:#62438B!important}
+.install-btn{background:#321A50!important;color:#fff!important;border-color:#8B2BFF!important}
+.home-tile{color:#fff!important;border-width:1px!important;box-shadow:0 8px 22px #0004!important}
+.home-tile:nth-child(4n+1){background:linear-gradient(135deg,#7021B5,#42166F)!important;border-color:#A45AE8!important}
+.home-tile:nth-child(4n+2){background:linear-gradient(135deg,#244EAB,#172D70)!important;border-color:#628EFF!important}
+.home-tile:nth-child(4n+3){background:linear-gradient(135deg,#A85C12,#6F350B)!important;border-color:#FFA52E!important}
+.home-tile:nth-child(4n){background:linear-gradient(135deg,#087B78,#124B61)!important;border-color:#43D5D0!important}
+.pill{color:#E3C8FF!important;border-color:#62438B!important}
+.sub,.hint,.entry small{color:#C7BBDD!important}
+.status{color:#FFC15A!important}
+.entry{border-color:#49336F!important}
+
+</style>
+</head>
 <body><main>
 <header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><div style="display:flex;align-items:center;gap:7px"><button type="button" class="install-btn" id="installBtn">⬇ تثبيت التطبيق</button><span class="pill" id="syncPill">غير متصل</span></div></header>
 <section class="card" id="authCard"><h2>تسجيل الدخول</h2><p class="hint">استخدم واحدًا من حسابات Google الأربعة المعتمدة في دفتر الحسابات الرئيسي.</p><button class="btn" id="login">الدخول بحساب Google</button><div class="status" id="authStatus">جارٍ تجهيز تسجيل الدخول…</div></section>
