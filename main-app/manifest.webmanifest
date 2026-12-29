@@ -1,0 +1,19 @@
+{
+  "id": "/sina-pure-foods/main-app/",
+  "name": "Sina Pure Foods | دفتر الحسابات",
+  "short_name": "دفتر الحساب",
+  "description": "الدفتر الأساسي لحسابات Sina Pure Foods",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/sina-pure-foods/main-app/",
+  "scope": "/sina-pure-foods/main-app/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#160D35",
+  "theme_color": "#160D35",
+  "icons": [
+    {"src": "../icons/icon-192.png?v=70", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "../icons/icon-512.png?v=70", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "../icons/icon-512-maskable.png?v=70", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
