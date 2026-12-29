@@ -2185,7 +2185,7 @@ if (installControl) installControl.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { if (installControl) installControl.hidden = true; });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('PWA service worker:', err)));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js', {scope:'./', updateViaCache:'none'}).then(reg => reg.update().catch(()=>{})).catch(err => console.warn('PWA service worker:', err)));
 }
 </script>
 </body></html>
