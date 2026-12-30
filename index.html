@@ -1255,7 +1255,7 @@ function stmt(sid,pi,mode='share'){
  <label>إلى تاريخ</label><input id="stmtTo" type="date" value="${today()}">
  <label>عدد صفحات الكشف</label><select id="stmtPageCount">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')}</select>
  <div class="bar" style="margin-top:14px"><button class="btn" id="makePdf">إنشاء ومشاركة PDF</button><button class="btn au" id="cancelStmt">إلغاء</button></div>
- <small style="display:block;color:var(--m);margin-top:8px">على الموبايل هتظهر قائمة المشاركة؛ اختار واتساب. لو المشاركة المباشرة غير مدعومة، هيتحمّل ملف PDF.</small></div>`;
+ <small style="display:block;color:var(--m);margin-top:8px">هيتجهز ملف PDF ويفتح نظام المشاركة. اختار واتساب ثم اختار الشخص المسجل رقمه. لو جهازك لا يدعم مشاركة الملفات، هيتحمّل PDF.</small></div>`;
  document.body.appendChild(m);
  m.querySelector('#cancelStmt').onclick=()=>m.remove();
  m.querySelector('#makePdf').onclick=async()=>{
@@ -1319,8 +1319,8 @@ function stmt(sid,pi,mode='share'){
    }else{
     const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
     if(mode==='whatsapp'){
-     downloadSinaBlob(blob,filename);
-     toast('تم تجهيز كشف PDF. افتح محادثة الشخص في واتساب وأرفق الملف الذي تم تنزيله.');
+     const waPhone=normalizeWhatsAppPhone(p.phone);
+     await shareMainPdf(blob,filename,'كشف حساب '+personName,'كشف حساب '+personName+' — رقم واتساب المسجل: +'+waPhone);
     }else{
      await shareMainPdf(blob,filename,'كشف حساب '+personName,`كشف حساب ${personName} من ${from} إلى ${to}`);
     }
@@ -1587,10 +1587,7 @@ function sharePersonWhatsApp(sid,pi){
  const s=S.find(x=>x.id===sid),p=s&&P(s).find(x=>x.id===pi);if(!p)return;
  const phone=normalizeWhatsAppPhone(p.phone);
  if(!phone||phone.length<10){alert('أضف رقم تليفون صحيح للشخص أولًا من زر تعديل رقم التليفون.');return}
- const waUrl='https://wa.me/'+phone+'?text='+encodeURIComponent('مرحبًا '+p.name+'، مرفق كشف حسابك من دفتر الحسابات.');
- const waWindow=window.open(waUrl,'_blank');
  stmt(sid,pi,'whatsapp');
- if(!waWindow)toast('اسمح بالنوافذ المنبثقة لفتح محادثة واتساب');
 }
 function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
