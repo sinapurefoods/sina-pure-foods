@@ -1318,12 +1318,7 @@ function stmt(sid,pi,mode='share'){
     await openMainPrintWindow(report,{pageCount,orientation:'portrait'});
    }else{
     const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
-    if(mode==='whatsapp'){
-     downloadSinaBlob(blob,filename);
-     toast('تم تنزيل كشف الحساب PDF. أرفقه في محادثة واتساب المفتوحة.');
-    }else{
-     await shareMainPdf(blob,filename,'كشف حساب '+personName,`كشف حساب ${personName} من ${from} إلى ${to}`);
-    }
+    await shareMainPdf(blob,filename,'كشف حساب '+personName,`كشف حساب ${personName} من ${from} إلى ${to}`);
    }
   }catch(err){alert(mode==='print'?'تعذر تجهيز ملف الطباعة. حاول مرة أخرى.':'تعذرت المشاركة المباشرة. جرّب تنزيل PDF ثم إرفاقه في واتساب.')}
   m.remove();
@@ -1447,15 +1442,14 @@ function addParty(s){
  m.innerHTML=`<div style="max-width:560px"><b>إضافة عدة حسابات ${esc(s.p)} مرة واحدة</b><p style="color:var(--m);font-size:13px;margin:8px 0">أضف اسم كل شخص ورقم تليفونه. الرقم هيتحفظ في حسابه لاستخدامه عند مشاركة كشف الحساب على واتساب.</p><div id="partyRows" style="display:grid;gap:9px"></div><button type="button" class="btn au" id="partyAddRow" style="width:100%;margin-top:12px">＋ إضافة شخص آخر</button><small id="partyCount" style="display:block;color:var(--m);margin-top:8px">عدد الحسابات: 0</small><div class="bar" style="margin-top:14px"><button type="button" class="btn" id="partySave" style="flex:1">حفظ كل الحسابات</button><button type="button" class="btn au" id="partyCancel">إلغاء</button></div></div>`;
  document.body.appendChild(m);
  const rows=m.querySelector('#partyRows'),count=m.querySelector('#partyCount'),saveButton=m.querySelector('#partySave');
- const addRow=(value='',phone='')=>{
-  const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.8fr) auto;gap:7px;align-items:center';
+ const addRow=(value='')=>{
+  const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center';
   const input=document.createElement('input');input.type='text';input.placeholder='اسم الشخص';input.value=value;input.autocomplete='off';input.setAttribute('aria-label','اسم الشخص');
-  const tel=document.createElement('input');tel.type='tel';tel.inputMode='tel';tel.placeholder='رقم الموبايل';tel.value=phone;tel.autocomplete='tel';tel.setAttribute('aria-label','رقم الموبايل');
   const remove=document.createElement('button');remove.type='button';remove.className='btn l';remove.textContent='حذف';
-  remove.onclick=()=>{if(rows.children.length===1){input.value='';tel.value='';input.focus();return}row.remove();updateCount()};
-  input.addEventListener('input',updateCount);row.append(input,tel,remove);rows.appendChild(row);updateCount();input.focus();
+  remove.onclick=()=>{if(rows.children.length===1){input.value='';input.focus();return}row.remove();updateCount()};
+  input.addEventListener('input',updateCount);row.append(input,remove);rows.appendChild(row);updateCount();input.focus();
  };
- const getPeople=()=>[...rows.children].map(row=>({name:row.querySelector('input[type="text"]').value.trim(),phone:row.querySelector('input[type="tel"]').value.trim()})).filter(x=>x.name);
+ const getPeople=()=>[...rows.children].map(row=>({name:row.querySelector('input[type="text"]').value.trim()})).filter(x=>x.name);
  function updateCount(){count.textContent='عدد الحسابات: '+getPeople().length}
  m.querySelector('#partyAddRow').onclick=()=>addRow();
  m.querySelector('#partyCancel').onclick=()=>m.remove();
@@ -1467,7 +1461,7 @@ function addParty(s){
   if(empty){alert('اكتب اسم كل شخص أو احذف الخانة الفارغة');empty.focus();return}
   saveButton.disabled=true;
   const people=P(s),base=Math.max(Date.now(),...people.map(x=>Number(x.id)||0))+1;
-  list.forEach((person,i)=>people.push({id:base+i,name:person.name,phone:person.phone,e:[]}));
+  list.forEach((person,i)=>people.push({id:base+i,name:person.name,e:[]}));
   m.remove();save();R();toast('تم إنشاء '+list.length+' حساب مستقل ✓');
  };
  addRow();
@@ -1570,28 +1564,6 @@ function barrelLedgerHTML(s,p){
  }
  return '<div class="card barrel-history"><h3>🛢️ سجل حساب البراميل</h3><div class="barrel-summary"><span>إجمالي '+(sales?'التسليم':'الاستلام')+': <b>'+fm(sales?totals.out:totals.received)+'</b></span><span>إجمالي '+(sales?'الاستلام من العميل':'اللي رجّعناه للمورد')+': <b>'+fm(sales?totals.inside:totals.returned)+'</b></span><span>الرصيد: <b class="net-value">'+fm(Math.abs(totals.balance))+'</b></span></div><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>التاريخ</th><th>'+(sales?'سلّمنا للعميل':'استلمنا من المورد')+'</th><th>'+(sales?'استلمنا من العميل':'رجّعنا للمورد')+'</th><th>الرصيد بعد الحركة</th><th>'+(sales?'المصدر / الإجراءات':'إجراءات')+'</th></tr></thead><tbody>'+(body||'<tr><td colspan="5" class="ledger-empty">لا توجد حركات براميل حتى الآن</td></tr>')+'</tbody></table></div></div>';
 }
-function normalizeWhatsAppPhone(value){
- let n=String(value||'').replace(/[^0-9]/g,'');
- if(n.startsWith('00'))n=n.slice(2);
- if(n.startsWith('0'))n='20'+n.slice(1);
- return n;
-}
-function editPersonPhone(sid,pi){
- const s=S.find(x=>x.id===sid),p=s&&P(s).find(x=>x.id===pi);if(!p)return;
- const m=document.createElement('div');m.className='md';
- m.innerHTML='<div><b>رقم تليفون '+esc(p.name)+'</b><label>رقم الموبايل (مثال مصر: 01xxxxxxxxx أو 2010xxxxxxxx)</label><input id="personPhoneEdit" type="tel" inputmode="tel" value="'+esc(p.phone||'')+'" placeholder="01xxxxxxxxx"><div class="bar" style="margin-top:14px"><button class="btn" id="personPhoneSave">حفظ الرقم</button><button class="btn au" id="personPhoneCancel">إلغاء</button></div></div>';
- document.body.appendChild(m);m.querySelector('#personPhoneCancel').onclick=()=>m.remove();
- m.querySelector('#personPhoneSave').onclick=()=>{p.phone=m.querySelector('#personPhoneEdit').value.trim();m.remove();save();R();toast('تم حفظ رقم التليفون')};
-}
-function sharePersonWhatsApp(sid,pi){
- const s=S.find(x=>x.id===sid),p=s&&P(s).find(x=>x.id===pi);if(!p)return;
- const phone=normalizeWhatsAppPhone(p.phone);
- if(!phone||phone.length<10){alert('أضف رقم تليفون صحيح للشخص أولًا من زر تعديل رقم التليفون.');return}
- const waUrl='https://wa.me/'+phone+'?text='+encodeURIComponent('مرحبًا '+(p.name||'')+'، هبعتلك كشف حسابك.');
- const waWindow=window.open(waUrl,'_blank');
- if(!waWindow){alert('اسمح بالنوافذ المنبثقة لفتح واتساب مباشرة.');return}
- stmt(sid,pi,'whatsapp');
-}
 function detail(s,p){
  const x=tot(s,p),lbl=s.in?'ليك عنده':'ليه عندك';
  const es=p.e.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -1620,7 +1592,7 @@ function detail(s,p){
  <section class="person-profile">
    <div class="person-head">
     <div class="person-avatar">${esc(p.name).trim().slice(0,1)||'؟'}</div>
-    <div class="person-identity"><small>${esc(s.p||s.n)}</small><b>${esc(p.name)}</b><span>ملف الحساب الشخصي</span><span style="font-size:14px;color:#d9e7dd">📞 ${p.phone?esc(p.phone):'لم يُسجل رقم تليفون'}</span></div>
+    <div class="person-identity"><small>${esc(s.p||s.n)}</small><b>${esc(p.name)}</b><span>ملف الحساب الشخصي</span></div>
    </div>
    <div class="person-metrics">
     ${s.id==='gear'?`
@@ -1657,8 +1629,6 @@ function detail(s,p){
    `:`<button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>`}
    <button class="btn" onclick="addAccountBatch(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">＋ إضافة مجموعة كاملة</button>
    ${s.id==='sales'?`<button class="btn au" onclick="addSalesBarrelMovement(P(S.find(x=>x.id=='sales')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل</button>`:s.id==='buy'?`<button class="btn au" onclick="addPurchaseBarrelMovement(P(S.find(x=>x.id=='buy')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل مع المورد</button>`:''}
-   <button class="btn" onclick="editPersonPhone('${s.id}',${p.id})">📞 تعديل رقم التليفون</button>
-   <button class="btn au" onclick="sharePersonWhatsApp('${s.id}',${p.id})">📲 إرسال كشف الحساب على واتساب</button>
    <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
    <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
   </div>
