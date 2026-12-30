@@ -2043,7 +2043,6 @@ async function chooseSinaBackupFolder(){
   await SinaFolderBackup.put(h);
   const ok=await SinaFolderBackup.write(window.__sinaBackupData||db);
   if(!ok)throw Error('تعذر إنشاء ملف النسخة داخل المجلد.');
-  toast('تم حفظ النسخة');
  }catch(e){if(e.name!=='AbortError')alert(e.message||'تعذر اختيار مجلد النسخة.')}
 }
 
