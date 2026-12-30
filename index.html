@@ -2120,24 +2120,26 @@ function buildSinaReadOnlyArchive(data){
   const snapshot=JSON.stringify(data||db);
   const safeSnapshot=snapshot.replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
   let html=document.documentElement.outerHTML;
-  const dataScript='<script>window.__SINA_ARCHIVE_DATA__='+safeSnapshot+';<\/script>';
-  html=html.replace('<script>\nconst LOGO=',dataScript+'<script>\nconst LOGO=');
+  const inject=/((?:<script>)\\s*const LOGO=)/;
+  if(!inject.test(html))throw Error('تعذر تضمين بيانات الدفتر في الأرشيف.');
+  html=html.replace(inject,'<script>window.__SINA_ARCHIVE_DATA__='+safeSnapshot+';<\\/script>$1');
+  if(!html.includes('let db={d:{},pr:{}},cur='))throw Error('تعذر تجهيز قاعدة بيانات الأرشيف.');
   html=html.replace('let db={d:{},pr:{}},cur=','let db=window.__SINA_ARCHIVE_DATA__||{d:{},pr:{}},cur=');
-  const modulePattern=/<script type="module">[\s\S]*?<\/script>/;
-  const readonlyBootstrap='<script>(function(){document.body.classList.remove("auth-locked");document.body.classList.add("sina-archive-readonly");var gate=document.getElementById("authGate");if(gate)gate.remove();var st=document.createElement("style");st.textContent=".sina-archive-readonly .archive-export-btn{display:none!important}.sina-archive-readonly input,.sina-archive-readonly select,.sina-archive-readonly textarea{pointer-events:none!important;user-select:text!important}.sina-archive-readonly button:not(.print-allowed),.sina-archive-readonly [role=button]{cursor:default}.sina-archive-readonly .md{display:none!important}";document.head.appendChild(st);var blocked=/\\b(add|save|edit|del|remove|stop|restore|upload|delete|revoke|confirm|apply|submit|adjust|record|create)[A-Za-z_$]*/i;document.addEventListener("click",function(e){var el=e.target.closest("[onclick]");if(!el)return;var code=el.getAttribute("onclick")||"";if(blocked.test(code)){e.preventDefault();e.stopImmediatePropagation();alert("هذه نسخة أرشيف للعرض والطباعة فقط.");}},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation();},true);document.querySelectorAll("input,select,textarea").forEach(function(x){x.readOnly=true;x.disabled=true;});var badge=document.createElement("div");badge.textContent="نسخة أرشيف — عرض وطباعة فقط";badge.style.cssText="position:fixed;z-index:99999;bottom:8px;left:8px;background:#183b29;color:#fff;padding:7px 11px;border-radius:9px;font:12px system-ui;box-shadow:0 2px 8px #0004";document.body.appendChild(badge);})();<\/script>';
-  if(!modulePattern.test(html))throw Error("تعذر تجهيز وضع الأرشيف.");
-  html=html.replace(modulePattern,readonlyBootstrap);
-  html=html.replace('</body>','<script>window.firebaseSave=window.firebaseSyncNow=window.firebaseLogin=window.firebaseLogout=function(){return false};<\/script></body>');
+  const firebaseModule=/<script type="module">\\s*import \\{initializeApp\\}[\\s\\S]*?<\\/script>/;
+  if(!firebaseModule.test(html))throw Error('تعذر فصل تسجيل الدخول عن نسخة الأرشيف.');
+  html=html.replace(firebaseModule,'<script>window.__SINA_ARCHIVE_MODE__=true;<\\/script>');
+  const readonlyBootstrap='<script>(function(){document.body.classList.remove("auth-locked");document.body.classList.add("sina-archive-readonly");var gate=document.getElementById("authGate");if(gate)gate.remove();var st=document.createElement("style");st.textContent=".sina-archive-readonly button:not(.print-allowed){cursor:default}.sina-archive-readonly .archive-export-btn{display:none!important}";document.head.appendChild(st);var blocked=/\\b(add|save|edit|del|remove|stop|restore|upload|delete|revoke|confirm|apply|submit|adjust|record|create)[A-Za-z_$]*/i;document.addEventListener("click",function(e){var el=e.target.closest("[onclick]");if(!el)return;var code=el.getAttribute("onclick")||"";if(blocked.test(code)){e.preventDefault();e.stopImmediatePropagation();alert("هذه نسخة أرشيف للعرض والطباعة فقط.");}},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation();},true);var badge=document.createElement("div");badge.textContent="نسخة أرشيف — عرض وطباعة فقط";badge.style.cssText="position:fixed;z-index:99999;bottom:8px;left:8px;background:#183b29;color:#fff;padding:7px 11px;border-radius:9px;font:12px system-ui;box-shadow:0 2px 8px #0004";document.body.appendChild(badge);})();<\\/script>';
+  html=html.replace('</body>',readonlyBootstrap+'</body>');
   return html;
  }catch(e){console.error(e);throw e}
 }
 
-
 const SinaArchiveFile={
+ queue:Promise.resolve(),
  async openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('sina-readonly-archive-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('handles');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
  async put(h){const d=await this.openDB();return new Promise((ok,no)=>{const t=d.transaction('handles','readwrite');t.objectStore('handles').put(h,'folder');t.oncomplete=ok;t.onerror=()=>no(t.error)})},
  async get(){const d=await this.openDB();return new Promise((ok,no)=>{const r=d.transaction('handles').objectStore('handles').get('folder');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)})},
- async write(data){try{const h=await this.get();if(!h)return;const p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')return;const f=await h.getFileHandle('Sina-Pure-Foods-ReadOnly-Archive.html',{create:true});const w=await f.createWritable();await w.write(buildSinaReadOnlyArchive(data));await w.close();}catch(e){console.warn('Read-only archive update:',e)}}
+ async write(data){this.queue=this.queue.then(async()=>{const h=await this.get();if(!h)return false;let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'){console.warn('Archive folder permission is not granted; reopen Backup and set up auto-update again.');return false}const f=await h.getFileHandle('Sina-Pure-Foods-ReadOnly-Archive.html',{create:true});const w=await f.createWritable();await w.write(buildSinaReadOnlyArchive(data));await w.close();return true}).catch(e=>{console.warn('Read-only archive update failed:',e);return false});return this.queue}
 };
 async function chooseSinaArchiveFolder(){
  try{
