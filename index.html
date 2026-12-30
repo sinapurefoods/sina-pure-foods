@@ -1319,8 +1319,8 @@ function stmt(sid,pi,mode='share'){
    }else{
     const blob=await buildMainPdfBlob(report,{pageCount,orientation:'portrait',filename});
     if(mode==='whatsapp'){
-     const waPhone=normalizeWhatsAppPhone(p.phone);
-     await shareMainPdf(blob,filename,'كشف حساب '+personName,'كشف حساب '+personName+' — رقم واتساب المسجل: +'+waPhone);
+     downloadSinaBlob(blob,filename);
+     toast('تم تنزيل كشف الحساب PDF. أرفقه في محادثة واتساب المفتوحة.');
     }else{
      await shareMainPdf(blob,filename,'كشف حساب '+personName,`كشف حساب ${personName} من ${from} إلى ${to}`);
     }
@@ -1587,6 +1587,9 @@ function sharePersonWhatsApp(sid,pi){
  const s=S.find(x=>x.id===sid),p=s&&P(s).find(x=>x.id===pi);if(!p)return;
  const phone=normalizeWhatsAppPhone(p.phone);
  if(!phone||phone.length<10){alert('أضف رقم تليفون صحيح للشخص أولًا من زر تعديل رقم التليفون.');return}
+ const waUrl='https://wa.me/'+phone+'?text='+encodeURIComponent('مرحبًا '+(p.name||'')+'، هبعتلك كشف حسابك.');
+ const waWindow=window.open(waUrl,'_blank');
+ if(!waWindow){alert('اسمح بالنوافذ المنبثقة لفتح واتساب مباشرة.');return}
  stmt(sid,pi,'whatsapp');
 }
 function detail(s,p){
