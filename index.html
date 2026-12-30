@@ -2017,7 +2017,7 @@ const SinaFolderBackup = {
   copy.querySelectorAll('#authGate').forEach(x=>x.remove());
   let html='<!doctype html>\\n'+copy.outerHTML;
   const safe=JSON.stringify(JSON.stringify(data)).replace(/</g,'\\\\u003c');
-  const boot='<script>try{db=JSON.parse('+safe+');document.body.classList.remove("auth-locked");document.body.classList.add("viewer-mode","sina-readonly-archive");R();pg();}catch(e){console.error("Archive load failed",e);}</'+'script>';
+  const boot='<script>try{db=JSON.parse('+safe+');document.body.classList.remove("auth-locked");document.body.classList.add("viewer-mode","sina-readonly-archive");window.toast=()=>{};document.querySelectorAll(".toast").forEach(x=>x.remove());R();pg();document.querySelectorAll(".toast").forEach(x=>x.remove());}catch(e){console.error("Archive load failed",e);}</'+'script>';
   const at=html.toLowerCase().lastIndexOf('</body>');
   html=at>=0?html.slice(0,at)+boot+html.slice(at):html+boot;
   return html;
