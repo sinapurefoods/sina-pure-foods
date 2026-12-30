@@ -2011,6 +2011,8 @@ const SinaFolderBackup = {
  async get(){const db=await this.openDB();return new Promise((ok,no)=>{const r=db.transaction('handles').objectStore('handles').get('folder');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)})},
  async buildArchive(data){
   const copy=document.documentElement.cloneNode(true);
+  // Notifications are temporary UI and must never be embedded in the standalone archive.
+  copy.querySelectorAll('.toast').forEach(x=>x.remove());
   copy.querySelectorAll('script[type="module"]').forEach(x=>x.remove());
   copy.querySelectorAll('#authGate').forEach(x=>x.remove());
   let html='<!doctype html>\\n'+copy.outerHTML;
