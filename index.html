@@ -2128,7 +2128,7 @@ function buildSinaReadOnlyArchive(data){
   const firebaseModule=/<script type="module">\s*import \{initializeApp\}[\s\S]*?<\/script>/;
   if(!firebaseModule.test(html))throw Error('تعذر فصل تسجيل الدخول عن نسخة الأرشيف.');
   html=html.replace(firebaseModule,'<script>window.__SINA_ARCHIVE_MODE__=true;<\/script>');
-  const readonlyBootstrap='<script>(function(){document.body.classList.remove("auth-locked");document.body.classList.add("sina-archive-readonly");var gate=document.getElementById("authGate");if(gate)gate.remove();var st=document.createElement("style");st.textContent=".sina-archive-readonly button:not(.print-allowed){cursor:default}.sina-archive-readonly .archive-export-btn{display:none!important}";document.head.appendChild(st);var blocked=/\\b(add|save|edit|del|remove|stop|restore|upload|delete|revoke|confirm|apply|submit|adjust|record|create)[A-Za-z_$]*/i;document.addEventListener("click",function(e){var el=e.target.closest("[onclick]");if(!el)return;var code=el.getAttribute("onclick")||"";if(blocked.test(code)){e.preventDefault();e.stopImmediatePropagation();alert("هذه نسخة أرشيف للعرض والطباعة فقط.");}},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation();},true);var badge=document.createElement("div");badge.textContent="نسخة أرشيف — عرض وطباعة فقط";badge.style.cssText="position:fixed;z-index:99999;bottom:8px;left:8px;background:#183b29;color:#fff;padding:7px 11px;border-radius:9px;font:12px system-ui;box-shadow:0 2px 8px #0004";document.body.appendChild(badge);})();<\/script>';
+  const readonlyBootstrap='<script>(function(){document.body.classList.remove("auth-locked");document.body.classList.add("sina-archive-readonly");var gate=document.getElementById("authGate");if(gate)gate.remove();var st=document.createElement("style");st.textContent=".sina-archive-readonly button:not(.print-allowed){cursor:default}.sina-archive-readonly .archive-export-btn{display:none!important}";document.head.appendChild(st);var blocked=/\\b(add|save|edit|del|remove|stop|restore|upload|delete|revoke|confirm|apply|submit|adjust|record|create)[A-Za-z_$]*/i;["click","change","input"].forEach(function(type){document.addEventListener(type,function(e){var el=e.target.closest("[onclick],[onchange],[oninput]");if(!el)return;var code=["onclick","onchange","oninput"].map(function(a){return el.getAttribute(a)||""}).join(";");if(blocked.test(code)){e.preventDefault();e.stopImmediatePropagation();alert("هذه نسخة أرشيف للعرض والطباعة فقط.");}},true)});document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation();},true);var badge=document.createElement("div");badge.textContent="نسخة أرشيف — عرض وطباعة فقط";badge.style.cssText="position:fixed;z-index:99999;bottom:8px;left:8px;background:#183b29;color:#fff;padding:7px 11px;border-radius:9px;font:12px system-ui;box-shadow:0 2px 8px #0004";document.body.appendChild(badge);})();<\/script>';
   html=html.replace('</body>',readonlyBootstrap+'</body>');
   return html;
  }catch(e){console.error(e);throw e}
@@ -2147,8 +2147,9 @@ async function chooseSinaArchiveFolder(){
   const h=await window.showDirectoryPicker({mode:'readwrite'});await SinaArchiveFile.put(h);
   let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});
   if(p!=='granted')throw Error('لم يتم منح صلاحية الكتابة للمجلد.');
-  await SinaArchiveFile.write(window.__sinaBackupData||db);
-  alert('تم إعداد ملف الأرشيف. سيتم تحديثه تلقائيًا بعد كل حفظ للدفتر ما دامت صلاحية المجلد متاحة.');
+  const written=await SinaArchiveFile.write(window.__sinaBackupData||db);
+  if(!written)throw Error('تم اختيار المجلد لكن تعذرت كتابة ملف الأرشيف. أعد منح صلاحية الكتابة ثم حاول مرة أخرى.');
+  alert('تم إعداد ملف الأرشيف وتحديثه الآن. سيُحدّث بعد كل حفظ ما دامت صلاحية المجلد متاحة.');
  }catch(e){if(e.name!=='AbortError')alert(e.message||'تعذر إعداد ملف الأرشيف.')}
 }
 function downloadSinaReadOnlyArchive(){
