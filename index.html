@@ -2114,9 +2114,9 @@ function inventoryAdjustForm(){
  const m=document.createElement('div');m.className='md';m.innerHTML='<div><b>تسوية المخزون / الجرد</b><label>الصنف</label><select id="adjType">'+[...new Set([...(S.find(x=>x.id==='buy').f.find(f=>f.k==='type').o),...(S.find(x=>x.id==='sales').f.find(f=>f.k==='type').o)])].map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><label>الدرجة</label><select id="adjGrade"><option>درجة أولى</option><option>درجة ثانية</option></select><label>فرق الجرد بالكيلو (زيادة موجب / عجز سالب)</label><input id="adjQty" type="number" step="any" value="0"><label>قيمة تكلفة الفرق (اختياري)</label><input id="adjValue" type="number" min="0" step="any" value="0"><label>ملاحظة</label><input id="adjNote"><div class="bar"><button class="btn" id="adjSave">حفظ التسوية</button><button class="btn au" id="adjCancel">إلغاء</button></div></div>';document.body.appendChild(m);m.querySelector('#adjCancel').onclick=()=>m.remove();m.querySelector('#adjSave').onclick=()=>{const type=m.querySelector('#adjType').value,grade=m.querySelector('#adjGrade').value,qty=Number(m.querySelector('#adjQty').value),value=Number(m.querySelector('#adjValue').value);if(!Number.isFinite(qty)||!Number.isFinite(value)||value<0||qty===0){alert('أدخل فرق جرد صحيحًا');return}db.inventoryAdjustments=db.inventoryAdjustments||[];db.inventoryAdjustments.push({id:Date.now(),date:today(),type,grade,qty,value,note:m.querySelector('#adjNote').value});m.remove();save();R();toast('تم حفظ تسوية المخزون')};
 }
 
-function downloadSinaReadOnlyArchive(){
+function buildSinaReadOnlyArchive(data){
  try{
-  const snapshot=JSON.stringify(db);
+  const snapshot=JSON.stringify(data||db);
   const safeSnapshot=snapshot.replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
   let html=document.documentElement.outerHTML;
   const dataScript='<script>window.__SINA_ARCHIVE_DATA__='+safeSnapshot+';<\/script>';
@@ -2127,12 +2127,33 @@ function downloadSinaReadOnlyArchive(){
   if(!modulePattern.test(html))throw Error("تعذر تجهيز وضع الأرشيف.");
   html=html.replace(modulePattern,readonlyBootstrap);
   html=html.replace('</body>','<script>window.firebaseSave=window.firebaseSyncNow=window.firebaseLogin=window.firebaseLogout=function(){return false};<\/script></body>');
-  const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='Sina-Pure-Foods-ReadOnly-Archive-'+today()+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
- }catch(e){console.error(e);alert('تعذر إنشاء نسخة الأرشيف: '+(e.message||'خطأ غير معروف'))}
+  return html;
+ }catch(e){console.error(e);throw e}
 }
 
-function R(){nv();$('main').innerHTML=cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button><button class="btn archive-export-btn" type="button" onclick="downloadSinaReadOnlyArchive()">📦 إنشاء نسخة أرشيف للعرض فقط</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
+
+const SinaArchiveFile={
+ async openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('sina-readonly-archive-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('handles');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+ async put(h){const d=await this.openDB();return new Promise((ok,no)=>{const t=d.transaction('handles','readwrite');t.objectStore('handles').put(h,'folder');t.oncomplete=ok;t.onerror=()=>no(t.error)})},
+ async get(){const d=await this.openDB();return new Promise((ok,no)=>{const r=d.transaction('handles').objectStore('handles').get('folder');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)})},
+ async write(data){try{const h=await this.get();if(!h)return;const p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')return;const f=await h.getFileHandle('Sina-Pure-Foods-ReadOnly-Archive.html',{create:true});const w=await f.createWritable();await w.write(buildSinaReadOnlyArchive(data));await w.close();}catch(e){console.warn('Read-only archive update:',e)}}
+};
+async function chooseSinaArchiveFolder(){
+ try{
+  if(!window.showDirectoryPicker)throw Error('المتصفح لا يدعم الحفظ التلقائي لملف HTML. استخدم زر تنزيل نسخة الأرشيف يدويًا.');
+  const h=await window.showDirectoryPicker({mode:'readwrite'});await SinaArchiveFile.put(h);
+  let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});
+  if(p!=='granted')throw Error('لم يتم منح صلاحية الكتابة للمجلد.');
+  await SinaArchiveFile.write(window.__sinaBackupData||db);
+  alert('تم إعداد ملف الأرشيف. سيتم تحديثه تلقائيًا بعد كل حفظ للدفتر ما دامت صلاحية المجلد متاحة.');
+ }catch(e){if(e.name!=='AbortError')alert(e.message||'تعذر إعداد ملف الأرشيف.')}
+}
+function downloadSinaReadOnlyArchive(){
+ try{const html=buildSinaReadOnlyArchive(db),blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Sina-Pure-Foods-ReadOnly-Archive-'+today()+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+ catch(e){console.error(e);alert('تعذر إنشاء نسخة الأرشيف: '+(e.message||'خطأ غير معروف'))}
+}
+
+function R(){nv();$('main').innerHTML=cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button><button class="btn archive-export-btn" type="button" onclick="downloadSinaReadOnlyArchive()">📦 تنزيل نسخة الأرشيف</button><button class="btn archive-export-btn" type="button" onclick="chooseSinaArchiveFolder()">🔄 إعداد تحديث الأرشيف تلقائيًا</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
@@ -2180,7 +2201,7 @@ try{
  window.firebaseLogin=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});status('جارٍ فتح حسابات Google…');try{await signInWithPopup(auth,p)}catch(e){console.error('Google sign-in:',e);if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported','auth/operation-not-supported'].includes(e.code)){try{const q=new GoogleAuthProvider();q.setCustomParameters({prompt:'select_account'});await signInWithRedirect(auth,q);return}catch(x){e=x}}status('تعذر تسجيل الدخول: '+(e.code||e.message));alert('تعذر تسجيل الدخول: '+(e.code||e.message))}};
  window.refreshGoogleUI=()=>buttons(lastUser);try{await getRedirectResult(auth)}catch(e){console.error('redirect result:',e);status('تعذر إكمال تسجيل الدخول: '+(e.code||e.message))}
  window.firebaseLogout=async()=>{try{if(!auth)throw Error('خدمة تسجيل الدخول غير جاهزة.');await signOut(auth);stopSync();db=emptyBook();R();lockSite('تم تسجيل الخروج. بيانات الحساب محفوظة في Cloudflare D1.');buttons(null);sst('off')}catch(e){console.error('Firebase logout:',e);alert('تعذر تسجيل الخروج: '+(e.code||e.message||'خطأ غير معروف'))}};
- window.persistLocalBook=(d,dirty=true)=>{window.__sinaBackupData=d;SinaFolderBackup.write(d);if(!localBookKey||!isAuthorized||isReadOnly)return;try{localStorage.setItem(localBookKey,JSON.stringify(d||emptyBook()));localDirty=!!dirty;localStorage.setItem(localBookKey+':dirty',dirty?'1':'0');if(!navigator.onLine)sst('off')}catch(e){console.error('Local backup:',e)}};
+ window.persistLocalBook=(d,dirty=true)=>{window.__sinaBackupData=d;SinaFolderBackup.write(d);SinaArchiveFile.write(d);if(!localBookKey||!isAuthorized||isReadOnly)return;try{localStorage.setItem(localBookKey,JSON.stringify(d||emptyBook()));localDirty=!!dirty;localStorage.setItem(localBookKey+':dirty',dirty?'1':'0');if(!navigator.onLine)sst('off')}catch(e){console.error('Local backup:',e)}};
  const readLocalBook=k=>{try{const x=localStorage.getItem(k);if(!x)return null;const v=JSON.parse(x);return v&&typeof v==='object'?v:null}catch(e){return null}};
  const readLocalDirty=k=>{try{return localStorage.getItem(k+':dirty')==='1'}catch(_){return false}};
  window.firebaseSaveNow=async()=>{const u=auth?.currentUser;if(!isAuthorized||isReadOnly||!u||applyingRemote)throw Error('لا يوجد اتصال بحساب Google المعتمد.');const uid=u.uid,d=window.getKhrData();try{sst('sv');await api('/api/account',{method:'PUT',body:{data:d}});if(auth.currentUser?.uid!==uid||!isAuthorized)throw Error('تغير الحساب أثناء الحفظ.');lastRemoteUpdatedAt=Date.now();window.persistLocalBook(d,false);sst('ok');return true}catch(e){console.error('D1 immediate save:',e);sst('er');throw Error('فشل الحفظ على Cloudflare D1: '+e.message)}};
