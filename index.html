@@ -2051,12 +2051,18 @@ const SinaFolderBackup = {
   this.writeQueue=task;
   return task;
  },
+ permissionNoticeShown:false,
  async writeNow(data){
   try{
    const h=await this.get();if(!h)return false;
-   let p=await h.queryPermission({mode:'readwrite'});
-   if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});
-   if(p!=='granted')throw Error('صلاحية مجلد النسخة تحتاج إعادة تفعيل. اضغط زر تفعيل النسخة التلقائية.');
+   // Never request folder permission during ordinary saves. Permission is requested only
+   // from the explicit "choose/activate folder" button, not after every movement.
+   const p=await h.queryPermission({mode:'readwrite'});
+   if(p!=='granted'){
+    if(!this.permissionNoticeShown&&typeof toast==='function'){this.permissionNoticeShown=true;toast('صلاحية المجلد متوقفة. فعّل النسخة التلقائية من صفحة النسخ الاحتياطي.')}
+    return false;
+   }
+   this.permissionNoticeShown=false;
    const html=await this.buildArchive(data);
    const f=await h.getFileHandle('Sina-Pure-Foods-Archive.html',{create:true});
    const w=await f.createWritable();await w.write(html);await w.close();
