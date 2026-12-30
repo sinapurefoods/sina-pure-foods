@@ -2009,9 +2009,11 @@ function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="
 
 
 const SinaFolderBackup = {
- async openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('sina-folder-backup-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('handles');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+ async openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('sina-folder-backup-v1',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('handles'))r.result.createObjectStore('handles');if(!r.result.objectStoreNames.contains('keys'))r.result.createObjectStore('keys')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
  async put(h){const db=await this.openDB();return new Promise((ok,no)=>{const t=db.transaction('handles','readwrite');t.objectStore('handles').put(h,'folder');t.oncomplete=ok;t.onerror=()=>no(t.error)})},
  async get(){const db=await this.openDB();return new Promise((ok,no)=>{const r=db.transaction('handles').objectStore('handles').get('folder');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)})},
+ async getArchiveKey(){const db=await this.openDB();return new Promise((ok,no)=>{const r=db.transaction('keys').objectStore('keys').get('archive');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)})},
+ async putArchiveKey(v){const db=await this.openDB();return new Promise((ok,no)=>{const t=db.transaction('keys','readwrite');t.objectStore('keys').put(v,'archive');t.oncomplete=ok;t.onerror=()=>no(t.error)})},
  async buildArchive(data){
   const copy=document.documentElement.cloneNode(true);
   copy.querySelectorAll('.toast').forEach(x=>x.remove());
@@ -2021,14 +2023,19 @@ const SinaFolderBackup = {
   const lockStyle=document.createElement('style');
   lockStyle.textContent='body.sina-archive-locked>#main,body.sina-archive-locked>#nav,body.sina-archive-locked>.top,body.sina-archive-locked>#splash{display:none!important}';
   copy.querySelector('head')?.appendChild(lockStyle);
-  const enc=new TextEncoder(),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-  const pass=prompt('ضع كلمة مرور لملف النسخة المستقلة:');
-  if(pass===null||!pass)throw Error('يجب إدخال كلمة مرور لإنشاء النسخة المشفرة.');
-  const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt']);
-  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(data)));
+  const enc=new TextEncoder(),iv=crypto.getRandomValues(new Uint8Array(12));
   const b64=a=>btoa(String.fromCharCode(...a));
-  const payload={salt:b64(salt),iv:b64(iv),cipher:b64(new Uint8Array(encrypted))};
+  let saved=await this.getArchiveKey();
+  if(!saved){
+   const pass=prompt('أدخل كلمة مرور ملف النسخة المستقلة لأول مرة:');
+   if(pass===null||!pass)throw Error('يجب إدخال كلمة مرور لإنشاء النسخة المشفرة.');
+   const salt=crypto.getRandomValues(new Uint8Array(16));
+   const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt']);
+   saved={salt:b64(salt),key};await this.putArchiveKey(saved);
+  }
+  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},saved.key,enc.encode(JSON.stringify(data)));
+  const payload={salt:saved.salt,iv:b64(iv),cipher:b64(new Uint8Array(encrypted))};
   let html='<!doctype html>\\n'+copy.outerHTML;
   const boot='<script>(async()=>{try{const p='+JSON.stringify(payload)+';const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const enc=new TextEncoder();for(;;){const pass=prompt("ملف دفتر الحسابات محمي. أدخل كلمة المرور للمتابعة:");if(pass===null){document.body.innerHTML="<div style=\\"font:18px sans-serif;text-align:center;padding:40px\\">تم إغلاق النسخة المحمية.</div>";return}try{const m=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:dec(p.salt),iterations:250000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["decrypt"]);const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:dec(p.iv)},k,dec(p.cipher));db=JSON.parse(new TextDecoder().decode(raw));break}catch(_){alert("كلمة المرور غير صحيحة.")}}document.body.classList.remove("sina-archive-locked","auth-locked");document.body.classList.add("viewer-mode","sina-readonly-archive");window.toast=()=>{};R();pg();document.querySelectorAll(".toast").forEach(x=>x.remove())}catch(e){alert("تعذر فتح النسخة المشفرة: "+(e.message||e))}})();</'+'script>';
   const at=html.toLowerCase().lastIndexOf('</body>');
