@@ -1171,7 +1171,7 @@ const salesBarrelTotals=(p)=>{const out=(p?.e||[]).reduce((a,e)=>a+(e.k==='pay'?
 const purchaseBarrelTotals=(p)=>{const received=(p?.e||[]).reduce((a,e)=>a+(e.k==='pay'?0:numVal(e.barrelsReceived)),0),returned=(p?.e||[]).reduce((a,e)=>a+(e.k==='pay'?0:numVal(e.barrelsReturned)),0);return{received,returned,balance:received-returned}};
 
 const desc=(s,e)=>s.id==='gear'&&e.k==='gear_paid'?'المدفوع'+(e.note?' — '+e.note:''):s.id==='gear'&&e.k==='gear_received'?'المستلم'+(e.note?' — '+e.note:''):e.k=='pay'?(s.pay+(e.note?' — '+e.note:'')):s.f.filter(x=>x.t=='sel'||x.k=='qty').map(x=>e[x.k]).filter(Boolean).concat(e.note&&s.id!='exp'?[e.note]:[]).join(' · ');
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function toast(m){const t=document.createElement('div');t.className='toast';if(m==='تم حفظ النسخة'){t.style.top='calc(12px + env(safe-area-inset-top,0px))';t.style.bottom='auto';t.style.zIndex='9999'}t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 function fq(v){document.querySelectorAll('.pc').forEach(c=>c.style.display=c.textContent.includes(v.trim())?'':'none')}
 function chart(){
  const rows=S.filter(s=>s.id!=='debt'&&s.id!=='gear').map(s=>({name:s.n,value:Number(sum(s).t)||0,income:!!s.in}));
@@ -2000,7 +2000,7 @@ function stopSeasonPricePlan(){if(db.seasonPricePlan)db.seasonPricePlan.enabled=
 function addFixedTrip(){const from=$('tripFrom').value.trim(),to=$('tripTo').value.trim(),price=+$('tripPrice').value;if(!from||!to||price<0||!$('tripPrice').value){alert('اكتب مكان البداية والنهاية والسعر');return}db.fixedTrips=db.fixedTrips||[];db.fixedTrips.push({from,to,price});save();R()}
 function removeFixedTrip(i){db.fixedTrips.splice(i,1);save();R()}
 function setp(){return`<h1>الإعدادات</h1><div class="card"><b>☁️ المزامنة بحساب Google</b><p style="font-size:14px;color:var(--m)">سجّل الدخول بنفس حساب Google على كل أجهزتك لمزامنة دفتر الحسابات تلقائيًا.</p><div class="bar"><button class="btn" id="googleLogin" onclick="googleLogin()">الدخول باستخدام Google</button><button class="btn au" id="googleLogout" style="display:none" onclick="googleLogout()">تسجيل الخروج</button></div><p id="googleStatus" style="font-size:13px;color:var(--m)">جارٍ التحقق من إعدادات Google…</p></div><div class="card" id="viewerAdminPanel"><b>👁️ حسابات العرض والطباعة التابعة لهذا الحساب</b><p style="font-size:13px;color:var(--m)">أضف بريد Gmail ليشاهد دفتر هذا الحساب ويطبع التقارير فقط. يمكن إضافة أكثر من حساب، وإلغاء الصلاحية في أي وقت.</p><div class="bar"><input id="viewerEmail" type="email" placeholder="example@gmail.com"><button class="btn" onclick="addViewerAccount()">＋ إضافة حساب</button></div><div id="viewerAccounts"><small>جارٍ تحميل الحسابات…</small></div></div>`}
-function backupPage(){return`<h1>النسخ الاحتياطي</h1><div class="card"><b>📥 تنزيل نسخة احتياطية</b><p style="font-size:14px;color:var(--m);line-height:1.9">احفظ نسخة من بيانات الدفتر على جهازك، ويمكنك استعادتها عند الحاجة.</p><div class="bar"><button class="btn au" style="flex:1" onclick="downloadSinaBackup()">تنزيل نسخة JSON</button><button class="btn" style="flex:1" onclick="downloadSinaExcel()">تنزيل نسخة Excel</button></div></div><div class="card"><b>📤 استعادة نسخة احتياطية</b><p style="font-size:14px;color:var(--m);line-height:1.9">اختر ملف JSON سبق حفظه لاستعادة بيانات الدفتر.</p><input id="sinaBackupFile" type="file" accept=".json,application/json"><div class="bar"><button class="btn" onclick="restoreSinaBackup()">استعادة النسخة</button></div></div>`}
+function backupPage(){return`<h1>النسخ الاحتياطي</h1><div class="card"><b>🗂️ نسخة كاملة من البرنامج</b><p style="font-size:14px;color:var(--m);line-height:1.9">أنشئ ملف HTML مستقلًا بنفس واجهة الدفتر، ويشمل الأقسام وحسابات الأشخاص والتنقل والطباعة. النسخة للعرض والطباعة فقط، وتتحدث تلقائيًا بعد كل حفظ أو تعديل.</p><div class="bar"><button class="btn au" style="width:100%" onclick="chooseSinaBackupFolder()">📁 اختيار مجلد النسخة وتفعيل الحفظ التلقائي</button></div><small style="display:block;margin-top:8px;color:var(--m)">تُحفظ نسخة باسم Sina-Pure-Foods-Archive.html داخل المجلد الذي تختاره. قد تحتاج إعادة تفعيل الصلاحية إذا منعها المتصفح.</small></div><div class="card"><b>📥 تنزيل نسخة بيانات</b><p style="font-size:14px;color:var(--m);line-height:1.9">نسخة بيانات قابلة للاستعادة أو الفتح في Excel.</p><div class="bar"><button class="btn au" style="flex:1" onclick="downloadSinaBackup()">تنزيل نسخة JSON</button><button class="btn" style="flex:1" onclick="downloadSinaExcel()">تنزيل نسخة Excel</button></div></div><div class="card"><b>📤 استعادة نسخة بيانات</b><p style="font-size:14px;color:var(--m);line-height:1.9">اختر ملف JSON سبق حفظه لاستعادة بيانات الدفتر.</p><input id="sinaBackupFile" type="file" accept=".json,application/json"><div class="bar"><button class="btn" onclick="restoreSinaBackup()">استعادة النسخة</button></div></div>`}
 const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كمية وسعر ودفعة، ومتأجلش الكتابة لبكرة.'],['الميزان الوافي','وزّن بالعدل وخد حقك بالعدل، والثقة هي رأس مالك الحقيقي.'],['تجارة عن تراضٍ','اتفق على السعر والخصم قبل التسليم، عشان محدش يزعل بعدين.'],['أحلّ الله البيع','اكسب من البيع الحلال، وابعد عن الغش والتلاعب في الدرجة أو الوزن.'],['أمهل المتعسّر','لو حد متأخر في الدفع، اديله مهلة معقولة وسجّلها في الملاحظات.'],['الكلمة عهد','التزم بمواعيد التوريد والدفع، وسمعتك في السوق أهم من أي صفقة.'],['القوي الأمين','اختار العمال والجلابة الأقوياء الأمناء، وراجع الأنفار كل يوم.'],['اشكر ربنا','ادّي من الربح للمحتاجين، والبركة هتفضل في شغلك.'],['وزّع المخاطرة','متعتمدش على مصنع واحد أو جلاب واحد، نوّع عملاءك وموردينك.'],['راجع كل أسبوع','اقفل حساب الأسبوع، وقارن الأسعار والمصاريف عشان تعرف ربحك الفعلي.']];
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
 
@@ -2009,9 +2009,43 @@ const SinaFolderBackup = {
  async openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('sina-folder-backup-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('handles');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
  async put(h){const db=await this.openDB();return new Promise((ok,no)=>{const t=db.transaction('handles','readwrite');t.objectStore('handles').put(h,'folder');t.oncomplete=ok;t.onerror=()=>no(t.error)})},
  async get(){const db=await this.openDB();return new Promise((ok,no)=>{const r=db.transaction('handles').objectStore('handles').get('folder');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)})},
- async write(data){if(!data)return;try{const h=await this.get();if(!h)return;let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')return;const f=await h.getFileHandle('Sina-Pure-Foods-Auto-Backup.json',{create:true});const w=await f.createWritable();await w.write(JSON.stringify({format:'SinaPureAutoBackup',version:1,exportedAt:new Date().toISOString(),data},null,2));await w.close()}catch(e){console.warn('External backup:',e)}}
+ async buildArchive(data){
+  const copy=document.documentElement.cloneNode(true);
+  copy.querySelectorAll('script[type="module"]').forEach(x=>x.remove());
+  copy.querySelectorAll('#authGate').forEach(x=>x.remove());
+  let html='<!doctype html>\\n'+copy.outerHTML;
+  const safe=JSON.stringify(JSON.stringify(data)).replace(/</g,'\\\\u003c');
+  const boot='<script>try{db=JSON.parse('+safe+');document.body.classList.remove("auth-locked");document.body.classList.add("viewer-mode","sina-readonly-archive");R();pg();}catch(e){console.error("Archive load failed",e);}</'+'script>';
+  const at=html.toLowerCase().lastIndexOf('</body>');
+  html=at>=0?html.slice(0,at)+boot+html.slice(at):html+boot;
+  return html;
+ },
+ async write(data){
+  if(!data)return false;
+  try{
+   const h=await this.get();if(!h)return false;
+   const p=await h.queryPermission({mode:'readwrite'});
+   if(p!=='granted')throw Error('صلاحية مجلد النسخة تحتاج إعادة تفعيل. اضغط زر تفعيل النسخة التلقائية.');
+   const html=await this.buildArchive(data);
+   const f=await h.getFileHandle('Sina-Pure-Foods-Archive.html',{create:true});
+   const w=await f.createWritable();await w.write(html);await w.close();
+   if(typeof toast==='function')toast('تم حفظ النسخة');
+   return true;
+  }catch(e){console.warn('External archive backup:',e);return false}
+ }
 };
-async function chooseSinaBackupFolder(){try{if(!window.showDirectoryPicker)throw Error('المتصفح لا يدعم اختيار مجلد للحفظ التلقائي. استخدم تنزيل النسخة الاحتياطية.');const h=await window.showDirectoryPicker({mode:'readwrite'});await SinaFolderBackup.put(h);await SinaFolderBackup.write(window.__sinaBackupData||db);alert('تم اختيار المجلد. سيُحدّث ملف النسخة تلقائيًا عند الحفظ إذا ظلت صلاحية المجلد متاحة.')}catch(e){if(e.name!=='AbortError')alert(e.message||'تعذر اختيار المجلد.')}}
+async function chooseSinaBackupFolder(){
+ try{
+  if(!window.showDirectoryPicker)throw Error('المتصفح الحالي لا يدعم حفظ ملف HTML تلقائيًا في مجلد الجهاز. جرّب Chrome على الكمبيوتر.');
+  const h=await window.showDirectoryPicker({mode:'readwrite'});
+  let p=await h.requestPermission({mode:'readwrite'});
+  if(p!=='granted')throw Error('لم يتم منح صلاحية الكتابة للمجلد.');
+  await SinaFolderBackup.put(h);
+  const ok=await SinaFolderBackup.write(window.__sinaBackupData||db);
+  if(!ok)throw Error('تعذر إنشاء ملف النسخة داخل المجلد.');
+  toast('تم حفظ النسخة');
+ }catch(e){if(e.name!=='AbortError')alert(e.message||'تعذر اختيار مجلد النسخة.')}
+}
 
 function downloadSinaBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function downloadSinaBackup(){const payload={format:'SinaPureFoodsBackup',version:1,exportedAt:new Date().toISOString(),data:db};downloadSinaBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),'Sina-Pure-Foods-Backup-'+today()+'.json')}
