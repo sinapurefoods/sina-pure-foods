@@ -1244,18 +1244,34 @@ async function shareMainPdf(blob,filename,title,shareText){
  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:title||filename,text:shareText||''});
  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('تم تنزيل ملف PDF — افتحه واختر المشاركة.')}
 }
+function choosePersonStatementAction(sid,pi){
+ const m=document.createElement('div');m.className='md';
+ m.innerHTML='<div><b>كشف الحساب PDF</b><p style="color:var(--m);font-size:13px">اختار هتعمل إيه بكشف الحساب.</p><div class="bar" style="margin-top:14px"><button class="btn" id="personPdfPrint">🖨️ طباعة</button><button class="btn au" id="personPdfShare">↗ مشاركة</button><button class="btn l" id="personPdfCancel">إلغاء</button></div></div>';
+ document.body.appendChild(m);
+ m.querySelector('#personPdfPrint').onclick=()=>{m.remove();stmt(sid,pi,'print')};
+ m.querySelector('#personPdfShare').onclick=()=>{m.remove();stmt(sid,pi,'share')};
+ m.querySelector('#personPdfCancel').onclick=()=>m.remove();
+}
+function choosePageOutputAction(){
+ const m=document.createElement('div');m.className='md';
+ m.innerHTML='<div><b>طباعة أو مشاركة الصفحة</b><p style="color:var(--m);font-size:13px">اختار الإجراء المطلوب.</p><div class="bar" style="margin-top:14px"><button class="btn" id="pagePdfPrint">🖨️ طباعة</button><button class="btn au" id="pagePdfShare">↗ مشاركة</button><button class="btn l" id="pagePdfCancel">إلغاء</button></div></div>';
+ document.body.appendChild(m);
+ m.querySelector('#pagePdfPrint').onclick=()=>{m.remove();printCurrentPage()};
+ m.querySelector('#pagePdfShare').onclick=()=>{m.remove();shareCurrentPage()};
+ m.querySelector('#pagePdfCancel').onclick=()=>m.remove();
+}
 function stmt(sid,pi,mode='share'){
  const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);
  if(!s||!p)return;
  const personName=String(p.name??'').trim()||String(document.querySelector('.person-identity b')?.textContent||'').trim()||String(p.p||s.p||s.n||'').trim();
  const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>مشاركة كشف حساب ${esc(personName)}</b>
+ m.innerHTML=`<div><b>${mode==='print'?'طباعة':'مشاركة'} كشف حساب ${esc(personName)}</b>
  <p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في كشف الحساب PDF.</p>
  <label>من تاريخ</label><input id="stmtFrom" type="date" value="${p.e.length?p.e.map(e=>e.date).sort()[0]:today()}">
  <label>إلى تاريخ</label><input id="stmtTo" type="date" value="${today()}">
  <label>عدد صفحات الكشف</label><select id="stmtPageCount">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')}</select>
- <div class="bar" style="margin-top:14px"><button class="btn" id="makePdf">إنشاء ومشاركة PDF</button><button class="btn au" id="cancelStmt">إلغاء</button></div>
- <small style="display:block;color:var(--m);margin-top:8px">هيتجهز ملف PDF ويفتح نظام المشاركة. اختار واتساب ثم اختار الشخص المسجل رقمه. لو جهازك لا يدعم مشاركة الملفات، هيتحمّل PDF.</small></div>`;
+ <div class="bar" style="margin-top:14px"><button class="btn" id="makePdf">${mode==='print'?'تجهيز الطباعة':'إنشاء ومشاركة PDF'}</button><button class="btn au" id="cancelStmt">إلغاء</button></div>
+ <small style="display:block;color:var(--m);margin-top:8px">${mode==='print'?'هيتجهز الكشف وتفتح نافذة الطباعة.':'هيتجهز ملف PDF ويفتح نظام المشاركة لاختيار التطبيق أو الشخص.'}</small></div>`;
  document.body.appendChild(m);
  m.querySelector('#cancelStmt').onclick=()=>m.remove();
  m.querySelector('#makePdf').onclick=async()=>{
@@ -1629,8 +1645,7 @@ function detail(s,p){
    `:`<button class="btn au" onclick="addPay(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">${s.pay||'تسجيل دفعة'} 💵</button>`}
    <button class="btn" onclick="addAccountBatch(S.find(x=>x.id=='${s.id}'),P(S.find(x=>x.id=='${s.id}')).find(x=>x.id==${p.id}))">＋ إضافة مجموعة كاملة</button>
    ${s.id==='sales'?`<button class="btn au" onclick="addSalesBarrelMovement(P(S.find(x=>x.id=='sales')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل</button>`:s.id==='buy'?`<button class="btn au" onclick="addPurchaseBarrelMovement(P(S.find(x=>x.id=='buy')).find(x=>x.id==${p.id}))">＋ تسجيل حركة براميل مع المورد</button>`:''}
-   <button class="btn" onclick="stmt('${s.id}',${p.id})">نسخ الكشف للمشاركة</button>
-   <button class="btn au" onclick="stmt('${s.id}',${p.id},'print')">📄 كشف PDF</button>
+   <button class="btn au" onclick="choosePersonStatementAction('${s.id}',${p.id})">📄 كشف الحساب PDF</button>
   </div>
   <div class="card person-history"><h3>📋 سجل الحساب</h3><div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>اليوم والتاريخ</th><th>النوع</th>${hideGradeDiscount?'': '<th>الدرجة</th>'}<th>السعر</th>${hideQuantity?'':'<th>العدد / الكمية</th>'}${hideGradeDiscount?'': '<th>الخصم</th>'}<th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody>${ledgerRows||`<tr><td colspan="${ledgerColumns}" class="ledger-empty">مفيش عمليات لسه</td></tr>`}</tbody></table></div></div>
  </div>
@@ -2186,7 +2201,7 @@ function inventoryAdjustForm(){
 }
 
 
-function R(){nv();$('main').innerHTML=cur==='backup'&&!backupUnlocked?backupLockPage():cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='backup'?backupPage():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn" type="button" onclick="printCurrentPage()">🖨️ طباعة</button><button class="btn au" type="button" onclick="shareCurrentPage()">↗ مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
+function R(){nv();$('main').innerHTML=cur==='backup'&&!backupUnlocked?backupLockPage():cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='backup'?backupPage():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn au" type="button" onclick="choosePageOutputAction()">📄 طباعة / مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
