@@ -2234,7 +2234,7 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirec
 const firebaseConfig={apiKey:'AIzaSyDHLmLZGqSloGIkHtofYuAqdX_AdzZW6jA',authDomain:'sina-pure.firebaseapp.com',projectId:'sina-pure',messagingSenderId:'33166435438',appId:'1:33166435438:web:bc8cc2cfe88776fa85727f',measurementId:'G-K22JYXERS7'};
 const API='https://sina-pure-api-2026.sinapurefoods.workers.dev';
 const ALLOWED_EMAILS=new Set(['mahehoud012@gmail.com','hawaryfresh10@gmail.com','m27046790@gmail.com','sinapurefoods@gmail.com']);
-let auth,stopWatch=null,saveTimer=null,localBookKey=null,localDirty=false,applyingRemote=false,currentUid=null,currentOwnerUid=null,authGeneration=0,lastUser=null,isAuthorized=false,isReadOnly=false,lastRemoteUpdatedAt=0;
+let auth,stopWatch=null,saveTimer=null,localBookKey=null,localDirty=false,applyingRemote=false,currentUid=null,currentOwnerUid=null,authGeneration=0,lastUser=null,isAuthorized=false,isReadOnly=false,lastRemoteUpdatedAt=0,pendingAuthMessage=null;
 const emptyBook=()=>({d:{},pr:{}});
 const gateStatus=m=>{const a=document.getElementById('gateStatus'),b=document.getElementById('googleStatus');if(a)a.textContent=m;if(b)b.textContent=m};
 const lockSite=m=>{isAuthorized=false;isReadOnly=false;currentOwnerUid=null;document.body.classList.remove('viewer-mode');document.body.classList.add('auth-locked');const gate=document.getElementById('authGate');if(gate)gate.style.display='flex';gateStatus(m||'سجّل الدخول بحساب Google معتمد للمتابعة.')};
@@ -2245,7 +2245,7 @@ const stopSync=()=>{if(stopWatch){clearInterval(stopWatch);stopWatch=null}clearT
 const api=async(path,opt={})=>{const u=auth?.currentUser;if(!u)throw Error('انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.');const send=async(token)=>{const r=await fetch(API+path,{method:opt.method||'GET',headers:{Authorization:'Bearer '+token,...(opt.body?{'Content-Type':'application/json'}:{})},body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});const raw=await r.text();let j={};try{j=raw?JSON.parse(raw):{}}catch(_){j={error:raw||'استجابة غير مفهومة'}}return{r,j}};let token=await u.getIdToken();let out=await send(token);const msg=String(out.j.error||out.j.message||'');if(!out.r.ok&&/token claims are not valid|invalid.*token|token.*expired/i.test(msg)){if(auth?.currentUser?.uid!==u.uid)throw Error('تغير حساب Google أثناء المزامنة.');token=await u.getIdToken(true);out=await send(token)}if(!out.r.ok)throw Error(out.j.error||out.j.message||('HTTP '+out.r.status));return out.j};
 try{
  const app=initializeApp(firebaseConfig);auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);
- const rejectUser=async(u,m)=>{stopSync();currentUid=null;db=emptyBook();R();lockSite(m);try{await signOut(auth)}catch(e){console.error('sign out:',e)}};
+ const rejectUser=async(u,m)=>{stopSync();currentUid=null;db=emptyBook();R();pendingAuthMessage=m||'تعذر التحقق من صلاحية الحساب.';lockSite(pendingAuthMessage);try{await signOut(auth)}catch(e){console.error('sign out:',e);lockSite(pendingAuthMessage)}};
  window.nativeLogin=async(idToken,email)=>{try{await signInWithCredential(auth,GoogleAuthProvider.credential(idToken))}catch(e){console.error('Native Google sign-in:',e);status('تعذر إكمال تسجيل الدخول: '+(e.code||e.message));alert('تعذر إكمال تسجيل الدخول: '+(e.code||e.message))}};
  window.nativeLoginError=m=>{status(m);alert(m)};
  window.firebaseLogin=async()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signIn==='function'){status('جارٍ فتح تسجيل الدخول الآمن من Google…');window.AndroidAuth.signIn();return}const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});status('جارٍ فتح حسابات Google…');try{await signInWithPopup(auth,p)}catch(e){console.error('Google sign-in:',e);if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported','auth/operation-not-supported'].includes(e.code)){try{const q=new GoogleAuthProvider();q.setCustomParameters({prompt:'select_account'});await signInWithRedirect(auth,q);return}catch(x){e=x}}status('تعذر تسجيل الدخول: '+(e.code||e.message));alert('تعذر تسجيل الدخول: '+(e.code||e.message))}};
@@ -2264,7 +2264,7 @@ try{
  window.revokeViewerAccountCloud=async email=>{if(!isAuthorized||isReadOnly||!currentOwnerUid)throw Error('غير مصرح');await api('/api/viewers?email='+encodeURIComponent(String(email||'').trim().toLowerCase()),{method:'DELETE'})};
  onAuthStateChanged(auth,async u=>{
   const gen=++authGeneration;stopSync();currentUid=null;isAuthorized=false;db=emptyBook();R();lockSite('جارٍ التحقق من الحساب…');
-  if(!u){buttons(null);sst('off');lockSite('سجّل الدخول بحساب Google معتمد للمتابعة.');return}
+  if(!u){buttons(null);sst('off');const message=pendingAuthMessage||'سجّل الدخول بحساب Google معتمد للمتابعة.';pendingAuthMessage=null;lockSite(message);return}
   const email=(u.email||'').toLowerCase().trim();if(!u.emailVerified){buttons(null);await rejectUser(u,'يجب تأكيد البريد الإلكتروني قبل الدخول.');return}
   const uid=u.uid;currentUid=uid;localBookKey=null;localDirty=false;isReadOnly=false;
   try{
