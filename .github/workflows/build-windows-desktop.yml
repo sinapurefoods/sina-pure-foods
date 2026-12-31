@@ -1,0 +1,37 @@
+name: Build local Windows desktop apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-apps-offline-shell]
+    paths:
+      - 'index.html'
+      - 'daily-app/**'
+      - 'native-apps/**'
+      - '.github/workflows/build-windows-desktop.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Bundle local app pages
+        working-directory: native-apps
+        run: |
+          npm install --no-audit --no-fund
+          npm run bundle:web
+      - name: Build main accounting installer
+        working-directory: native-apps
+        run: npm run dist:main
+      - name: Build daily ledger installer
+        working-directory: native-apps
+        run: npm run dist:daily
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sina-pure-windows-installers
+          path: |
+            dist/main/*.exe
+            dist/daily/*.exe
+          if-no-files-found: error
