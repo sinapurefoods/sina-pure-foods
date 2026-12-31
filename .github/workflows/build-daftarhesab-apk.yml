@@ -49,3 +49,5 @@ jobs:
 
 # Rebuild after native Google sign-in diagnostics update.
 # Rebuild APKs with the login-gate visibility fix.
+
+# Trigger rebuild after Google Sign-In button-flow fallback.
