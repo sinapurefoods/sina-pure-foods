@@ -5,7 +5,7 @@ This branch is the isolated work area for the native-app conversion. The product
 ## Target deliverables
 
 - Android: two installable APKs, one for the main accounting book and one for the daily ledger.
-- Desktop: standalone Windows installer(s), with Linux/macOS builds considered after the Windows build is verified.
+- Desktop: two standalone Windows installers (`.exe`), one for the main accounting book and one for the daily ledger.
 - Both applications bundle their HTML/CSS/JS locally. They must not launch Chrome or open the hosted website as their main UI.
 - Firebase Authentication remains the identity provider; Cloudflare D1 remains the shared synchronized data service.
 - Local persistence and queued offline edits must remain available when the network is unavailable.
@@ -32,7 +32,7 @@ The current WebView change does **not** complete native Google sign-in. Until th
 
 ## Desktop
 
-No Windows desktop installer has been implemented or built yet. A desktop packaging target still needs to be added and tested against local-file loading, Firebase sign-in, offline persistence, and shared Cloudflare synchronization.
+Electron packaging and a Windows GitHub Actions build workflow are present. The workflow creates separate NSIS installers for the main book and daily ledger. The installers still require real-device verification for Google sign-in, offline persistence, and shared Cloudflare synchronization.
 
 ## Acceptance checks before release
 
@@ -45,4 +45,4 @@ No Windows desktop installer has been implemented or built yet. A desktop packag
 
 ## Current status
 
-Android local-shell and dual-flavor build configuration are committed on this branch. The workflow has not yet been confirmed successful and no tested APK artifact is available in this conversation. Native Google OAuth, the native sign-in bridge, desktop packaging, and end-to-end offline/sync testing remain outstanding.
+Android dual-flavor APK packaging and Windows Electron installer packaging are committed on this isolated branch. Build artifacts must be checked for each run, then tested on the user's Android device and Windows computer. Adding SHA-1 fingerprints in Firebase is a configuration step; it does not by itself prove that Google sign-in works in the packaged apps. End-to-end login, offline persistence, and shared synchronization remain acceptance tests.
