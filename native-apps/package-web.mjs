@@ -14,10 +14,10 @@ for (const job of jobs) {
   if (matches.length !== 1) throw new Error(`${job.source}: expected exactly one inline module script, found ${matches.length}`);
   const entry = path.join(root, 'native-apps', `.generated-${job.name}.mjs`);
   await fs.writeFile(entry, matches[0][1], 'utf8');
-  const result = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'browser', format: 'iife', target: ['chrome120'], minify: false, sourcemap: false });
+  const result = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'browser', format: 'esm', target: ['chrome120'], minify: false, sourcemap: false });
   await fs.rm(entry, { force: true });
   const bundled = result.outputFiles[0].text;
-  const replacement = `<script src="./native-auth-sync.js"></script>`;
+  const replacement = `<script type="module" src="./native-auth-sync.js"></script>`;
   const packaged = html.replace(matches[0][0], replacement);
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
