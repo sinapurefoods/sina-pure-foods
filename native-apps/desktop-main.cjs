@@ -29,6 +29,6 @@ app.whenReady().then(async () => {
   const { server, port } = await startServer();
   const win = new BrowserWindow({ width: 1280, height: 850, minWidth: 900, minHeight: 650, autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.on('closed', () => server.close());
-  await win.loadURL(`http://127.0.0.1:${port}/index.html`);
+  await win.loadURL(`http://localhost:${port}/index.html`);
 });
 app.on('window-all-closed', () => app.quit());
