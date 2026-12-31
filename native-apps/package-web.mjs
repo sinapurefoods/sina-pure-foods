@@ -21,12 +21,10 @@ for (const job of jobs) {
   const result = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'browser', format: 'esm', target: ['chrome120'], minify: false, sourcemap: false });
   await fs.rm(entry, { force: true });
   const bundled = result.outputFiles[0].text;
-  const replacement = `<script type="module" src="./native-auth-sync.js"></script>`;
-  const packaged = html.replace(matches[0][0], replacement);
+  // Keep the bundled module inline: Android WebView loads this page from file://,\n  // where fetching an external ES module can be blocked by local-file origin/CORS rules.\n  const replacement = `<script type="module">\\n${bundled}\\n</script>`;\n  const packaged = html.replace(matches[0][0], replacement);
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
     await fs.writeFile(path.join(root, out, 'index.html'), packaged, 'utf8');
-    await fs.writeFile(path.join(root, out, 'native-auth-sync.js'), bundled, 'utf8');
   }
   const iconDir = job.name === 'main' ? 'icons' : 'daily-app/icons';
   for (const out of [job.target, job.desktop]) {
