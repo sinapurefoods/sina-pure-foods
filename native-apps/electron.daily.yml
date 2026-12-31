@@ -10,6 +10,7 @@ files:
 extraMetadata:
   main: desktop-daily.cjs
 win:
+  icon: resources/daily/app.ico
   target: nsis
 nsis:
   oneClick: true
