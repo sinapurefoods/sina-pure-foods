@@ -21,8 +21,10 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.ClearCredentialException;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import java.util.concurrent.Executor;
@@ -107,11 +109,51 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
                 @Override public void onError(GetCredentialException e) {
-                    reportAuthError("تعذر تسجيل الدخول بجوجل: " + e.getType() + " - " + e.getMessage());
+                    // Fall back to the explicit Google button flow when no saved credential exists.
+                    if (e instanceof NoCredentialException) beginGoogleButtonFlow();
+                    else reportAuthError("تعذر تسجيل الدخول بجوجل: " + e.getType() + " - " + e.getMessage());
                 }
             });
         } catch (Exception e) {
             reportAuthError("تعذر تشغيل نافذة Google: " + e.getClass().getSimpleName() + " - " + e.getMessage());
+        }
+    }
+
+
+    private void beginGoogleButtonFlow() {
+        try {
+            GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(option)
+                .build();
+            credentialManager.getCredentialAsync(this, request, new CancellationSignal(), mainExecutor,
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override public void onResult(GetCredentialResponse response) {
+                        try {
+                            GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(response.getCredential().getData());
+                            String email = google.getId();
+                            try {
+                                String[] parts = google.getIdToken().split("\\.");
+                                if (parts.length >= 2) {
+                                    byte[] payload = Base64.decode(parts[1], Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+                                    String tokenEmail = new org.json.JSONObject(new String(payload, java.nio.charset.StandardCharsets.UTF_8)).optString("email", "");
+                                    if (!tokenEmail.isEmpty()) email = tokenEmail;
+                                }
+                            } catch (Exception ignored) {}
+                            String js = "window.nativeLogin && window.nativeLogin(" +
+                                org.json.JSONObject.quote(google.getIdToken()) + "," +
+                                org.json.JSONObject.quote(email) + ");";
+                            if (webView != null) webView.evaluateJavascript(js, null);
+                        } catch (Exception ex) {
+                            reportAuthError("تعذر قراءة بيانات حساب Google: " + ex.getMessage());
+                        }
+                    }
+                    @Override public void onError(GetCredentialException ex) {
+                        reportAuthError("تعذر فتح اختيار حساب Google: " + ex.getType() + " - " + ex.getMessage());
+                    }
+                });
+        } catch (Exception ex) {
+            reportAuthError("تعذر تشغيل اختيار حساب Google: " + ex.getClass().getSimpleName() + " - " + ex.getMessage());
         }
     }
 
