@@ -5,9 +5,10 @@ directories:
   output: ../dist/daily
 files:
   - desktop-main.cjs
+  - desktop-daily.cjs
   - resources/daily/**
 extraMetadata:
-  main: desktop-main.cjs
+  main: desktop-daily.cjs
 win:
   target: nsis
 nsis:
