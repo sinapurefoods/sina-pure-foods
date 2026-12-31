@@ -31,7 +31,7 @@ jobs:
         with:
           gradle-version: '8.9'
       # Android Gradle Plugin on this runner uses ~/.config/.android/debug.keystore.
-      # Keep the same debug certificate between builds so Google OAuth SHA-1 stays stable.
+      # Keep the same debug certificate between builds so Google OAuth SHA-1 stays stable after Firebase registration.
       - name: Restore stable Android debug signing key
         uses: actions/cache@v4
         with:
