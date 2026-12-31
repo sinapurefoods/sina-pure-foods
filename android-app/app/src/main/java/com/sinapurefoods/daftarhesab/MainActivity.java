@@ -2,6 +2,7 @@ package com.sinapurefoods.daftarhesab;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Base64;
 import android.os.CancellationSignal;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -82,9 +83,18 @@ public class MainActivity extends AppCompatActivity {
                     try {
                         Credential credential = response.getCredential();
                         GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(credential.getData());
+                        String email = google.getId();
+                        try {
+                            String[] tokenParts = google.getIdToken().split("\\.");
+                            if (tokenParts.length >= 2) {
+                                byte[] payload = Base64.decode(tokenParts[1], Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+                                String tokenEmail = new org.json.JSONObject(new String(payload, java.nio.charset.StandardCharsets.UTF_8)).optString("email", "");
+                                if (!tokenEmail.isEmpty()) email = tokenEmail;
+                            }
+                        } catch (Exception ignored) {}
                         String js = "window.nativeLogin && window.nativeLogin(" +
                             org.json.JSONObject.quote(google.getIdToken()) + "," +
-                            org.json.JSONObject.quote(google.getId()) + ");";
+                            org.json.JSONObject.quote(email) + ");";
                         if (webView != null) webView.evaluateJavascript(js, null);
                     } catch (Exception e) {
                         reportAuthError("تعذر قراءة بيانات حساب Google: " + e.getMessage());
