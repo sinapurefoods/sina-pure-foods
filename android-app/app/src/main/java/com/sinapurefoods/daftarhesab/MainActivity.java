@@ -2,22 +2,39 @@ package com.sinapurefoods.daftarhesab;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.ClearCredentialException;
+import androidx.credentials.exceptions.GetCredentialException;
+
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import java.util.concurrent.Executor;
 
 public class MainActivity extends AppCompatActivity {
+    private static final String WEB_CLIENT_ID = "33166435438-t7crtign0dmn35j9mlag3eg6muvon1bb.apps.googleusercontent.com";
     private WebView webView;
+    private CredentialManager credentialManager;
+    private final Executor mainExecutor = command -> runOnUiThread(command);
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.rgb(8, 19, 33));
         getWindow().setNavigationBarColor(Color.rgb(8, 19, 33));
-
+        credentialManager = CredentialManager.create(this);
         webView = new WebView(this);
         webView.setBackgroundColor(Color.WHITE);
         WebSettings settings = webView.getSettings();
@@ -29,24 +46,69 @@ public class MainActivity extends AppCompatActivity {
         settings.setLoadsImagesAutomatically(true);
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        webView.addJavascriptInterface(new AndroidAuthBridge(), "AndroidAuth");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
         webView.loadUrl(BuildConfig.APP_ENTRY);
     }
 
-    @Override
-    public void onBackPressed() {
+    private class AndroidAuthBridge {
+        @JavascriptInterface public void signIn() {
+            runOnUiThread(() -> beginGoogleSignIn());
+        }
+        @JavascriptInterface public void signOut() {
+            runOnUiThread(() -> credentialManager.clearCredentialStateAsync(
+                new ClearCredentialStateRequest(), new CancellationSignal(), mainExecutor,
+                new CredentialManagerCallback<Void, ClearCredentialException>() {
+                    @Override public void onResult(Void result) {}
+                    @Override public void onError(ClearCredentialException e) {}
+                }));
+        }
+    }
+
+    private void beginGoogleSignIn() {
+        GetGoogleIdOption googleOption = new GetGoogleIdOption.Builder()
+            .setServerClientId(WEB_CLIENT_ID)
+            .setFilterByAuthorizedAccounts(false)
+            .setAutoSelectEnabled(false)
+            .build();
+        GetCredentialRequest request = new GetCredentialRequest.Builder()
+            .addCredentialOption(googleOption)
+            .build();
+        credentialManager.getCredentialAsync(this, request, new CancellationSignal(), mainExecutor,
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override public void onResult(GetCredentialResponse response) {
+                    try {
+                        Credential credential = response.getCredential();
+                        GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(credential.getData());
+                        String js = "window.nativeLogin && window.nativeLogin(" +
+                            org.json.JSONObject.quote(google.getIdToken()) + "," +
+                            org.json.JSONObject.quote(google.getId()) + ");";
+                        if (webView != null) webView.evaluateJavascript(js, null);
+                    } catch (Exception e) {
+                        reportAuthError("تعذر قراءة بيانات حساب Google: " + e.getMessage());
+                    }
+                }
+                @Override public void onError(GetCredentialException e) {
+                    reportAuthError("تعذر تسجيل الدخول بجوجل: " + e.getType() + " - " + e.getMessage());
+                }
+            });
+    }
+
+    private void reportAuthError(String message) {
+        if (webView != null) webView.post(() -> webView.evaluateJavascript(
+            "window.nativeLoginError && window.nativeLoginError(" +
+            org.json.JSONObject.quote(message) + ");", null));
+    }
+
+    @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 
-    @Override
-    protected void onDestroy() {
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
-        }
+    @Override protected void onDestroy() {
+        if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }
 }
