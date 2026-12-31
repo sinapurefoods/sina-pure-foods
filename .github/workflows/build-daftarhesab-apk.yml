@@ -30,13 +30,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      # Keep one stable debug signing key across CI builds. Google OAuth validates
-      # the Android package name together with this certificate's SHA-1.
+      # Android Gradle Plugin on this runner uses ~/.config/.android/debug.keystore.
+      # Keep the same debug certificate between builds so Google OAuth SHA-1 stays stable.
       - name: Restore stable Android debug signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: sina-pure-android-debug-keystore-v1
+          path: ~/.config/.android/debug.keystore
+          key: sina-pure-android-debug-keystore-v2
+      - name: Create stable Android debug signing key when missing
+        run: |
+          mkdir -p ~/.config/.android
+          if [ ! -f ~/.config/.android/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.config/.android/debug.keystore \
+              -storepass android \
+              -alias AndroidDebugKey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
       - name: Show Android debug signing fingerprints
         working-directory: android-app
         run: gradle signingReport | tee signing-report.txt
