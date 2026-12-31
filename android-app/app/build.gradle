@@ -1,11 +1,9 @@
 plugins {
     id 'com.android.application'
 }
-
 android {
     namespace 'com.sinapurefoods.daftarhesab'
     compileSdk 35
-
     defaultConfig {
         applicationId 'com.sinapurefoods.daftarhesab'
         minSdk 23
@@ -13,7 +11,6 @@ android {
         versionCode 2
         versionName '1.1.0'
     }
-
     flavorDimensions += 'edition'
     productFlavors {
         mainBook {
@@ -29,14 +26,12 @@ android {
             buildConfigField 'String', 'APP_ENTRY', '"file:///android_asset/daily/index.html"'
         }
     }
-
     buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
 }
