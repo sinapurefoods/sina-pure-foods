@@ -176,7 +176,7 @@ nav a:hover{transform:translateX(-4px)}
 
 @media(max-width:420px){.person-profile{padding:24px 16px 18px}.person-head{min-height:170px;gap:12px}.person-avatar{width:92px;height:92px;font-size:36px}.person-identity b{font-size:25px}.person-metric{min-height:125px}.person-metric small{font-size:15px}.person-actions .btn{font-size:16px;min-height:68px}}
 
-#authGate{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 500px at 80% 0%,rgba(196,154,58,.2),transparent 60%),#f3f5ef;color:#1d2a22}
+#authGate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 500px at 80% 0%,rgba(196,154,58,.2),transparent 60%),#f3f5ef;color:#1d2a22}
 #authGate .auth-card{width:min(100%,430px);background:#fff;border:1px solid #d9e1d3;border-top:5px solid #C49A3A;border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.2)}
 #authGate img{width:min(220px,65%);max-height:100px;object-fit:contain;margin-bottom:12px}
 #authGate h1{font-size:22px;margin:8px 0;color:#0E3B24}
@@ -2237,8 +2237,8 @@ const ALLOWED_EMAILS=new Set(['mahehoud012@gmail.com','hawaryfresh10@gmail.com',
 let auth,stopWatch=null,saveTimer=null,localBookKey=null,localDirty=false,applyingRemote=false,currentUid=null,currentOwnerUid=null,authGeneration=0,lastUser=null,isAuthorized=false,isReadOnly=false,lastRemoteUpdatedAt=0;
 const emptyBook=()=>({d:{},pr:{}});
 const gateStatus=m=>{const a=document.getElementById('gateStatus'),b=document.getElementById('googleStatus');if(a)a.textContent=m;if(b)b.textContent=m};
-const lockSite=m=>{isAuthorized=false;isReadOnly=false;currentOwnerUid=null;document.body.classList.remove('viewer-mode');document.body.classList.add('auth-locked');gateStatus(m||'سجّل الدخول بحساب Google معتمد للمتابعة.')};
-const unlockSite=u=>{isAuthorized=true;document.body.classList.toggle('viewer-mode',isReadOnly);document.body.classList.remove('auth-locked');gateStatus('تم التحقق من الحساب: '+(u?.email||'حساب Google'))};
+const lockSite=m=>{isAuthorized=false;isReadOnly=false;currentOwnerUid=null;document.body.classList.remove('viewer-mode');document.body.classList.add('auth-locked');const gate=document.getElementById('authGate');if(gate)gate.style.display='flex';gateStatus(m||'سجّل الدخول بحساب Google معتمد للمتابعة.')};
+const unlockSite=u=>{isAuthorized=true;document.body.classList.toggle('viewer-mode',isReadOnly);document.body.classList.remove('auth-locked');const gate=document.getElementById('authGate');if(gate)gate.style.display='none';gateStatus('تم التحقق من الحساب: '+(u?.email||'حساب Google'))};
 const status=m=>gateStatus(m);
 const buttons=u=>{lastUser=u||null;const a=document.getElementById('googleLogin'),b=document.getElementById('googleLogout');if(a)a.style.display=u&&isAuthorized?'none':'inline-block';if(b)b.style.display=u&&isAuthorized?'inline-block':'none';if(u&&isAuthorized)status('تم تسجيل الدخول: '+(u.email||'حساب Google'))};
 const stopSync=()=>{if(stopWatch){clearInterval(stopWatch);stopWatch=null}clearTimeout(saveTimer)};
