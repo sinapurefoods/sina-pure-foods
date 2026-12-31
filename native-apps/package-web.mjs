@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
-const root = process.cwd();
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const jobs = [
   { source: 'index.html', target: 'android-app/app/src/main/assets/main', desktop: 'desktop/resources/main', name: 'main' },
   { source: 'daily-app/index.html', target: 'android-app/app/src/main/assets/daily', desktop: 'desktop/resources/daily', name: 'daily' }
