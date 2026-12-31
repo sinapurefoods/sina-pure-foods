@@ -1,0 +1,17 @@
+appId: com.sinapurefoods.dailyledger.desktop
+productName: Sina Pure Foods - Daily Ledger
+directories:
+  app: .
+  output: ../dist/daily
+files:
+  - desktop-main.cjs
+  - resources/daily/**
+extraMetadata:
+  main: desktop-main.cjs
+win:
+  target: nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
