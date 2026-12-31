@@ -9,6 +9,7 @@ files:
 extraMetadata:
   main: desktop-main.cjs
 win:
+  icon: resources/main/app.ico
   target: nsis
 nsis:
   oneClick: true
