@@ -1,33 +1,40 @@
-name: Build Daftar Hesab APK
+name: Build local Android apps
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [native-apps-offline-shell]
     paths:
       - 'android-app/**'
+      - 'index.html'
+      - 'daily-app/**'
       - '.github/workflows/build-daftarhesab-apk.yml'
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Bundle local app pages
+        run: |
+          mkdir -p android-app/app/src/main/assets/main android-app/app/src/main/assets/daily
+          cp index.html android-app/app/src/main/assets/main/index.html
+          cp -R icons android-app/app/src/main/assets/main/
+          cp daily-app/index.html android-app/app/src/main/assets/daily/index.html
+          cp -R daily-app/icons android-app/app/src/main/assets/daily/
+      - name: Build both APKs
         working-directory: android-app
-        run: gradle assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+        run: gradle assembleMainBookDebug assembleDailyLedgerDebug
+      - uses: actions/upload-artifact@v4
         with:
-          name: daftar-hesab-debug-apk
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          name: sina-pure-local-android-apks
+          path: |
+            android-app/app/build/outputs/apk/mainBook/debug/*.apk
+            android-app/app/build/outputs/apk/dailyLedger/debug/*.apk
           if-no-files-found: error
