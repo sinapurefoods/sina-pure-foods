@@ -628,11 +628,11 @@ history.replaceState({dailyScreen:true},'',location.href);
 
 let deferredInstallPrompt=null;
 const installBtn=$('installBtn');
-function setInstallLabel(message){installBtn.textContent=message}
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;installBtn.disabled=false;setInstallLabel('⬇ تثبيت التطبيق')});
-window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;installBtn.disabled=true;setInstallLabel('✓ التطبيق مثبت')});
-if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){installBtn.disabled=true;setInstallLabel('✓ التطبيق مثبت')}
-installBtn.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice&&choice.outcome==='accepted')setInstallLabel('✓ جارٍ التثبيت');else setInstallLabel('⬇ تثبيت التطبيق');return}if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){setInstallLabel('✓ التطبيق مثبت');return}alert('التثبيت المباشر غير متاح حاليًا. افتح قائمة المتصفح واختر إضافة إلى الشاشة الرئيسية. إذا لم يظهر الخيار، فالمتصفح لم يعتبر الصفحة قابلة للتثبيت بعد.')});
+function setInstallLabel(message){if(installBtn)installBtn.textContent=message}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;if(installBtn)installBtn.disabled=false;setInstallLabel('⬇ تثبيت التطبيق')});
+window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;if(installBtn)installBtn.disabled=true;setInstallLabel('✓ التطبيق مثبت')});
+if(installBtn&&(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone)){installBtn.disabled=true;setInstallLabel('✓ التطبيق مثبت')}
+installBtn?.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice&&choice.outcome==='accepted')setInstallLabel('✓ جارٍ التثبيت');else setInstallLabel('⬇ تثبيت التطبيق');return}if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){setInstallLabel('✓ التطبيق مثبت');return}alert('التثبيت المباشر غير متاح حاليًا. افتح قائمة المتصفح واختر إضافة إلى الشاشة الرئيسية. إذا لم يظهر الخيار، فالمتصفح لم يعتبر الصفحة قابلة للتثبيت بعد.')});
 if('serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!sessionStorage.getItem('dailyAppControllerReload')){
