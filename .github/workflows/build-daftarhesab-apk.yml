@@ -21,7 +21,7 @@ jobs:
           java-version: '17'
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Bundle Firebase modules and local pages
         working-directory: native-apps
         run: |
