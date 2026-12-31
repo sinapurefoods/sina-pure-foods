@@ -138,7 +138,7 @@ input:focus,select:focus,textarea:focus{border-color:#FFA52E!important;box-shado
 </style>
 </head>
 <body><main>
-<header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><button type="button" class="install-btn" id="installBtn">⬇ تثبيت التطبيق</button><button type="button" class="install-btn" onclick="downloadDailyBackup()">نسخة بيانات</button><button type="button" class="install-btn" onclick="chooseDailyBackupFolder()">مجلد حفظ تلقائي</button><button type="button" class="install-btn" onclick="document.getElementById('dailyBackupFile').click()">استعادة</button><input id="dailyBackupFile" type="file" accept=".json,application/json" hidden onchange="restoreDailyBackup(this.files[0])"><span class="pill" id="syncPill">غير متصل</span></div></header>
+<header class="top"><div><div class="brand">📒 دفتر حساب</div><div class="sub">التسجيل اليومي السريع</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><button type="button" class="pill" id="syncPill" aria-label="مزامنة البيانات" title="اضغط لتحديث البيانات ومزامنتها">☁ مزامنة</button></div></header>
 <section class="card" id="authCard"><h2>تسجيل الدخول</h2><p class="hint">استخدم واحدًا من حسابات Google الأربعة المعتمدة في دفتر الحسابات الرئيسي.</p><button class="btn" id="login">الدخول بحساب Google</button><div class="status" id="authStatus">جارٍ تجهيز تسجيل الدخول…</div></section>
 <div id="app" class="hidden">
 <section class="card no-print" id="homeScreen"><h2>دفتر اليومية</h2><div class="home-grid">
@@ -619,6 +619,13 @@ $('printDay').onclick=showPrintShareChoice;
 $('deleteDay').onclick=deleteSelectedDay;
 $('reportTables').addEventListener('click',e=>{const b=e.target.closest('.edit-entry');if(b)startEdit(b.dataset.section,b.dataset.name,b.dataset.id)});
 $('addCarDay').onclick=async()=>{const button=$('addCarDay'),name=getPersonName(),date=$('date').value||today();if(!name){say('saveStatus','اختر اسم صاحب العربية أولاً.');return}const person=peopleFor('cars').find(p=>String(p.name||'').trim().toLowerCase()===name.trim().toLowerCase());if((person?.e||[]).some(e=>e.date===date&&e.k==='op')){say('saveStatus','تم تسجيل حضور العربية لهذا اليوم بالفعل.');return}button.disabled=true;$('qty').value='1';try{await saveEntry()}finally{button.disabled=false}};$('kind').onchange=renderFields;$('payCategory').onchange=renderFields;$('laborType').onchange=()=>{renderFields();renderPeople()};$('laborType').onchange=renderPeople;$('type').onchange=updateGradeOptions;$('date').onchange=render;$('save').onclick=saveEntry;$('refresh').onclick=()=>load().catch(e=>say('saveStatus',e.message));$('logout').onclick=()=>{if(window.AndroidAuth&&typeof window.AndroidAuth.signOut==='function'){window.AndroidAuth.signOut();user=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}else signOut(auth)};$('date').value=today();renderFields();init();
+$('syncPill').addEventListener('click',async()=>{const b=$('syncPill');if(b.dataset.busy==='1')return;if(!user){say('saveStatus','سجّل الدخول أولًا للمزامنة.');return}if(!navigator.onLine){setPill('📴 بدون إنترنت');say('saveStatus','لا يوجد اتصال. ستتم المزامنة عند عودة الإنترنت.');return}b.dataset.busy='1';b.disabled=true;try{await load();setPill('☁ متصل ومتزامن');say('saveStatus','تم تحديث البيانات ومزامنتها مع الدفتر الرئيسي ✓')}catch(e){setPill('تعذر التزامن');say('saveStatus','تعذرت المزامنة: '+e.message)}finally{b.dataset.busy='0';b.disabled=false}});
+function dailyCurrentScreen(){for(const id of ['formScreen','laborMenu','dayReport','dayList'])if($(id)&&!$(id).classList.contains('hidden'))return id;return 'homeScreen'}
+function dailyGoBack(){const id=dailyCurrentScreen();if(id==='formScreen')$('homeBack')?.click();else if(id==='laborMenu')$('laborMenuBack')?.click();else if(id==='dayReport')$('reportBack')?.click();else if(id==='dayList')$('daysBack')?.click();else return false;return true}
+document.addEventListener('click',e=>{const tile=e.target.closest('[data-screen],[data-labor-kind]');if(tile)history.pushState({dailyScreen:true},'',location.href)});
+window.addEventListener('popstate',()=>{dailyGoBack()});
+history.replaceState({dailyScreen:true},'',location.href);
+
 let deferredInstallPrompt=null;
 const installBtn=$('installBtn');
 function setInstallLabel(message){installBtn.textContent=message}
