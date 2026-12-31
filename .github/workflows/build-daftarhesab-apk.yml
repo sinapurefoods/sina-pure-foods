@@ -36,6 +36,9 @@ jobs:
       - name: Build both APKs
         working-directory: android-app
         run: gradle assembleMainBookDebug assembleDailyLedgerDebug
+      - name: Show generated Android signing fingerprints
+        working-directory: android-app
+        run: gradle signingReport
       - uses: actions/upload-artifact@v4
         with:
           name: sina-pure-local-android-apks
