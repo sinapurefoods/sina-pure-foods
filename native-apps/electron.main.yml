@@ -1,0 +1,17 @@
+appId: com.sinapurefoods.daftarhesab.desktop
+productName: Sina Pure Foods - Daftar Hesab
+directories:
+  app: .
+  output: ../dist/main
+files:
+  - desktop-main.cjs
+  - resources/main/**
+extraMetadata:
+  main: desktop-main.cjs
+win:
+  target: nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
