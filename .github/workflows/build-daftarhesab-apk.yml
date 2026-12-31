@@ -30,6 +30,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Show Android debug signing fingerprints
+        working-directory: android-app
+        run: gradle signingReport
       - name: Build both APKs
         working-directory: android-app
         run: gradle assembleMainBookDebug assembleDailyLedgerDebug
