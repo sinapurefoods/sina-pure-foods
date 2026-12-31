@@ -48,3 +48,4 @@ jobs:
           if-no-files-found: error
 
 # Rebuild after native Google sign-in diagnostics update.
+# Rebuild APKs with the login-gate visibility fix.
