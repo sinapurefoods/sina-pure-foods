@@ -1235,8 +1235,17 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
  }finally{frame.remove()}
 }
 async function openMainPrintWindow(sourceNode,{pageCount=1,orientation='portrait'}={}){
- const win=window.open('','_blank');if(!win)throw new Error('اسمح بالنوافذ المنبثقة من المتصفح ثم اضغط طباعة مرة أخرى.');
- win.document.open();win.document.write(buildMainPrintHtml(sourceNode,{pageCount,orientation}));win.document.close();
+ const html=buildMainPrintHtml(sourceNode,{pageCount,orientation});
+ let win=null;try{win=window.open('','_blank')}catch(e){}
+ // Android WebView may block window.open; use an in-app print frame as a fallback.
+ if(!win){
+  const frame=document.createElement('iframe');frame.setAttribute('title','معاينة الطباعة');frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:2147483000';
+  document.body.appendChild(frame);
+  const cleanup=()=>setTimeout(()=>frame.remove(),1200);
+  frame.onload=async()=>{try{await frame.contentDocument.fonts?.ready;await Promise.all(Array.from(frame.contentDocument.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));applyMainPrintLayout(frame.contentDocument,Math.max(1,Math.min(10,Number(pageCount)||1)),orientation);setTimeout(()=>{frame.contentWindow.focus();frame.contentWindow.print();frame.contentWindow.onafterprint=cleanup},500)}catch(e){cleanup();throw e}};
+  frame.srcdoc=html;return;
+ }
+ win.document.open();win.document.write(html);win.document.close();
  await new Promise(resolve=>{const run=async()=>{try{await win.document.fonts?.ready;await Promise.all(Array.from(win.document.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));applyMainPrintLayout(win.document,Math.max(1,Math.min(10,Number(pageCount)||1)),orientation);setTimeout(()=>{try{win.focus();win.print()}catch(e){console.error('Print dialog:',e)}resolve()},500)}catch(e){resolve()}};if(win.document.readyState==='complete')run();else win.addEventListener('load',run,{once:true})});
 }
 async function shareMainPdf(blob,filename,title,shareText){
@@ -1343,8 +1352,9 @@ function stmt(sid,pi,mode='share'){
 const EX={home:'الرئيسية',gear:'العدة',inventory:'المخزون',collections:'التحصيلات',payments:'المدفوعات',price:'التسعير',owners:'ملاك الشركة',mab:'مبادئ تجارتي',set:'الإعدادات',backup:'النسخ الاحتياطي'},ORD=['home','sales','collections','jal','buy','payments','nawala','khar','nafar','exp','cars','gear','inventory','price','debt','owners','mab','backup','set'],IC={inventory:'📦',home:'▦',sales:'🧾',collections:'💰',payments:'💸',jal:'🚚',buy:'🚛',nawala:'🌿',khar:'🔨',nafar:'👤',exp:'💳',cars:'🚗',gear:'📦',price:'🏷️',debt:'🙍',owners:'👥',mab:'📖',set:'⚙️',backup:'🛡️'};
 const NV=()=>ORD.map(i=>[i,IC[i]+' '+(EX[i]||S.find(s=>s.id==i).n)]);
 function nv(){$('nav').innerHTML='<div class="brand"><img src="'+LOGO+'" alt="Sina Pure Foods"></div>'+NV().map(([i,n])=>`<a class="${cur==i?'on':''}" onclick="go('${i}')">${n}</a>`).join('')+'<div class="ft">Natural Quality … Better Life</div>'}
-function go(i){if(i!=='backup')backupUnlocked=false;cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
+function go(i){if(i!==cur)history.pushState({sinaPage:i},'',location.href);if(i!=='backup')backupUnlocked=false;cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
 window.go=go;
+window.addEventListener('popstate',()=>{const state=history.state;if(state&&state.sinaPage){cur=state.sinaPage;pid=null;ownerPid=null;tab=0;$('nav').classList.remove('o');R();pg()}else if(cur!=='home'){cur='home';pid=null;ownerPid=null;tab=0;$('nav').classList.remove('o');R();pg()}});
 // تسعير المبيعات: فترات متعددة مستقلة لكل صنف، والحساب يعتمد على تاريخ العملية.
 function pricingList(section,key){
  const root=db.pricingPeriods=db.pricingPeriods||{sales:{},jal:[],nawala:{},buy:{},nafar:[]};
