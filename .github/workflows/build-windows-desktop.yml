@@ -1,4 +1,5 @@
 name: Build local Windows desktop apps
+# Produces separate installers for the main book and daily ledger.
 on:
   workflow_dispatch:
   push:
