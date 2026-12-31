@@ -1,6 +1,8 @@
 package com.sinapurefoods.daftarhesab;
 
 import android.graphics.Color;
+import android.app.AlertDialog;
+import android.widget.Toast;
 import android.os.Bundle;
 import android.util.Base64;
 import android.os.CancellationSignal;
@@ -56,7 +58,10 @@ public class MainActivity extends AppCompatActivity {
 
     private class AndroidAuthBridge {
         @JavascriptInterface public void signIn() {
-            runOnUiThread(() -> beginGoogleSignIn());
+            runOnUiThread(() -> {
+                Toast.makeText(MainActivity.this, "جارٍ فتح حسابات Google…", Toast.LENGTH_SHORT).show();
+                beginGoogleSignIn();
+            });
         }
         @JavascriptInterface public void signOut() {
             runOnUiThread(() -> credentialManager.clearCredentialStateAsync(
@@ -69,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void beginGoogleSignIn() {
+        try {
         GetGoogleIdOption googleOption = new GetGoogleIdOption.Builder()
             .setServerClientId(WEB_CLIENT_ID)
             .setFilterByAuthorizedAccounts(false)
@@ -104,12 +110,23 @@ public class MainActivity extends AppCompatActivity {
                     reportAuthError("تعذر تسجيل الدخول بجوجل: " + e.getType() + " - " + e.getMessage());
                 }
             });
+        } catch (Exception e) {
+            reportAuthError("تعذر تشغيل نافذة Google: " + e.getClass().getSimpleName() + " - " + e.getMessage());
+        }
     }
 
     private void reportAuthError(String message) {
-        if (webView != null) webView.post(() -> webView.evaluateJavascript(
-            "window.nativeLoginError && window.nativeLoginError(" +
-            org.json.JSONObject.quote(message) + ");", null));
+        runOnUiThread(() -> {
+            Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+            new AlertDialog.Builder(MainActivity.this)
+                .setTitle("مشكلة تسجيل الدخول بجوجل")
+                .setMessage(message)
+                .setPositiveButton("حسنًا", (dialog, which) -> dialog.dismiss())
+                .show();
+            if (webView != null) webView.evaluateJavascript(
+                "window.nativeLoginError && window.nativeLoginError(" +
+                org.json.JSONObject.quote(message) + ");", null);
+        });
     }
 
     @Override public void onBackPressed() {
