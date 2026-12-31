@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "33166435438",
+    "project_id": "sina-pure",
+    "storage_bucket": "sina-pure.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:33166435438:android:837acc5161c8f23985727f",
+        "android_client_info": {
+          "package_name": "com.sinapurefoods.daftarhesab"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "33166435438-t7crtign0dmn35j9mlag3eg6muvon1bb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkSTXoDBtC_QHp0ta4gbESgdm-Jd1K_Pw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "33166435438-cj2dodqgoud57ha73it3rbd7uvmn3oc8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
