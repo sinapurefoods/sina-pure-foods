@@ -7,6 +7,7 @@ on:
       - 'android-app/**'
       - 'index.html'
       - 'daily-app/**'
+      - 'native-apps/**'
       - '.github/workflows/build-daftarhesab-apk.yml'
 
 jobs:
@@ -18,16 +19,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Bundle Firebase modules and local pages
+        working-directory: native-apps
+        run: |
+          npm install --no-audit --no-fund
+          npm run bundle:web
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Bundle local app pages
-        run: |
-          mkdir -p android-app/app/src/main/assets/main android-app/app/src/main/assets/daily
-          cp index.html android-app/app/src/main/assets/main/index.html
-          cp -R icons android-app/app/src/main/assets/main/
-          cp daily-app/index.html android-app/app/src/main/assets/daily/index.html
-          cp -R daily-app/icons android-app/app/src/main/assets/daily/
       - name: Build both APKs
         working-directory: android-app
         run: gradle assembleMainBookDebug assembleDailyLedgerDebug
