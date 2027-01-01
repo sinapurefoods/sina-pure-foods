@@ -1,0 +1,25 @@
+name: Build independent Windows apps
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install desktop build dependencies
+        working-directory: windows-app
+        run: npm install
+      - name: Build Daftar Hesab installer
+        working-directory: windows-app
+        run: npm run build:hesab
+      - name: Build Daily Ledger installer
+        working-directory: windows-app
+        run: npm run build:daily
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sina-windows-installers
+          path: windows-app/dist/*.exe
+          if-no-files-found: error
