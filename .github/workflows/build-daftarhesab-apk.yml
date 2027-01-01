@@ -30,7 +30,9 @@ jobs:
         run: gradle assembleDebug
       - name: Print Android debug signing SHA-1
         run: |
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
+          cd android-app
+          gradle signingReport | tee signing-report.txt
+          grep -A8 'Variant: debug' signing-report.txt
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
