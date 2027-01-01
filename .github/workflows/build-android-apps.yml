@@ -1,6 +1,9 @@
 name: Build independent Android apps
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - clean-start-2027-01-01
 jobs:
   build:
     runs-on: ubuntu-latest
