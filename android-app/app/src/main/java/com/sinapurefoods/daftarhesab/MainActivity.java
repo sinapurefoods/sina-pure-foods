@@ -95,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
     // the returning-user GetGoogleIdOption flow: on some Android credential
     // providers that preliminary account re-auth can return TYPE_USER_CANCELED
     // after account selection and prevent the explicit sign-in flow.
+    // Explicit user action: do not preflight with the returning-user credential option.
     private void beginGoogleSignIn() {
         beginGoogleButtonFlow();
     }
