@@ -129,13 +129,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
-        public void printPdf(String base64, String filename) {
+        public void printPdf(String base64, String filename, int pageCount) {
             try {
                 byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                 runOnUiThread(() -> {
                     PrintManager manager = (PrintManager) getSystemService(PRINT_SERVICE);
                     String name = filename == null ? "Sina-Report" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
-                    manager.print(name, new PdfPrintAdapter(bytes), new PrintAttributes.Builder().build());
+                    manager.print(name, new PdfPrintAdapter(bytes, Math.max(1, Math.min(10, pageCount))), new PrintAttributes.Builder().build());
                 });
             } catch (Exception e) { android.util.Log.e("SinaPrint", "PDF print failed", e); }
         }
@@ -171,13 +171,14 @@ public class MainActivity extends AppCompatActivity {
 
     private static final class PdfPrintAdapter extends PrintDocumentAdapter {
         private final byte[] pdf;
-        PdfPrintAdapter(byte[] pdf) { this.pdf = pdf; }
+        private final int pageCount;
+        PdfPrintAdapter(byte[] pdf, int pageCount) { this.pdf = pdf; this.pageCount = pageCount; }
         @Override public void onLayout(android.print.PrintAttributes oldAttributes, android.print.PrintAttributes newAttributes,
                 CancellationSignal cancellationSignal, LayoutResultCallback callback, Bundle extras) {
             if (cancellationSignal.isCanceled()) { callback.onLayoutCancelled(); return; }
             PrintDocumentInfo info = new PrintDocumentInfo.Builder("Sina-Report.pdf")
                 .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build();
+                .setPageCount(pageCount).build();
             callback.onLayoutFinished(info, true);
         }
         @Override public void onWrite(PageRange[] pages, ParcelFileDescriptor destination, CancellationSignal cancellationSignal,
