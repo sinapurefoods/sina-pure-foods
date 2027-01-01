@@ -188,14 +188,15 @@ let auth,book=null,user=null,online=navigator.onLine,editingEntry=null,queue=JSO
 const CACHE_KEY='daily-ledger-book-v1';
 
 const DailyFolderBackup = {
- async openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('sina-daily-folder-backup-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('handles');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+ async openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('sina-daily-folder-backup-v1',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('handles'))r.result.createObjectStore('handles');if(!r.result.objectStoreNames.contains('snapshots'))r.result.createObjectStore('snapshots')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+ async writeLocal(data,pending){if(!data)return false;const db=await this.openDB();return new Promise((ok,no)=>{const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put({format:'SinaPureDailyAutoBackup',version:1,savedAt:new Date().toISOString(),data,queue:Array.isArray(pending)?pending:[]},'latest');tx.oncomplete=()=>ok(true);tx.onerror=()=>no(tx.error)})},
  async put(h){const db=await this.openDB();return new Promise((ok,no)=>{const t=db.transaction('handles','readwrite');t.objectStore('handles').put(h,'folder');t.oncomplete=ok;t.onerror=()=>no(t.error)})},
  async get(){const db=await this.openDB();return new Promise((ok,no)=>{const r=db.transaction('handles').objectStore('handles').get('folder');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)})},
  async write(data){if(!data)return;try{const h=await this.get();if(!h)return;let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')return;const f=await h.getFileHandle('Sina-Pure-Daily-Auto-Backup.json',{create:true});const w=await f.createWritable();await w.write(JSON.stringify({format:'SinaPureDailyAutoBackup',version:1,exportedAt:new Date().toISOString(),data},null,2));await w.close()}catch(e){console.warn('External backup:',e)}}
 };
 async function chooseDailyBackupFolder(){try{if(!window.showDirectoryPicker)throw Error('المتصفح لا يدعم اختيار مجلد للحفظ التلقائي. استخدم تنزيل النسخة الاحتياطية.');const h=await window.showDirectoryPicker({mode:'readwrite'});await DailyFolderBackup.put(h);await DailyFolderBackup.write(window.__dailyBackupData||book);alert('تم اختيار المجلد. سيُحدّث ملف النسخة تلقائيًا عند الحفظ إذا ظلت صلاحية المجلد متاحة.')}catch(e){if(e.name!=='AbortError')alert(e.message||'تعذر اختيار المجلد.')}}
 
-function cacheBook(){window.__dailyBackupData=book;if(book)DailyFolderBackup.write(book);if(book)localStorage.setItem(CACHE_KEY,JSON.stringify(book));localStorage.setItem('daily-ledger-queue-v1',JSON.stringify(queue))}
+function cacheBook(){window.__dailyBackupData=book;if(book){DailyFolderBackup.write(book);DailyFolderBackup.writeLocal(book,queue).catch(e=>console.warn('Local IndexedDB backup:',e));try{localStorage.setItem(CACHE_KEY,JSON.stringify(book))}catch(e){console.warn('Local book cache:',e)}}try{localStorage.setItem('daily-ledger-queue-v1',JSON.stringify(queue))}catch(e){console.warn('Local queue cache:',e)}}
 function downloadDailyBackup(){if(!book)return alert('افتح دفتر اليومية وحمّل البيانات أولًا.');const payload={format:'SinaPureDailyBackup',version:1,exportedAt:new Date().toISOString(),data:book,queue};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Sina-Pure-Daily-Backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function restoreDailyBackup(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result||''));if(parsed?.format!=='SinaPureDailyBackup'||!parsed.data||typeof parsed.data!=='object')throw Error('هذا ليس ملف نسخة دفتر اليومية');if(!confirm('سيتم استبدال نسخة اليومية الحالية بالملف المختار. هل تريد المتابعة؟'))return;book=hydrateDailySections(parsed.data);queue=Array.isArray(parsed.queue)?parsed.queue:[];cacheBook();renderPeople();render();setPill('📴 نسخة مستعادة على الجهاز');say('saveStatus','تم استرجاع نسخة دفتر اليومية محليًا. اضغط مزامنة عند توفر الإنترنت.')}catch(e){alert('تعذر استعادة النسخة: '+(e.message||'ملف غير صالح'))}};reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file,'utf-8')}
 function addOwnerWithdrawal(data,name,entry){const owners=Array.isArray(data.owners)?data.owners:(data.owners=[]);const owner=owners.find(o=>String(o.name||'').trim().toLowerCase()===String(name||'').trim().toLowerCase());if(!owner)throw Error('اسم المالك غير موجود في قائمة ملاك الشركة. أضف المالك أولًا من قسم ملاك الشركة في الدفتر الرئيسي.');owner.entries=Array.isArray(owner.entries)?owner.entries:[];if(!owner.entries.some(e=>String(e.id)===String(entry.id)))owner.entries.push({id:entry.id,date:entry.date,type:'سحب',amount:Number(entry.amount)||0,note:entry.note||'دفعة من اليومية'});}
@@ -540,6 +541,10 @@ function dailyPrintCss(){
  .daily-print-card .report-table tfoot td{background:#ffdf82;color:#111;font-weight:900}
  .daily-print-card .report-table td.person-merged{vertical-align:middle!important;text-align:center!important;font-weight:900!important;background:#f3f6f8!important}
  .report-total{font-weight:900}.pdf-negative{color:#c00020!important;font-weight:900}.pdf-number{color:#102b46!important;font-weight:900}
+ /* Monochrome paper output, independent of the app/system theme. */
+ .daily-print-page,.daily-print-page *{background-color:#fff!important;background-image:none!important;color:#111!important;box-shadow:none!important;text-shadow:none!important}
+ .daily-print-card,.daily-print-card h3,.daily-head-side,.daily-head-brand b,.daily-print-card .report-table th,.daily-print-card .report-table tfoot td{border:1px solid #555!important;background:#fff!important;color:#111!important}
+ .daily-print-card .report-table td,.daily-print-card .report-table th{border:1px solid #777!important;color:#111!important}
  @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
  `;
 }
@@ -551,9 +556,10 @@ async function openDailyPrintWindow(){
  const win=window.open('','_blank');
  if(!win)throw new Error('اسمح بالنوافذ المنبثقة من المتصفح ثم اضغط طباعة مرة أخرى.');
  win.document.open();win.document.write(buildDailyPrintHtml());win.document.close();
- const trigger=()=>{try{win.focus();win.print()}catch(e){console.error('Print dialog:',e)}};
- if(win.document.readyState==='complete')setTimeout(trigger,500);
- else win.addEventListener('load',()=>setTimeout(trigger,500),{once:true});
+ win.onafterprint=()=>setTimeout(()=>{try{win.close()}catch(_){}},150);
+ const trigger=async()=>{try{await win.document.fonts?.ready;await Promise.all(Array.from(win.document.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));win.focus();win.print()}catch(e){console.error('Print dialog:',e)}};
+ if(win.document.readyState==='complete')setTimeout(trigger,350);
+ else win.addEventListener('load',()=>setTimeout(trigger,350),{once:true});
 }
 function showPrintShareChoice(){
  const old=document.getElementById('printShareChoice');if(old)old.remove();
