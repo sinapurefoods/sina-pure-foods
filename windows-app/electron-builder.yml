@@ -1,0 +1,15 @@
+appId: com.sinapurefoods.desktop
+productName: Sina Pure Foods
+directories:
+  output: dist
+files:
+  - main.cjs
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
