@@ -2202,6 +2202,34 @@ function inventoryAdjustForm(){
 
 
 function R(){nv();$('main').innerHTML=cur==='backup'&&!backupUnlocked?backupLockPage():cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='backup'?backupPage():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn au" type="button" onclick="choosePageOutputAction()">📄 طباعة / مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
+
+async function loadViewerAccounts(){
+ const box=$('viewerAccounts');if(!box)return;
+ if(typeof window.loadViewerAccountsCloud!=='function'){box.innerHTML='<small>خدمة حسابات العرض غير جاهزة. أعد فتح الصفحة بعد تسجيل الدخول.</small>';return}
+ box.innerHTML='<small>جارٍ تحميل الحسابات…</small>';
+ try{
+  const rows=await window.loadViewerAccountsCloud();
+  if(!box.isConnected)return;
+  box.innerHTML=rows.length?rows.map(x=>'<div class="bar" style="justify-content:space-between;border-bottom:1px solid var(--b);padding:8px 0"><span>'+esc(x.email)+'</span><button class="btn l" type="button" onclick="revokeViewerAccount(\''+esc(x.email)+'\')">إلغاء</button></div>').join(''):'<small style="color:var(--m)">لا توجد حسابات عرض مضافة.</small>';
+ }catch(e){box.innerHTML='<small style="color:#d66">تعذر تحميل حسابات العرض: '+esc(e.message||e)+'</small>'}
+}
+async function addViewerAccount(){
+ const input=$('viewerEmail'),email=String(input?.value||'').trim().toLowerCase();
+ if(!email){alert('اكتب بريد Gmail أولاً.');input?.focus();return}
+ try{
+  if(typeof window.createViewerAccount!=='function')throw Error('خدمة حسابات العرض غير جاهزة.');
+  await window.createViewerAccount(email);
+  if(input)input.value='';
+  toast('تمت إضافة حساب العرض بنجاح.');
+  await loadViewerAccounts();
+ }catch(e){alert('تعذرت إضافة حساب العرض: '+(e.message||e))}
+}
+async function revokeViewerAccount(email){
+ if(!confirm('هل تريد إلغاء صلاحية حساب العرض '+email+'؟'))return;
+ try{if(typeof window.revokeViewerAccountCloud!=='function')throw Error('خدمة حسابات العرض غير جاهزة.');await window.revokeViewerAccountCloud(email);toast('تم إلغاء حساب العرض.');await loadViewerAccounts()}
+ catch(e){alert('تعذر إلغاء حساب العرض: '+(e.message||e))}
+}
+
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
