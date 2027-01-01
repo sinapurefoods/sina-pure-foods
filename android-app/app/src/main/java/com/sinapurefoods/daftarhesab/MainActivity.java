@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
-import android.webkit.WebViewClient;
 import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
