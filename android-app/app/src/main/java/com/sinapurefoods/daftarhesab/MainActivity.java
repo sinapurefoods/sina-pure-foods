@@ -8,6 +8,10 @@ import android.util.Base64;
 import android.os.CancellationSignal;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient.FileChooserParams;
+import android.content.Intent;
+import android.net.Uri;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -33,6 +37,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String WEB_CLIENT_ID = "33166435438-t7crtign0dmn35j9mlag3eg6muvon1bb.apps.googleusercontent.com";
     private WebView webView;
     private CredentialManager credentialManager;
+    private ValueCallback<Uri[]> pendingFileChooser;
+    private static final int FILE_CHOOSER_REQUEST = 4107;
     private final Executor mainExecutor = command -> runOnUiThread(command);
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +59,25 @@ public class MainActivity extends AppCompatActivity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         webView.addJavascriptInterface(new AndroidAuthBridge(), "AndroidAuth");
         webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pendingFileChooser != null) pendingFileChooser.onReceiveValue(null);
+                pendingFileChooser = callback;
+                try {
+                    Intent intent = params != null ? params.createIntent() : new Intent(Intent.ACTION_GET_CONTENT);
+                    if (intent == null) intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    if (intent.getType() == null) intent.setType("*/*");
+                    startActivityForResult(Intent.createChooser(intent, "اختيار صورة أو ملف"), FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Exception error) {
+                    pendingFileChooser = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "تعذر فتح الصور أو الملفات", Toast.LENGTH_LONG).show();
+                    return false;
+                }
+            }
+        });
         setContentView(webView);
         webView.loadUrl(BuildConfig.APP_ENTRY);
     }
@@ -169,6 +193,24 @@ public class MainActivity extends AppCompatActivity {
                 "window.nativeLoginError && window.nativeLoginError(" +
                 org.json.JSONObject.quote(message) + ");", null);
         });
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQUEST && pendingFileChooser != null) {
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) results[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data.getData() != null) {
+                    results = new Uri[] { data.getData() };
+                }
+            }
+            pendingFileChooser.onReceiveValue(results);
+            pendingFileChooser = null;
+        }
     }
 
     @Override public void onBackPressed() {
