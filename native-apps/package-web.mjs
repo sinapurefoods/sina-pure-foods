@@ -15,14 +15,14 @@ const jobs = [
 for (const job of jobs) {
   const html = await fs.readFile(path.join(root, job.source), 'utf8');
   const matches = [...html.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
-  if (matches.length !== 1) throw new Error(${job.source}: expected exactly one inline module script, found ${matches.length});
-  const entry = path.join(root, 'native-apps', `.generated-${job.name}.mjs`);
+  if (matches.length !== 1) throw new Error(job.source + ': expected exactly one inline module script, found ' + matches.length);
+  const entry = path.join(root, 'native-apps', '.generated-' + job.name + '.mjs');
   await fs.writeFile(entry, matches[0][1], 'utf8');
   const result = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'browser', format: 'esm', target: ['chrome120'], minify: false, sourcemap: false });
   await fs.rm(entry, { force: true });
   const bundled = result.outputFiles[0].text;
   // Keep the bundled module inline for local Android WebView and desktop loading.
-  const replacement = `<script type="module">\\n${bundled}\\n</script>`;
+  const replacement = '<script type="module">\n' + bundled + '\n</script>';
   const packaged = html.replace(matches[0][0], replacement);
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
@@ -40,5 +40,5 @@ for (const job of jobs) {
   }
   const iconBase64 = job.name === 'main' ? MAIN_ICON_BASE64 : DAILY_ICON_BASE64;
   await fs.writeFile(path.join(root, job.desktop, 'app.ico'), Buffer.from(iconBase64, 'base64'));
-  console.log(`Bundled ${job.source} -> ${job.target} and ${job.desktop}`);
+  console.log('Bundled ' + job.source + ' -> ' + job.target + ' and ' + job.desktop);
 }
