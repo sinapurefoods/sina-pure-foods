@@ -16,7 +16,7 @@ const jobs = [
 
 for (const job of jobs) {
   const html = await fs.readFile(path.join(root, job.source), 'utf8');
-  const matches = [...html.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
+  const matches = [...html.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
   if (matches.length !== 1) throw new Error(job.source + ': expected exactly one inline module script, found ' + matches.length);
   const entry = path.join(root, 'native-apps', '.generated-' + job.name + '.mjs');
   await fs.writeFile(entry, matches[0][1], 'utf8');
@@ -24,10 +24,10 @@ for (const job of jobs) {
   await fs.rm(entry, { force: true });
   const bundled = result.outputFiles[0].text;
   // Keep the bundled module inline for local Android WebView and desktop loading.
-  const replacement = '<script type="module">\\n' + bundled + '\\n</script>';
+  const replacement = '<script type="module">\n' + bundled + '\n</script>';
   const packaged = html.replace(matches[0][0], replacement);
   // Desktop apps use a same-origin local API proxy to avoid CORS failures on random localhost ports.
-  const desktopPackaged = packaged.replace(/(['"])https:\\/\\/sina-pure-api-2026\\.sinapurefoods\\.workers\\.dev\\1/g, 'location.origin');
+  const desktopPackaged = packaged.replace(/(['"])https:\/\/sina-pure-api-2026\.sinapurefoods\.workers\.dev\1/g, 'location.origin');
   if (desktopPackaged === packaged) throw new Error(job.source + ': API endpoint was not found for desktop proxying');
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
