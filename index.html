@@ -1237,6 +1237,10 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
 }
 async function openMainPrintWindow(sourceNode,{pageCount=1,orientation='portrait'}={}){
  const html=buildMainPrintHtml(sourceNode,{pageCount,orientation});
+ if(window.AndroidOutputBridge&&typeof window.AndroidOutputBridge.printHtml==='function'){
+  window.AndroidOutputBridge.printHtml(html,'دفتر الحساب');
+  return;
+ }
  let win=null;try{win=window.open('','_blank')}catch(e){}
  // Android WebView may block window.open; use an in-app print frame as a fallback.
  if(!win){
@@ -1249,10 +1253,25 @@ async function openMainPrintWindow(sourceNode,{pageCount=1,orientation='portrait
  win.document.open();win.document.write(html);win.document.close();
  await new Promise(resolve=>{const run=async()=>{try{await win.document.fonts?.ready;await Promise.all(Array.from(win.document.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));applyMainPrintLayout(win.document,Math.max(1,Math.min(10,Number(pageCount)||1)),orientation);setTimeout(()=>{try{win.focus();win.print()}catch(e){console.error('Print dialog:',e)}resolve()},500)}catch(e){resolve()}};if(win.document.readyState==='complete')run();else win.addEventListener('load',run,{once:true})});
 }
+function blobAsDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error||new Error('تعذر قراءة ملف PDF'));reader.readAsDataURL(blob)})}
+function showPdfShareOptions(blob,filename,title){
+ const m=document.createElement('div');m.className='md';
+ m.innerHTML='<div><b>اختيار طريقة مشاركة PDF</b><p style="color:var(--m);font-size:13px">اختار الطريقة. عند استخدام واتساب أو البريد، احفظ الملف أولًا ثم أرفقه من جهازك.</p><div class="bar" style="margin-top:14px;flex-wrap:wrap"><button class="btn au" id="pdfSave">حفظ ملف PDF</button><button class="btn" id="pdfWhatsApp">واتساب</button><button class="btn" id="pdfEmail">البريد الإلكتروني</button><button class="btn l" id="pdfCancel">إلغاء</button></div></div>';
+ document.body.appendChild(m);
+ const save=()=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)};
+ m.querySelector('#pdfSave').onclick=()=>{save();m.remove();toast('تم تجهيز ملف PDF للحفظ.')};
+ m.querySelector('#pdfWhatsApp').onclick=()=>{save();m.remove();window.open('https://web.whatsapp.com/','_blank');toast('أرفق ملف PDF الذي تم تنزيله داخل محادثة واتساب.')};
+ m.querySelector('#pdfEmail').onclick=()=>{save();m.remove();window.location.href='mailto:?subject='+encodeURIComponent(title||filename);toast('أرفق ملف PDF الذي تم تنزيله برسالة البريد.')};
+ m.querySelector('#pdfCancel').onclick=()=>m.remove();
+}
 async function shareMainPdf(blob,filename,title,shareText){
+ if(window.AndroidOutputBridge&&typeof window.AndroidOutputBridge.sharePdf==='function'){
+  window.AndroidOutputBridge.sharePdf(await blobAsDataUrl(blob),filename);
+  return;
+ }
  const file=new File([blob],filename,{type:'application/pdf'});
  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:title||filename,text:shareText||''});
- else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('تم تنزيل ملف PDF — افتحه واختر المشاركة.')}
+ else showPdfShareOptions(blob,filename,title);
 }
 function choosePersonStatementAction(sid,pi){
  const m=document.createElement('div');m.className='md';
