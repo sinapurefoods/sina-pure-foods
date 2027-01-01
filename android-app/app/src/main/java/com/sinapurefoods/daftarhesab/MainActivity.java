@@ -90,50 +90,14 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // The user explicitly pressed the Google sign-in button, so launch the
+    // dedicated Sign in with Google flow directly. Avoid first attempting
+    // the returning-user GetGoogleIdOption flow: on some Android credential
+    // providers that preliminary account re-auth can return TYPE_USER_CANCELED
+    // after account selection and prevent the explicit sign-in flow.
     private void beginGoogleSignIn() {
-        try {
-        GetGoogleIdOption googleOption = new GetGoogleIdOption.Builder()
-            .setServerClientId(WEB_CLIENT_ID)
-            .setFilterByAuthorizedAccounts(false)
-            .setAutoSelectEnabled(false)
-            .build();
-        GetCredentialRequest request = new GetCredentialRequest.Builder()
-            .addCredentialOption(googleOption)
-            .build();
-        credentialManager.getCredentialAsync(this, request, new CancellationSignal(), mainExecutor,
-            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-                @Override public void onResult(GetCredentialResponse response) {
-                    try {
-                        Credential credential = response.getCredential();
-                        GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(credential.getData());
-                        String email = google.getId();
-                        try {
-                            String[] tokenParts = google.getIdToken().split("\\.");
-                            if (tokenParts.length >= 2) {
-                                byte[] payload = Base64.decode(tokenParts[1], Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
-                                String tokenEmail = new org.json.JSONObject(new String(payload, java.nio.charset.StandardCharsets.UTF_8)).optString("email", "");
-                                if (!tokenEmail.isEmpty()) email = tokenEmail;
-                            }
-                        } catch (Exception ignored) {}
-                        String js = "window.nativeLogin && window.nativeLogin(" +
-                            org.json.JSONObject.quote(google.getIdToken()) + "," +
-                            org.json.JSONObject.quote(email) + ");";
-                        if (webView != null) webView.evaluateJavascript(js, null);
-                    } catch (Exception e) {
-                        reportAuthError("تعذر قراءة بيانات حساب Google: " + e.getMessage());
-                    }
-                }
-                @Override public void onError(GetCredentialException e) {
-                    // Fall back to the explicit Google button flow when no saved credential exists.
-                    if (e instanceof NoCredentialException) beginGoogleButtonFlow();
-                    else reportAuthError("تعذر تسجيل الدخول بجوجل: " + e.getType() + " - " + e.getMessage());
-                }
-            });
-        } catch (Exception e) {
-            reportAuthError("تعذر تشغيل نافذة Google: " + e.getClass().getSimpleName() + " - " + e.getMessage());
-        }
+        beginGoogleButtonFlow();
     }
-
 
     private void beginGoogleButtonFlow() {
         try {
