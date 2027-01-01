@@ -23,6 +23,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Restore original Sina Pure Foods launcher icon
+        run: |
+          mkdir -p android-app/app/src/main/res/drawable-nodpi
+          cp icons/sina-pure-icon-512.png android-app/app/src/main/res/drawable-nodpi/sina_launcher.png
       - name: Validate Firebase Android configuration
         run: python -c "import json; d=json.load(open('android-app/app/google-services.json')); assert d['project_info']['project_id']=='sina-pure'; assert any(c['client_info']['android_client_info']['package_name']=='com.sinapurefoods.daftarhesab' for c in d['client'])"
       - name: Build debug APK
