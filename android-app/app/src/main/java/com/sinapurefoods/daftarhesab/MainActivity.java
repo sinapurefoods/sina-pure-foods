@@ -7,6 +7,9 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
@@ -54,6 +57,10 @@ public class MainActivity extends AppCompatActivity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         webView.addJavascriptInterface(new AndroidAuthBridge(), "AndroidAuth");
         webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                view.evaluateJavascript("(function(){if(window.__androidBackInstalled||!window.go)return;window.__androidBackInstalled=true;var originalGo=window.go,stack=[];window.go=function(next){if(window.cur!==next)stack.push(window.cur||'home');return originalGo(next)};window.handleAndroidBack=function(){var modal=document.querySelector('.md');if(modal){modal.remove();return true}if(stack.length){var previous=stack.pop();originalGo(previous||'home');return true}if(window.cur&&window.cur!=='home'){originalGo('home');return true}if(window.AndroidAuth&&window.AndroidAuth.exitApp)window.AndroidAuth.exitApp();return true}})();", null);
+            }
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
@@ -64,7 +71,7 @@ public class MainActivity extends AppCompatActivity {
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (webView != null && webView.canGoBack()) webView.goBack();
+                if (webView != null) webView.evaluateJavascript("window.handleAndroidBack&&window.handleAndroidBack()", null);
                 else finish();
             }
         });
@@ -75,6 +82,24 @@ public class MainActivity extends AppCompatActivity {
         public void signIn() {
             runOnUiThread(() -> startActivityForResult(googleSignInClient.getSignInIntent(), RC_GOOGLE_SIGN_IN));
         }
+
+        @JavascriptInterface
+        public void saveBackup(String json) {
+            if (json == null || json.isEmpty()) return;
+            try {
+                File target = new File(getFilesDir(), "sina-auto-backup.json");
+                File temp = new File(getFilesDir(), "sina-auto-backup.tmp");
+                try (FileOutputStream out = new FileOutputStream(temp)) {
+                    out.write(json.getBytes(StandardCharsets.UTF_8));
+                    out.getFD().sync();
+                }
+                if (target.exists() && !target.delete()) throw new java.io.IOException("Cannot replace backup");
+                if (!temp.renameTo(target)) throw new java.io.IOException("Cannot finalize backup");
+            } catch (Exception e) { android.util.Log.e("SinaBackup", "Automatic local backup failed", e); }
+        }
+
+        @JavascriptInterface
+        public void exitApp() { runOnUiThread(() -> finish()); }
 
         @JavascriptInterface
         public void signOut() {
