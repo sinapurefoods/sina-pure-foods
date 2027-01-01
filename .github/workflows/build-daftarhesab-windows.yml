@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - native-app-packaging
+      - android-fixes-2027-01
     paths:
       - 'windows-app/**'
       - '.github/workflows/build-daftarhesab-windows.yml'
