@@ -26,19 +26,21 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.webkit.WebViewAssetLoader;
 
-import com.google.android.gms.auth.api.signin.GoogleSignIn;
-import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
-import com.google.android.gms.auth.api.signin.GoogleSignInClient;
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
-import com.google.android.gms.common.api.ApiException;
-import com.google.android.gms.tasks.Task;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
     private static final int RC_GOOGLE_SIGN_IN = 7104;
     private WebView webView;
-    private GoogleSignInClient googleSignInClient;
+    private CredentialManager credentialManager;
     private WebViewAssetLoader assetLoader;
 
     @Override
@@ -47,11 +49,7 @@ public class MainActivity extends AppCompatActivity {
         getWindow().setStatusBarColor(Color.rgb(8, 19, 33));
         getWindow().setNavigationBarColor(Color.rgb(8, 19, 33));
 
-        GoogleSignInOptions options = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestEmail()
-            .requestIdToken(getString(R.string.default_web_client_id))
-            .build();
-        googleSignInClient = GoogleSignIn.getClient(this, options);
+        credentialManager = CredentialManager.create(this);
 
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -91,7 +89,49 @@ public class MainActivity extends AppCompatActivity {
     private final class AndroidAuthBridge {
         @JavascriptInterface
         public void signIn() {
-            runOnUiThread(() -> startActivityForResult(googleSignInClient.getSignInIntent(), RC_GOOGLE_SIGN_IN));
+            runOnUiThread(() -> {
+                try {
+                    GetGoogleIdOption googleOption = new GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(getString(R.string.default_web_client_id))
+                        .setAutoSelectEnabled(false)
+                        .build();
+                    GetCredentialRequest request = new GetCredentialRequest.Builder()
+                        .addCredentialOption(googleOption)
+                        .build();
+                    credentialManager.getCredentialAsync(
+                        MainActivity.this, request, new CancellationSignal(), getMainExecutor(),
+                        new androidx.credentials.CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                            @Override public void onResult(GetCredentialResponse response) {
+                                try {
+                                    Credential credential = response.getCredential();
+                                    if (credential instanceof CustomCredential &&
+                                        GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                        GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(((CustomCredential) credential).getData());
+                                        String token = google.getIdToken();
+                                        if (token == null || token.isEmpty()) throw new IllegalStateException("Google لم يرجع رمز تسجيل الدخول.");
+                                        String quoted = JSONObject.quote(token);
+                                        webView.post(() -> webView.evaluateJavascript(
+                                            "window.onNativeGoogleToken && window.onNativeGoogleToken(" + quoted + ")", null));
+                                    } else {
+                                        showSignInError("نوع بيانات اعتماد Google غير مدعوم.");
+                                    }
+                                } catch (Exception e) { showSignInError("تعذر قراءة بيانات حساب Google: " + e.getMessage()); }
+                            }
+                            @Override public void onError(GetCredentialException e) {
+                                showSignInError("تعذر تسجيل الدخول عبر Google: " + e.getMessage());
+                            }
+                        });
+                } catch (Exception e) { showSignInError("تعذر بدء تسجيل الدخول عبر Google: " + e.getMessage()); }
+            });
+        }
+
+        private void showSignInError(String error) {
+            String message = JSONObject.quote(error == null ? "تعذر تسجيل الدخول عبر Google." : error);
+            runOnUiThread(() -> {
+                if (webView != null) webView.evaluateJavascript(
+                    "document.getElementById('gateStatus') && (document.getElementById('gateStatus').textContent = " + message + ")", null);
+            });
         }
 
         @JavascriptInterface
@@ -145,27 +185,8 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void signOut() {
-            googleSignInClient.signOut();
-        }
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != RC_GOOGLE_SIGN_IN) return;
-        Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
-        try {
-            GoogleSignInAccount account = task.getResult(ApiException.class);
-            String token = account == null ? null : account.getIdToken();
-            if (token == null || token.isEmpty()) throw new IllegalStateException("Google لم يرجع رمز تسجيل الدخول.");
-            String quoted = JSONObject.quote(token);
-            webView.post(() -> webView.evaluateJavascript(
-                "window.onNativeGoogleToken && window.onNativeGoogleToken(" + quoted + ")", null));
-        } catch (ApiException | IllegalStateException e) {
-            String message = JSONObject.quote("تعذر تسجيل الدخول عبر Google: " + e.getMessage());
-            webView.post(() -> webView.evaluateJavascript(
-                "document.getElementById('gateStatus') && (document.getElementById('gateStatus').textContent = " + message + ")", null));
+            try { credentialManager.clearCredentialState(new androidx.credentials.ClearCredentialStateRequest()); }
+            catch (Exception e) { android.util.Log.w("SinaAuth", "Credential state clear failed", e); }
         }
     }
 
