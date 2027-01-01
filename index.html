@@ -1200,16 +1200,14 @@ function buildMainPrintHtml(sourceNode,{pageCount=1,orientation='portrait'}={}){
  .main-print-signature span{display:inline-block;width:105px;height:17px;border-bottom:1px solid #555}
  .main-print-page:last-child{break-after:auto;page-break-after:auto}
  .main-print-content{width:${pageW-56}px;transform-origin:top right;color:#172536!important}
- .main-print-content h1,.main-print-content h2,.main-print-content h3{background:#0b3154!important;color:#fff!important;border-radius:7px!important;padding:8px 10px!important;text-align:center!important}
- .main-print-content table{width:100%;border-collapse:collapse;table-layout:auto}
- .main-print-content table th{background:#fff0c8!important;color:#102b46!important;border:1px solid #888!important;font-weight:900!important}
- .main-print-content table td{color:#172536!important;border:1px solid #888!important}
- .main-print-content table tbody tr:nth-child(even){background:#f4f7fa!important}
- .main-print-content table tfoot td{background:#ffdf82!important;color:#111!important;font-weight:900!important}
- .main-print-content .card,.main-print-content .st,.main-print-content .analytics-card{background:#fff!important;color:#172536!important;border:1px solid #294c68!important;box-shadow:none!important}
- .main-print-content .bad,.main-print-content .negative,.main-print-content .pdf-negative,.main-print-content .profit-loss{color:#c00020!important;font-weight:900!important}
- .main-print-content .ok,.main-print-content .profit-gain{color:#167245!important;font-weight:900!important}
- .main-print-content img{max-width:100%}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .main-print-content h1,.main-print-content h2,.main-print-content h3{background:#fff!important;color:#000!important;border:1px solid #000!important;border-radius:0!important;padding:8px 10px!important;text-align:center!important}
+ .main-print-content table{width:100%;border-collapse:collapse;table-layout:auto;background:#fff!important}
+ .main-print-content table th,.main-print-content table td{background:#fff!important;color:#000!important;border:1px solid #000!important;font-weight:700!important}
+ .main-print-content table tbody tr:nth-child(even){background:#fff!important}
+ .main-print-content table tfoot td{background:#fff!important;color:#000!important;font-weight:900!important}
+ .main-print-content .card,.main-print-content .st,.main-print-content .analytics-card{background:#fff!important;color:#000!important;border:1px solid #000!important;box-shadow:none!important}
+ .main-print-content .bad,.main-print-content .negative,.main-print-content .pdf-negative,.main-print-content .profit-loss,.main-print-content .ok,.main-print-content .profit-gain{color:#000!important;font-weight:900!important}
+ .main-print-content img{max-width:100%}*{-webkit-print-color-adjust:economy!important;print-color-adjust:economy!important}
  `;
  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+document.baseURI+'">'+links+styles+'<style>'+css+'</style></head><body>'+pages+'</body></html>';
 }
@@ -1235,14 +1233,14 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
  }finally{frame.remove()}
 }
 async function openMainPrintWindow(sourceNode,{pageCount=1,orientation='portrait'}={}){
- const win=window.open('','_blank');if(!win)throw new Error('اسمح بالنوافذ المنبثقة من المتصفح ثم اضغط طباعة مرة أخرى.');
- win.document.open();win.document.write(buildMainPrintHtml(sourceNode,{pageCount,orientation}));win.document.close();
- await new Promise(resolve=>{const run=async()=>{try{await win.document.fonts?.ready;await Promise.all(Array.from(win.document.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));applyMainPrintLayout(win.document,Math.max(1,Math.min(10,Number(pageCount)||1)),orientation);setTimeout(()=>{try{win.focus();win.print()}catch(e){console.error('Print dialog:',e)}resolve()},500)}catch(e){resolve()}};if(win.document.readyState==='complete')run();else win.addEventListener('load',run,{once:true})});
+ const frame=document.createElement('iframe');frame.setAttribute('aria-hidden','true');frame.title='معاينة الطباعة';frame.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;border:0;opacity:.01;z-index:-1;background:#fff';document.body.appendChild(frame);
+ try{frame.srcdoc=buildMainPrintHtml(sourceNode,{pageCount,orientation});await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(new Error('تعذر تجهيز صفحة الطباعة.'))});const win=frame.contentWindow,doc=frame.contentDocument;await doc.fonts?.ready;await Promise.all(Array.from(doc.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));applyMainPrintLayout(doc,Math.max(1,Math.min(10,Number(pageCount)||1)),orientation);await new Promise(resolve=>setTimeout(resolve,350));win.focus();win.print();setTimeout(()=>frame.remove(),60000);win.addEventListener('afterprint',()=>frame.remove(),{once:true});}catch(e){frame.remove();throw e}
 }
 async function shareMainPdf(blob,filename,title,shareText){
  const file=new File([blob],filename,{type:'application/pdf'});
- if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:title||filename,text:shareText||''});
- else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('تم تنزيل ملف PDF — افتحه واختر المشاركة.')}
+ if(window.AndroidShare&&typeof window.AndroidShare.sharePdf==='function'){await window.AndroidShare.sharePdf(file,filename,title||filename);return}
+ if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:title||filename,text:shareText||''});return}
+ throw new Error('قائمة المشاركة الأصلية غير متاحة في بيئة التشغيل الحالية؛ لم يتم تنزيل الملف تلقائيًا.');
 }
 function choosePersonStatementAction(sid,pi){
  const m=document.createElement('div');m.className='md';
@@ -1745,14 +1743,15 @@ function dashboardDetailsPage(){
  const payable=['jal','buy','nawala','khar','nafar','cars'].reduce((a,i)=>a+g(i).t-g(i).pd,0);
  const collections=sl.pd+g('debt').pd,payments=['jal','buy','nawala','khar','nafar','cars'].reduce((a,i)=>a+g(i).pd,0);
  const inventory=freshArtichokeInventory();
- const values=[sl.t,costs,collections,moneyVal(bu.t+g('jal').t),g('nawala').t+g('khar').t+g('nafar').t,payments,g('exp').t,payable,moneyVal(sl.t-costs),inventory.balance,S.reduce((n,s)=>n+(sum(s).pending||0),0)];
- if(dashDetail===9)return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div>${inventoryPage()}`;
+ const values=[sl.t,costs,collections,moneyVal(bu.t+g('jal').t),g('nawala').t+g('khar').t+g('nafar').t,g('cars').t,payments,g('exp').t,payable,moneyVal(sl.t-costs),inventory.balance,S.reduce((n,s)=>n+(sum(s).pending||0),0)];
+ if(dashDetail===10)return `<div class="bar"><button class="btn au" onclick="dashDetail=null;R();pg()">← رجوع للرئيسية</button></div>${inventoryPage()}`;
  const defs=[
   {title:'إجمالي المبيعات',sections:['sales'],test:(s,e)=>e.k!=='pay'},
   {title:'إجمالي التكلفة',sections:['jal','buy','nawala','khar','nafar','exp','cars'],test:(s,e)=>e.k!=='pay'},
   {title:'التحصيلات الفعلية',sections:['sales','debt'],test:(s,e)=>e.k==='pay'},
   {title:'إجمالي المشتريات والجلابة',sections:['buy','jal'],test:(s,e)=>e.k!=='pay'},
   {title:'تكلفة العمالة',sections:['nawala','khar','nafar'],test:(s,e)=>e.k!=='pay'},
+  {title:'تكلفة العربيات',sections:['cars'],test:(s,e)=>e.k!=='pay'},
   {title:'المدفوعات الفعلية',sections:['jal','buy','nawala','khar','nafar','cars'],test:(s,e)=>e.k==='pay'},
   {title:'المصروفات',sections:['exp'],test:(s,e)=>e.k!=='pay'},
   {title:'المستحقات',sections:['jal','buy','nawala','khar','nafar','cars'],test:(s,e)=>true},
@@ -2316,4 +2315,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('PWA service worker:', err)));
 }
 </script>
-</body></html>
+<script>(()=>{const nav=document.getElementById('nav');if(!nav)return;const baseGo=window.go;const active=()=>{const a=nav.querySelector('a.on');const m=(a?.getAttribute('onclick')||'').match(/go\('([^']+)'\)/);return m?m[1]:'home'};history.replaceState({sinaScreen:active()},'',location.href);window.go=function(id){if(!history.state||history.state.sinaScreen!==id)history.pushState({sinaScreen:id},'',location.href);return baseGo(id)};window.addEventListener('popstate',e=>{baseGo(e.state?.sinaScreen||'home')});document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;if(e.key==='Escape'){const modal=document.querySelector('.md');if(modal){modal.remove();e.preventDefault();return}if(nav.classList.contains('o')){nav.classList.remove('o');e.preventDefault();return}}if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;const links=[...nav.querySelectorAll('a')].filter(a=>a.offsetParent!==null);if(!links.length)return;let i=links.indexOf(document.activeElement);if(i<0)i=Math.max(0,links.findIndex(a=>a.classList.contains('on')));if(e.key==='ArrowDown'){e.preventDefault();links[Math.min(links.length-1,i+1)].focus()}else if(e.key==='ArrowUp'){e.preventDefault();links[Math.max(0,i-1)].focus()}else if(links.includes(document.activeElement)){e.preventDefault();document.activeElement.click()}})})();</script></body></html>
