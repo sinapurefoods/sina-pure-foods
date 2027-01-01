@@ -24,9 +24,12 @@ for (const job of jobs) {
   // Keep the bundled module inline for local Android WebView and desktop loading.
   const replacement = '<script type="module">\n' + bundled + '\n</script>';
   const packaged = html.replace(matches[0][0], replacement);
+  // Desktop apps use a same-origin local API proxy to avoid CORS failures on random localhost ports.
+  const desktopPackaged = packaged.replace(/const API=['"]https:\/\/sina-pure-api-2026\.sinapurefoods\.workers\.dev['"];/, 'const API=location.origin;');
+  if (desktopPackaged === packaged) throw new Error(job.source + ': API endpoint was not found for desktop proxying');
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
-    await fs.writeFile(path.join(root, out, 'index.html'), packaged, 'utf8');
+    await fs.writeFile(path.join(root, out, 'index.html'), out === job.desktop ? desktopPackaged : packaged, 'utf8');
   }
   const iconDir = job.name === 'main' ? 'icons' : 'daily-app/icons';
   for (const out of [job.target, job.desktop]) {
