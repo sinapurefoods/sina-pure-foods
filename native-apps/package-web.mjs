@@ -14,8 +14,8 @@ const jobs = [
 
 for (const job of jobs) {
   const html = await fs.readFile(path.join(root, job.source), 'utf8');
-  const matches = [...html.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
-  if (matches.length !== 1) throw new Error(`${job.source}: expected exactly one inline module script, found ${matches.length}`);
+  const matches = [...html.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
+  if (matches.length !== 1) throw new Error(${job.source}: expected exactly one inline module script, found ${matches.length});
   const entry = path.join(root, 'native-apps', `.generated-${job.name}.mjs`);
   await fs.writeFile(entry, matches[0][1], 'utf8');
   const result = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'browser', format: 'esm', target: ['chrome120'], minify: false, sourcemap: false });
