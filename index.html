@@ -1350,8 +1350,7 @@ function toggleNavMenu(){const menu=$('nav'),button=document.querySelector('.top
 function go(i){if(!i)return;if(i!=='backup')backupUnlocked=false;cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');const button=document.querySelector('.top .menu');if(button)button.setAttribute('aria-expanded','false');scrollTo(0,0);R();pg()}
 window.go=go;window.toggleNavMenu=toggleNavMenu;
 $('nav').addEventListener('click',event=>{const link=event.target.closest('a[data-page]');if(!link)return;event.preventDefault();go(link.dataset.page)});
-function go(i){if(i!=='backup')backupUnlocked=false;cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
-window.go=go;
+
 // تسعير المبيعات: فترات متعددة مستقلة لكل صنف، والحساب يعتمد على تاريخ العملية.
 function pricingList(section,key){
  const root=db.pricingPeriods=db.pricingPeriods||{sales:{},jal:[],nawala:{},buy:{},nafar:[]};
