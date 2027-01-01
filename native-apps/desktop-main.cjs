@@ -56,5 +56,37 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 1280, height: 850, minWidth: 900, minHeight: 650, autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.on('closed', () => server.close());
   await win.loadURL(`http://localhost:${port}/index.html`);
+  // Windows-only keyboard navigation layer. Native inputs keep their normal arrow-key behavior.
+  await win.webContents.executeJavaScript(`(()=>{
+    if(window.__sinaWindowsKeysInstalled)return;window.__sinaWindowsKeysInstalled=true;
+    const editable=el=>!!el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable);
+    const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!el.disabled};
+    const candidates=()=>Array.from(document.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[onclick],[role="button"],[tabindex]')).filter(el=>visible(el)&&!el.closest('[aria-hidden="true"],.hidden'));
+    const focusable=el=>{if(!el.hasAttribute('tabindex')&&!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName))el.setAttribute('tabindex','0');return el};
+    document.addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey)return;
+      const active=document.activeElement;
+      if(e.key==='Escape'){
+        const modal=document.querySelector('.md');if(modal){e.preventDefault();const cancel=modal.querySelector('[id$="Cancel"],[data-close],button');if(cancel)cancel.click();else modal.remove();return}
+        const nav=document.querySelector('nav.o');if(nav){e.preventDefault();nav.classList.remove('o');return}
+        const back=document.querySelector('[data-back],#homeBack,#laborMenuBack,#reportBack,#daysBack');if(back&&!back.disabled){e.preventDefault();back.click()}return;
+      }
+      if(editable(active))return;
+      if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+      const items=candidates();if(!items.length)return;
+      e.preventDefault();const current=items.includes(active)?active:null;
+      if(!current){focusable(items[0]).focus();return}
+      const a=current.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;
+      const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+      let best=null,bestScore=Infinity;
+      for(const el of items){if(el===current)continue;const r=el.getBoundingClientRect(),dx=r.left+r.width/2-ax,dy=r.top+r.height/2-ay,forward=dx*dir[0]+dy*dir[1];if(forward<=2)continue;const side=Math.abs(dx*dir[1]-dy*dir[0]),score=forward+side*2.4;if(score<bestScore){bestScore=score;best=el}}
+      if(best)focusable(best).focus();
+    },true);
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Enter'||e.altKey||e.ctrlKey||e.metaKey||editable(document.activeElement))return;
+      const el=document.activeElement;if(el&&el.matches('[onclick],[role="button"],[tabindex]')&&!el.matches('button,a,input,select,textarea')){e.preventDefault();el.click()}
+    },true);
+    document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.matches('[onclick],[role="button]'))focusable(el)});
+  })()`);
 });
 app.on('window-all-closed', () => app.quit());
