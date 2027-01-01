@@ -1708,7 +1708,7 @@ function cashLedger(kind){
 }
 function globalStmt(){
  const m=document.createElement('div');m.className='md';
- m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في التصفية الكلية PDF.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${(()=>{const ds=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>ds.push(e.date))));return ds.length?ds.sort()[0]:today()})()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><label>عدد صفحات التصفية</label><select id="globalPageCount">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')}</select><div class="bar" style="margin-top:14px"><button class="btn" id="globalPrint">🖨️ طباعة مباشرة</button><button class="btn au" id="globalShare">مشاركة عبر واتساب</button><button class="btn" id="globalCancel">إلغاء</button></div></div>`;
+ m.innerHTML=`<div><b>طباعة التصفية الكلية</b><p style="color:var(--m);font-size:13px">اختار الفترة اللي عايز تظهر في التصفية الكلية PDF.</p><label>من تاريخ</label><input id="globalFrom" type="date" value="${(()=>{const ds=[];S.forEach(s=>P(s).forEach(p=>p.e.forEach(e=>ds.push(e.date))));return ds.length?ds.sort()[0]:today()})()}"><label>إلى تاريخ</label><input id="globalTo" type="date" value="${today()}"><label>عدد صفحات التصفية</label><select id="globalPageCount">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i===0?' selected':'')+'>'+(i+1)+' صفحة</option>').join('')}</select><div class="bar" style="margin-top:14px"><button class="btn au" id="globalOutput">📄 طباعة ومشاركة</button><button class="btn" id="globalCancel">إلغاء</button></div></div>`;
  document.body.appendChild(m);m.querySelector('#globalCancel').onclick=()=>m.remove();
  const buildReport=(from,to)=>{
   const all=[];let grandTotal=0,grandPaid=0,gearTotal=0,gearPaid=0,gearReceivedTotal=0;
@@ -1737,8 +1737,14 @@ function globalStmt(){
   }catch(err){if(err&&err.name==='AbortError'){return}alert('تعذر تجهيز PDF. حاول مرة أخرى.');}
   m.remove();
  };
- m.querySelector('#globalPrint').onclick=()=>runGlobal('print');
- m.querySelector('#globalShare').onclick=()=>runGlobal('share');
+ m.querySelector('#globalOutput').onclick=()=>{
+  const choice=document.createElement('div');choice.className='md';
+  choice.innerHTML='<div><b>طباعة ومشاركة التصفية</b><p style="color:var(--m);font-size:13px">اختار الإجراء المطلوب.</p><div class="bar" style="margin-top:14px"><button class="btn" id="globalDoPrint">🖨️ طباعة</button><button class="btn au" id="globalDoShare">↗ مشاركة PDF</button><button class="btn l" id="globalDoCancel">إلغاء</button></div></div>';
+  document.body.appendChild(choice);
+  choice.querySelector('#globalDoPrint').onclick=()=>{choice.remove();runGlobal('print')};
+  choice.querySelector('#globalDoShare').onclick=()=>{choice.remove();runGlobal('share')};
+  choice.querySelector('#globalDoCancel').onclick=()=>choice.remove();
+ };
 }
 function quickSearchPanel(){
  return `<div class="card"><b>بحث سريع في العملاء والتجار والأصناف والعمليات</b><div class="grid" style="margin-top:10px"><input id="quickSearchText" placeholder="اكتب اسمًا أو صنفًا أو تفاصيل عملية" oninput="quickSearch()"><select id="quickSearchSection" onchange="quickSearch()"><option value="">كل الأقسام</option>${S.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}</select><select id="quickSearchItem" onchange="quickSearch()"><option value="">كل الأصناف</option>${[...new Set([...SALES_TY,...TY,'هارت','حدوه','حضور','غياب'])].map(x=>`<option>${esc(x)}</option>`).join('')}</select><input id="quickSearchDate" type="date" onchange="quickSearch()"></div><div id="quickSearchResults" style="margin-top:10px"><small style="color:var(--m)">اكتب كلمة للبحث أو استخدم الفلاتر.</small></div></div>`;
@@ -2246,7 +2252,7 @@ async function revokeViewerAccount(email){
  try{if(!window.revokeViewerAccountCloud)throw Error('خدمة إلغاء الصلاحية لم تجهز بعد.');await window.revokeViewerAccountCloud(email);if(msg)msg.textContent='تم إلغاء الصلاحية.';await loadViewerAccounts()}
  catch(e){if(msg)msg.textContent=e.message||'تعذر إلغاء الصلاحية.'}
 }
-function R(){nv();$('main').innerHTML=cur==='backup'&&!backupUnlocked?backupLockPage():cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='backup'?backupPage():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn au" type="button" onclick="choosePageOutputAction()">📄 طباعة / مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
+function R(){nv();$('main').innerHTML=cur==='backup'&&!backupUnlocked?backupLockPage():cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='backup'?backupPage():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn au" type="button" onclick="choosePageOutputAction()">📄 طباعة ومشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
  if(!document.body.classList.contains('viewer-mode'))return;
