@@ -1,6 +1,9 @@
 name: Build independent Windows apps
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - clean-start-2027-01-01
 jobs:
   build:
     runs-on: windows-latest
@@ -9,8 +12,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: windows-app/package.json
       - name: Install desktop build dependencies
         working-directory: windows-app
         run: npm install
