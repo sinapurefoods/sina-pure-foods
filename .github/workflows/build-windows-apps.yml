@@ -9,6 +9,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: windows-app/package.json
       - name: Install desktop build dependencies
         working-directory: windows-app
         run: npm install
@@ -21,5 +23,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sina-windows-installers
-          path: windows-app/dist/*.exe
+          path: |
+            windows-app/dist/hesab/*.exe
+            windows-app/dist/daily/*.exe
           if-no-files-found: error
