@@ -1545,7 +1545,7 @@ function editE(sid,pi,id){
 }
 function delE(sid,pi,id){if(!confirm('حذف العملية؟'))return;const s=S.find(x=>x.id==sid),p=P(s).find(x=>x.id==pi);p.e=p.e.filter(e=>e.id!=id);save();R()}
 function delP(sid,pi){if(!confirm('حذف الحساب بكل عملياته؟'))return;db.d[sid]=db.d[sid].filter(p=>p.id!=pi);pid=null;save();R()}
-const stats=(a,clickable=false)=>`<div class="grid stats-grid">${a.map(([l,v,c],i)=>{const digits=String(fm(v)).replace(/[^0-9]/g,'').length;const width=Math.min(310,Math.max(165,145+digits*10));return `<div class="st ${clickable?'st-clickable':''}" style="--stat-width:${width}px" ${clickable?`role="button" tabindex="0" onclick="dashboardDetail(${i})"`:''}><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b>${clickable?'<span class="st-hint">اضغط لعرض التفاصيل ←</span>':''}</div>`}).join('')}</div>`;
+const stats=(a,clickable=false)=>`<div class="grid stats-grid">${a.map(([l,v,c],i)=>{const digits=String(fm(v)).replace(/[^0-9]/g,'').length;const width=Math.min(310,Math.max(165,145+digits*10));return `<div class="st ${clickable&&i!==5?'st-clickable':''}" style="--stat-width:${width}px" ${clickable&&i!==5?`role="button" tabindex="0" onclick="dashboardDetail(${[0,1,2,3,4,0,5,6,7,8,9,10][i]})"`:''}><small>${l}</small><b class="${c||''}" data-v="${v}">${fm(v)}</b>${clickable&&i!==5?'<span class="st-hint">اضغط لعرض التفاصيل ←</span>':''}</div>`}).join('')}</div>`;
 function barrelLedgerHTML(s,p){
  const sales=s.id==='sales';
  let rows=(p.e||[]).filter(e=>e.k!=='pay'&&(sales?(numVal(e.barrelsOut)||numVal(e.barrelsIn)):(numVal(e.barrelsReceived)||numVal(e.barrelsReturned)))).map(e=>({e,manual:false}));
