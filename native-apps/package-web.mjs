@@ -8,8 +8,8 @@ const MAIN_ICON_BASE64 = (await fs.readFile(path.join(root, 'native-apps/windows
 const DAILY_ICON_BASE64 = (await fs.readFile(path.join(root, 'native-apps/windows-daily-icon.ico.b64'), 'utf8')).trim();
 
 const jobs = [
-  { source: 'index.html', target: 'android-app/app/src/main/assets/main', desktop: 'resources/main', name: 'main' },
-  { source: 'daily-app/index.html', target: 'android-app/app/src/main/assets/daily', desktop: 'resources/daily', name: 'daily' }
+  { source: 'index.html', target: 'android-app/app/src/main/assets/main', desktop: 'native-apps/resources/main', name: 'main' },
+  { source: 'daily-app/index.html', target: 'android-app/app/src/main/assets/daily', desktop: 'native-apps/resources/daily', name: 'daily' }
 ];
 
 for (const job of jobs) {
