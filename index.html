@@ -1256,7 +1256,7 @@ async function shareMainPdf(blob,filename,title,shareText){
 }
 function choosePersonStatementAction(sid,pi){
  const m=document.createElement('div');m.className='md';
- m.innerHTML='<div><b>كشف الحساب PDF</b><p style="color:var(--m);font-size:13px">اختار هتعمل إيه بكشف الحساب.</p><div class="bar" style="margin-top:14px"><button class="btn" id="personPdfPrint">🖨️ طباعة</button><button class="btn au" id="personPdfShare">↗ مشاركة</button><button class="btn l" id="personPdfCancel">إلغاء</button></div></div>';
+ m.innerHTML='<div><b>طباعة ومشاركة كشف الحساب</b><p style="color:var(--m);font-size:13px">اختار الإجراء المطلوب.</p><div class="bar" style="margin-top:14px"><button class="btn" id="personPdfPrint">🖨️ طباعة</button><button class="btn au" id="personPdfShare">↗ مشاركة PDF</button><button class="btn l" id="personPdfCancel">إلغاء</button></div></div>';
  document.body.appendChild(m);
  m.querySelector('#personPdfPrint').onclick=()=>{m.remove();stmt(sid,pi,'print')};
  m.querySelector('#personPdfShare').onclick=()=>{m.remove();stmt(sid,pi,'share')};
@@ -1353,7 +1353,7 @@ function stmt(sid,pi,mode='share'){
 const EX={home:'الرئيسية',gear:'العدة',inventory:'المخزون',collections:'التحصيلات',payments:'المدفوعات',price:'التسعير',owners:'ملاك الشركة',mab:'مبادئ تجارتي',set:'الإعدادات',backup:'النسخ الاحتياطي'},ORD=['home','sales','collections','jal','buy','payments','nawala','khar','nafar','exp','cars','gear','inventory','price','debt','owners','mab','backup','set'],IC={inventory:'📦',home:'▦',sales:'🧾',collections:'💰',payments:'💸',jal:'🚚',buy:'🚛',nawala:'🌿',khar:'🔨',nafar:'👤',exp:'💳',cars:'🚗',gear:'📦',price:'🏷️',debt:'🙍',owners:'👥',mab:'📖',set:'⚙️',backup:'🛡️'};
 const NV=()=>ORD.map(i=>[i,IC[i]+' '+(EX[i]||S.find(s=>s.id==i).n)]);
 function nv(){$('nav').innerHTML='<div class="brand"><img src="'+LOGO+'" alt="Sina Pure Foods"></div>'+NV().map(([i,n])=>`<a class="${cur==i?'on':''}" onclick="go('${i}')">${n}</a>`).join('')+'<div class="ft">Natural Quality … Better Life</div>'}
-function go(i){if(i!==cur)history.pushState({sinaPage:i},'',location.href);if(i!=='backup')backupUnlocked=false;cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg()}
+function go(i){if(i!==cur)history.pushState({sinaPage:i},'',location.href);if(i!=='backup')backupUnlocked=false;cur=i;pid=null;if(i!=='owners')ownerPid=null;tab=0;$('nav').classList.remove('o');scrollTo(0,0);R();pg();if(i==='backup'&&!backupUnlocked)unlockBackupPage()}
 window.go=go;
 window.addEventListener('popstate',()=>{const state=history.state;if(state&&state.sinaPage){cur=state.sinaPage;pid=null;ownerPid=null;tab=0;$('nav').classList.remove('o');R();pg()}else if(cur!=='home'){cur='home';pid=null;ownerPid=null;tab=0;$('nav').classList.remove('o');R();pg()}});
 // تسعير المبيعات: فترات متعددة مستقلة لكل صنف، والحساب يعتمد على تاريخ العملية.
