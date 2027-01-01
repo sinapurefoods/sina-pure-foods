@@ -1,0 +1,27 @@
+name: Build Daftar Hesab Windows
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - native-app-packaging
+    paths:
+      - 'windows-app/**'
+      - '.github/workflows/build-daftarhesab-windows.yml'
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish standalone Windows app
+        run: dotnet publish windows-app/SinaDaftarHesab.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish/windows
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftar-hesab-windows-x64
+          path: publish/windows/SinaDaftarHesab.exe
+          if-no-files-found: error
