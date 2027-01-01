@@ -1,0 +1,18 @@
+{
+  "name": "sina-pure-foods-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows desktop shells for Sina Pure Foods main ledger and daily ledger",
+  "main": "main.cjs",
+  "scripts": {
+    "make-icons": "node generate-icons.cjs",
+    "build:main": "electron-builder --config electron-builder.main.yml --win nsis --x64",
+    "build:daily": "electron-builder --config electron-builder.daily.yml --win nsis --x64",
+    "build:windows": "npm run make-icons && npm run build:main && npm run build:daily"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8",
+    "png-to-ico": "^2.1.8"
+  }
+}
