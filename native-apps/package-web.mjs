@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MAIN_ICON_BASE64 = (await fs.readFile(path.join(root, 'native-apps/windows-main-icon.ico.b64'), 'utf8')).trim();
-const DAILY_ICON_BASE64 = (await fs.readFile(path.join(root, 'native-apps/windows-daily-icon.ico.b64'), 'utf8')).trim();
+// These repository assets are binary ICO files despite their historical .b64 filenames.
+// Read and copy their bytes directly; decoding them as Base64 corrupts the ICO header.
+const MAIN_ICON = await fs.readFile(path.join(root, 'native-apps/windows-main-icon.ico.b64'));
+const DAILY_ICON = await fs.readFile(path.join(root, 'native-apps/windows-daily-icon.ico.b64'));
 
 const jobs = [
   { source: 'index.html', target: 'android-app/app/src/main/assets/main', desktop: 'native-apps/resources/main', name: 'main' },
@@ -14,7 +16,7 @@ const jobs = [
 
 for (const job of jobs) {
   const html = await fs.readFile(path.join(root, job.source), 'utf8');
-  const matches = [...html.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
+  const matches = [...html.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
   if (matches.length !== 1) throw new Error(job.source + ': expected exactly one inline module script, found ' + matches.length);
   const entry = path.join(root, 'native-apps', '.generated-' + job.name + '.mjs');
   await fs.writeFile(entry, matches[0][1], 'utf8');
@@ -22,10 +24,10 @@ for (const job of jobs) {
   await fs.rm(entry, { force: true });
   const bundled = result.outputFiles[0].text;
   // Keep the bundled module inline for local Android WebView and desktop loading.
-  const replacement = '<script type="module">\n' + bundled + '\n</script>';
+  const replacement = '<script type="module">\\n' + bundled + '\\n</script>';
   const packaged = html.replace(matches[0][0], replacement);
   // Desktop apps use a same-origin local API proxy to avoid CORS failures on random localhost ports.
-  const desktopPackaged = packaged.replace(/(['"])https:\/\/sina-pure-api-2026\.sinapurefoods\.workers\.dev\1/g, 'location.origin');
+  const desktopPackaged = packaged.replace(/(['"])https:\\/\\/sina-pure-api-2026\\.sinapurefoods\\.workers\\.dev\\1/g, 'location.origin');
   if (desktopPackaged === packaged) throw new Error(job.source + ': API endpoint was not found for desktop proxying');
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
@@ -41,7 +43,7 @@ for (const job of jobs) {
   for (const out of [job.target, job.desktop]) {
     await fs.copyFile(path.join(root, manifest), path.join(root, out, 'manifest.webmanifest'));
   }
-  const iconBase64 = job.name === 'main' ? MAIN_ICON_BASE64 : DAILY_ICON_BASE64;
-  await fs.writeFile(path.join(root, job.desktop, 'app.ico'), Buffer.from(iconBase64, 'base64'));
+  const iconBytes = job.name === 'main' ? MAIN_ICON : DAILY_ICON;
+  await fs.writeFile(path.join(root, job.desktop, 'app.ico'), iconBytes);
   console.log('Bundled ' + job.source + ' -> ' + job.target + ' and ' + job.desktop);
 }
