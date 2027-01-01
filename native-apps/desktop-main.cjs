@@ -86,7 +86,7 @@ app.whenReady().then(async () => {
       if(e.key!=='Enter'||e.altKey||e.ctrlKey||e.metaKey||editable(document.activeElement))return;
       const el=document.activeElement;if(el&&el.matches('[onclick],[role="button"],[tabindex]')&&!el.matches('button,a,input,select,textarea')){e.preventDefault();el.click()}
     },true);
-    document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.matches('[onclick],[role="button]'))focusable(el)});
+    document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.matches('[onclick],[role="button"]'))focusable(el)});
   })()`);
 });
 app.on('window-all-closed', () => app.quit());
