@@ -1,0 +1,22 @@
+appId: com.sinapurefoods.ledger.desktop
+productName: Sina Pure Foods - Daftar Hesab
+directories:
+  output: dist/main
+files:
+  - main.cjs
+  - package.json
+  - assets/main.ico
+extraMetadata:
+  sinaTarget: main
+win:
+  icon: assets/main.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
