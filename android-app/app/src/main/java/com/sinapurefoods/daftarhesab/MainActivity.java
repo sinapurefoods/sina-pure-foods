@@ -59,7 +59,7 @@ public class MainActivity extends AppCompatActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                view.evaluateJavascript("(function(){if(window.__androidBackInstalled||!window.go)return;window.__androidBackInstalled=true;var originalGo=window.go,stack=[];window.go=function(next){if(window.cur!==next)stack.push(window.cur||'home');return originalGo(next)};window.handleAndroidBack=function(){var modal=document.querySelector('.md');if(modal){modal.remove();return true}if(stack.length){var previous=stack.pop();originalGo(previous||'home');return true}if(window.cur&&window.cur!=='home'){originalGo('home');return true}if(window.AndroidAuth&&window.AndroidAuth.exitApp)window.AndroidAuth.exitApp();return true}})();", null);
+                view.evaluateJavascript("(function(){if(window.__androidBackInstalled||!window.go)return;window.__androidBackInstalled=true;var originalGo=window.go,stack=[],current='home';window.go=function(next){if(current!==next)stack.push(current);current=next;return originalGo(next)};window.handleAndroidBack=function(){var modal=document.querySelector('.md');if(modal){modal.remove();return true}if(stack.length){var previous=stack.pop();current=previous||'home';originalGo(current);return true}if(current!=='home'){current='home';originalGo('home');return true}if(window.AndroidAuth&&window.AndroidAuth.exitApp)window.AndroidAuth.exitApp();return true}})();", null);
             }
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
