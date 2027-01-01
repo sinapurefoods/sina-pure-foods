@@ -1209,7 +1209,12 @@ function buildMainPrintHtml(sourceNode,{pageCount=1,orientation='portrait'}={}){
  .main-print-content .card,.main-print-content .st,.main-print-content .analytics-card{background:#fff!important;color:#172536!important;border:1px solid #294c68!important;box-shadow:none!important}
  .main-print-content .bad,.main-print-content .negative,.main-print-content .pdf-negative,.main-print-content .profit-loss{color:#c00020!important;font-weight:900!important}
  .main-print-content .ok,.main-print-content .profit-gain{color:#167245!important;font-weight:900!important}
- .main-print-content img{max-width:100%}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .main-print-content img{max-width:100%}
+ /* Monochrome print output: never inherit the app's dark/system theme. */
+ .main-print-page,.main-print-content,.main-print-content *{background-color:#fff!important;background-image:none!important;color:#111!important;box-shadow:none!important;text-shadow:none!important}
+ .main-print-content h1,.main-print-content h2,.main-print-content h3,.main-print-content table th,.main-print-content table tfoot td{background:#fff!important;color:#111!important;border:1px solid #555!important}
+ .main-print-content table td,.main-print-content table th{border:1px solid #777!important;color:#111!important}
+ *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
  `;
  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+document.baseURI+'">'+links+styles+'<style>'+css+'</style></head><body>'+pages+'</body></html>';
 }
