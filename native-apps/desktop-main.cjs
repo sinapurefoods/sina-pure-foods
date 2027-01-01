@@ -72,8 +72,9 @@ app.whenReady().then(async () => {
         const back=document.querySelector('[data-back],#homeBack,#laborMenuBack,#reportBack,#daysBack');if(back&&!back.disabled){e.preventDefault();back.click()}return;
       }
       if(editable(active))return;
-      if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
       const items=candidates();if(!items.length)return;
+      if(e.key==='Home'||e.key==='End'){e.preventDefault();focusable(e.key==='Home'?items[0]:items[items.length-1]).focus();return}
+      if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
       e.preventDefault();const current=items.includes(active)?active:null;
       if(!current){focusable(items[0]).focus();return}
       const a=current.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;
