@@ -5,12 +5,15 @@
   "description": "Independent Windows desktop installers for Sina Pure Foods",
   "main": "main.cjs",
   "scripts": {
-    "build:hesab": "cross-env SINA_APP=hesab electron-builder --config electron-builder.cjs --win nsis --x64",
-    "build:daily": "cross-env SINA_APP=daily electron-builder --config electron-builder.cjs --win nsis --x64"
+    "prepare:icons": "node prepare-icons.cjs",
+    "build:hesab": "npm run prepare:icons && cross-env SINA_APP=hesab electron-builder --config electron-builder.cjs --win nsis --x64",
+    "build:daily": "npm run prepare:icons && cross-env SINA_APP=daily electron-builder --config electron-builder.cjs --win nsis --x64"
   },
   "devDependencies": {
     "cross-env": "^7.0.3",
     "electron": "^34.0.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "png-to-ico": "^2.1.8",
+    "sharp": "^0.33.5"
   }
 }
