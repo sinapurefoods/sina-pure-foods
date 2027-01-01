@@ -2024,10 +2024,21 @@ function savePrices(){
 function stopSeasonPricePlan(){if(db.seasonPricePlan)db.seasonPricePlan.enabled=false;save();toast('تم إيقاف تسعير الموسم');R()}
 function addFixedTrip(){const from=$('tripFrom').value.trim(),to=$('tripTo').value.trim(),price=+$('tripPrice').value;if(!from||!to||price<0||!$('tripPrice').value){alert('اكتب مكان البداية والنهاية والسعر');return}db.fixedTrips=db.fixedTrips||[];db.fixedTrips.push({from,to,price});save();R()}
 function removeFixedTrip(i){db.fixedTrips.splice(i,1);save();R()}
-function setp(){return`<h1>الإعدادات</h1><div class="card"><b>☁️ المزامنة بحساب Google</b><p style="font-size:14px;color:var(--m)">سجّل الدخول بنفس حساب Google على كل أجهزتك لمزامنة دفتر الحسابات تلقائيًا.</p><div class="bar"><button class="btn" id="googleLogin" onclick="googleLogin()">الدخول باستخدام Google</button><button class="btn au" id="googleLogout" style="display:none" onclick="googleLogout()">تسجيل الخروج</button></div><p id="googleStatus" style="font-size:13px;color:var(--m)">جارٍ التحقق من إعدادات Google…</p></div><div class="card" id="viewerAdminPanel"><b>👁️ حسابات العرض والطباعة التابعة لهذا الحساب</b><p style="font-size:13px;color:var(--m)">أضف بريد Gmail ليشاهد دفتر هذا الحساب ويطبع التقارير فقط. يمكن إضافة أكثر من حساب، وإلغاء الصلاحية في أي وقت.</p><div class="bar"><input id="viewerEmail" type="email" placeholder="example@gmail.com"><button class="btn" onclick="addViewerAccount()">＋ إضافة حساب</button></div><div id="viewerAccounts"><small>جارٍ تحميل الحسابات…</small></div></div>`}
+function setp(){return`<h1>الإعدادات</h1><div class="card"><b>☁️ المزامنة بحساب Google</b><p style="font-size:14px;color:var(--m)">سجّل الدخول بنفس حساب Google على كل أجهزتك لمزامنة دفتر الحسابات تلقائيًا.</p><div class="bar"><button class="btn" id="googleLogin" onclick="googleLogin()">الدخول باستخدام Google</button><button class="btn au" id="googleLogout" style="display:none" onclick="googleLogout()">تسجيل الخروج</button></div><p id="googleStatus" style="font-size:13px;color:var(--m)">جارٍ التحقق من إعدادات Google…</p></div><div class="card" id="viewerAdminPanel"><b>👁️ حسابات العرض والطباعة التابعة لهذا الحساب</b><p style="font-size:13px;color:var(--m)">أضف بريد Gmail ليشاهد دفتر هذا الحساب ويطبع التقارير فقط. يمكن إضافة أكثر من حساب، وإلغاء الصلاحية في أي وقت.</p><div class="bar"><input id="viewerEmail" type="email" placeholder="example@gmail.com"><button class="btn" onclick="addViewerAccount()">＋ إضافة حساب</button></div><div id="viewerMessage" role="status" style="font-size:13px;color:var(--m);margin:8px 0"></div><div id="viewerAccounts"><small>جارٍ تحميل الحسابات…</small></div></div>`}
 let backupUnlocked=false;
 function backupLockPage(){return`<h1>النسخ الاحتياطي</h1><div class="card" style="text-align:center;padding:28px"><div style="font-size:34px">🔒</div><b>الصفحة محمية بكلمة مرور</b><p style="color:var(--m)">أدخل كلمة المرور لفتح أدوات النسخ الاحتياطي.</p><button class="btn au" onclick="unlockBackupPage()">فتح صفحة النسخ الاحتياطي</button></div>`}
-async function unlockBackupPage(){const pass=prompt('أدخل كلمة مرور صفحة النسخ الاحتياطي:');if(pass===null)return;const bytes=new TextEncoder().encode('sina-backup-page-v1:'+pass);const digest=await crypto.subtle.digest('SHA-256',bytes);const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');if(hex!=='cdae06e40751c49ccfcf79b6c045f3285c62a8c900d3489bf3766cf71052f55a'){alert('كلمة المرور غير صحيحة.');return}backupUnlocked=true;R();pg()}
+async function unlockBackupPage(){
+ const modal=document.createElement('div');modal.className='md';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.innerHTML='<div><h3 style="margin:0 0 8px">🔐 فتح النسخ الاحتياطي</h3><p style="color:var(--m);font-size:13px">أدخل كلمة المرور لعرض أدوات إنشاء النسخ واستعادتها.</p><label for="backupPassword">كلمة المرور</label><input id="backupPassword" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور"><p id="backupPasswordError" role="alert" style="color:var(--r);font-size:13px;min-height:20px"></p><div class="bar"><button class="btn au" id="backupUnlockConfirm" type="button">فتح الصفحة</button><button class="btn" id="backupUnlockCancel" type="button">إلغاء</button></div></div>';
+ document.body.appendChild(modal);const input=modal.querySelector('#backupPassword'),error=modal.querySelector('#backupPasswordError');
+ const close=()=>modal.remove();modal.querySelector('#backupUnlockCancel').onclick=close;
+ const verify=async()=>{const pass=input.value;if(!pass){error.textContent='اكتب كلمة المرور أولاً.';input.focus();return}
+  try{const bytes=new TextEncoder().encode('sina-backup-page-v1:'+pass);const digest=await crypto.subtle.digest('SHA-256',bytes);const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+   if(hex!=='cdae06e40751c49ccfcf79b6c045f3285c62a8c900d3489bf3766cf71052f55a'){error.textContent='كلمة المرور غير صحيحة. حاول مرة أخرى.';input.select();return}
+   backupUnlocked=true;close();R();pg();
+  }catch(e){error.textContent='تعذر التحقق من كلمة المرور.'}
+ };
+ modal.querySelector('#backupUnlockConfirm').onclick=verify;input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();verify()}if(e.key==='Escape')close()});input.focus();
+}
 function backupPage(){return`<h1>النسخ الاحتياطي</h1><div class="card"><b>🗂️ نسخة كاملة من البرنامج</b><p style="font-size:14px;color:var(--m);line-height:1.9">أنشئ ملف HTML مستقلًا بنفس واجهة الدفتر، ويشمل الأقسام وحسابات الأشخاص والتنقل والطباعة. النسخة للعرض والطباعة فقط، وتتحدث تلقائيًا بعد كل حفظ أو تعديل.</p><div class="bar"><button class="btn au" style="width:100%" onclick="chooseSinaBackupFolder()">📁 اختيار مجلد النسخة وتفعيل الحفظ التلقائي</button></div><small style="display:block;margin-top:8px;color:var(--m)">تُحفظ نسخة باسم Sina-Pure-Foods-Archive.html داخل المجلد الذي تختاره. قد تحتاج إعادة تفعيل الصلاحية إذا منعها المتصفح.</small></div><div class="card"><b>📥 تنزيل نسخة بيانات</b><p style="font-size:14px;color:var(--m);line-height:1.9">نسخة بيانات قابلة للاستعادة أو الفتح في Excel.</p><div class="bar"><button class="btn au" style="flex:1" onclick="downloadSinaBackup()">تنزيل نسخة JSON</button><button class="btn" style="flex:1" onclick="downloadSinaExcel()">تنزيل نسخة Excel</button></div></div><div class="card"><b>📤 استعادة نسخة بيانات</b><p style="font-size:14px;color:var(--m);line-height:1.9">اختر ملف JSON سبق حفظه لاستعادة بيانات الدفتر.</p><input id="sinaBackupFile" type="file" accept=".json,application/json"><div class="bar"><button class="btn" onclick="restoreSinaBackup()">استعادة النسخة</button></div></div>`}
 const MB=[['اكتب حسابك','سجّل كل عملية في وقتها: كمية وسعر ودفعة، ومتأجلش الكتابة لبكرة.'],['الميزان الوافي','وزّن بالعدل وخد حقك بالعدل، والثقة هي رأس مالك الحقيقي.'],['تجارة عن تراضٍ','اتفق على السعر والخصم قبل التسليم، عشان محدش يزعل بعدين.'],['أحلّ الله البيع','اكسب من البيع الحلال، وابعد عن الغش والتلاعب في الدرجة أو الوزن.'],['أمهل المتعسّر','لو حد متأخر في الدفع، اديله مهلة معقولة وسجّلها في الملاحظات.'],['الكلمة عهد','التزم بمواعيد التوريد والدفع، وسمعتك في السوق أهم من أي صفقة.'],['القوي الأمين','اختار العمال والجلابة الأقوياء الأمناء، وراجع الأنفار كل يوم.'],['اشكر ربنا','ادّي من الربح للمحتاجين، والبركة هتفضل في شغلك.'],['وزّع المخاطرة','متعتمدش على مصنع واحد أو جلاب واحد، نوّع عملاءك وموردينك.'],['راجع كل أسبوع','اقفل حساب الأسبوع، وقارن الأسعار والمصاريف عشان تعرف ربحك الفعلي.']];
 function mab(){return `<h1>مبادئ تجارتي</h1><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">`+MB.map(([t,x],i)=>`<div class="card"><small style="color:var(--au)">${i+1}</small><br><b>${t}</b><p style="font-size:14px;color:var(--m)">${x}</p></div>`).join('')+`</div>`}
@@ -2212,6 +2223,29 @@ function inventoryAdjustForm(){
 }
 
 
+async function loadViewerAccounts(){
+ const host=$('viewerAccounts');if(!host)return;
+ const msg=$('viewerMessage');if(msg)msg.textContent='';
+ if(!window.loadViewerAccountsCloud){host.innerHTML='<small>جارٍ تجهيز الاتصال…</small>';return}
+ host.innerHTML='<small>جارٍ تحميل الحسابات…</small>';
+ try{const list=await window.loadViewerAccountsCloud();if(!host.isConnected)return;
+  if(!list.length){host.innerHTML='<div class="empty">لا توجد حسابات عرض مرتبطة بهذا الحساب حتى الآن.</div>';return}
+  host.innerHTML=list.map(v=>'<div class="row"><span>👁️ '+esc(v.email)+'</span><button class="btn l" type="button" onclick="revokeViewerAccount('+JSON.stringify(String(v.email)).replace(/</g,'\\u003c')+')">إلغاء الصلاحية</button></div>').join('');
+ }catch(e){host.innerHTML='<small style="color:var(--r)">تعذر تحميل الحسابات: '+esc(e.message||e)+'</small>'}
+}
+async function addViewerAccount(){
+ const input=$('viewerEmail'),msg=$('viewerMessage'),email=(input?.value||'').trim().toLowerCase();
+ if(msg)msg.textContent='';
+ if(!email){if(msg)msg.textContent='اكتب بريد Gmail أولاً.';input?.focus();return}
+ try{if(!window.createViewerAccount)throw Error('خدمة إضافة حسابات العرض لم تجهز بعد.');await window.createViewerAccount(email);input.value='';if(msg)msg.textContent='تم ربط حساب العرض بنجاح.';await loadViewerAccounts()}
+ catch(e){if(msg)msg.textContent=e.message||'تعذرت إضافة الحساب.'}
+}
+async function revokeViewerAccount(email){
+ if(!confirm('هل تريد إلغاء صلاحية العرض والطباعة لهذا البريد؟\\n'+email))return;
+ const msg=$('viewerMessage');if(msg)msg.textContent='';
+ try{if(!window.revokeViewerAccountCloud)throw Error('خدمة إلغاء الصلاحية لم تجهز بعد.');await window.revokeViewerAccountCloud(email);if(msg)msg.textContent='تم إلغاء الصلاحية.';await loadViewerAccounts()}
+ catch(e){if(msg)msg.textContent=e.message||'تعذر إلغاء الصلاحية.'}
+}
 function R(){nv();$('main').innerHTML=cur==='backup'&&!backupUnlocked?backupLockPage():cur=='gear'?gearInventoryPage():cur=='gearPeople'?gearPeoplePage():cur=='gearPerson'?gearPersonPage():cur=='inventory'?inventoryPage():cur=='home'?home():cur=='collections'?cashLedger('collections'):cur=='payments'?cashLedger('payments'):cur=='set'?setp():cur=='backup'?backupPage():cur=='price'?price():cur=='owners'?owners():cur=='mab'?mab():sec(S.find(s=>s.id==cur));const actions=document.createElement('div');actions.className='page-actions bar';actions.innerHTML='<button class="btn au" type="button" onclick="choosePageOutputAction()">📄 طباعة / مشاركة</button>'+(cur==='home'?dashboardTopMetrics():'');$('main').prepend(actions);if(cur=='set'){if(window.refreshGoogleUI)window.refreshGoogleUI();if(!document.body.classList.contains('viewer-mode'))loadViewerAccounts()}}
 R();
 document.addEventListener('click',event=>{
