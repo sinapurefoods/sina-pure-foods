@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - native-app-packaging
     paths:
       - 'android-app/**'
       - '.github/workflows/build-daftarhesab-apk.yml'
@@ -22,6 +23,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Validate Firebase Android configuration
+        run: python -c "import json; d=json.load(open('android-app/app/google-services.json')); assert d['project_info']['project_id']=='sina-pure'; assert any(c['client_info']['android_client_info']['package_name']=='com.sinapurefoods.daftarhesab' for c in d['client'])"
       - name: Build debug APK
         working-directory: android-app
         run: gradle assembleDebug
