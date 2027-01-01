@@ -1,0 +1,16 @@
+{
+  "name": "sina-pure-foods-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Independent Windows desktop installers for Sina Pure Foods",
+  "main": "main.cjs",
+  "scripts": {
+    "build:hesab": "cross-env SINA_APP=hesab electron-builder --win nsis --x64",
+    "build:daily": "cross-env SINA_APP=daily electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^34.0.0",
+    "electron-builder": "^26.0.12"
+  }
+}
