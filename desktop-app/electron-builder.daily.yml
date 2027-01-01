@@ -1,0 +1,22 @@
+appId: com.sinapurefoods.daily.desktop
+productName: Sina Pure Foods - Daftar El Yawmia
+directories:
+  output: dist/daily
+files:
+  - main.cjs
+  - package.json
+  - assets/daily.ico
+extraMetadata:
+  sinaTarget: daily
+win:
+  icon: assets/daily.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

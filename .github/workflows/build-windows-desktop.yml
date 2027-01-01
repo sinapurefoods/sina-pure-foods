@@ -1,0 +1,36 @@
+name: Build Sina Pure Foods Windows Apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/windows-desktop-apps-2027-01
+    paths:
+      - 'desktop-app/**'
+      - '.github/workflows/build-windows-desktop.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        working-directory: desktop-app
+        run: npm install --no-audit --no-fund
+      - name: Build both Windows installers
+        working-directory: desktop-app
+        run: npm run build:windows
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: sina-pure-foods-windows-installers
+          path: |
+            desktop-app/dist/main/*.exe
+            desktop-app/dist/daily/*.exe
+          if-no-files-found: error
+          retention-days: 30
