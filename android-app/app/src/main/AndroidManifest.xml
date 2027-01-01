@@ -4,8 +4,8 @@
         android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:label="دفتر حساب"
-        android:icon="@drawable/ic_launcher"
-        android:roundIcon="@drawable/ic_launcher"
+        android:icon="@drawable/sina_launcher"
+        android:roundIcon="@drawable/sina_launcher"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
