@@ -1264,7 +1264,7 @@ function choosePersonStatementAction(sid,pi){
 }
 function choosePageOutputAction(){
  const m=document.createElement('div');m.className='md';
- m.innerHTML='<div><b>طباعة أو مشاركة الصفحة</b><p style="color:var(--m);font-size:13px">اختار الإجراء المطلوب.</p><div class="bar" style="margin-top:14px"><button class="btn" id="pagePdfPrint">🖨️ طباعة</button><button class="btn au" id="pagePdfShare">↗ مشاركة</button><button class="btn l" id="pagePdfCancel">إلغاء</button></div></div>';
+ m.innerHTML='<div><b>طباعة ومشاركة الصفحة</b><p style="color:var(--m);font-size:13px">اختار الإجراء المطلوب.</p><div class="bar" style="margin-top:14px"><button class="btn" id="pagePdfPrint">🖨️ طباعة</button><button class="btn au" id="pagePdfShare">↗ مشاركة</button><button class="btn l" id="pagePdfCancel">إلغاء</button></div></div>';
  document.body.appendChild(m);
  m.querySelector('#pagePdfPrint').onclick=()=>{m.remove();printCurrentPage()};
  m.querySelector('#pagePdfShare').onclick=()=>{m.remove();shareCurrentPage()};
