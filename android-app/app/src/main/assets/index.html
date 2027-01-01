@@ -1235,11 +1235,14 @@ async function buildMainPdfBlob(sourceNode,{pageCount=1,orientation='portrait',f
  }finally{frame.remove()}
 }
 async function openMainPrintWindow(sourceNode,{pageCount=1,orientation='portrait'}={}){
+ if(window.AndroidAuth&&window.AndroidAuth.printPdf){const blob=await buildMainPdfBlob(sourceNode,{pageCount,orientation});const encoded=await sinaBlobBase64(blob);window.AndroidAuth.printPdf(encoded,'Sina-Report.pdf');return}
  const win=window.open('','_blank');if(!win)throw new Error('اسمح بالنوافذ المنبثقة من المتصفح ثم اضغط طباعة مرة أخرى.');
  win.document.open();win.document.write(buildMainPrintHtml(sourceNode,{pageCount,orientation}));win.document.close();
  await new Promise(resolve=>{const run=async()=>{try{await win.document.fonts?.ready;await Promise.all(Array.from(win.document.images).map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));applyMainPrintLayout(win.document,Math.max(1,Math.min(10,Number(pageCount)||1)),orientation);setTimeout(()=>{try{win.focus();win.print()}catch(e){console.error('Print dialog:',e)}resolve()},500)}catch(e){resolve()}};if(win.document.readyState==='complete')run();else win.addEventListener('load',run,{once:true})});
 }
+async function sinaBlobBase64(blob){const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
 async function shareMainPdf(blob,filename,title,shareText){
+ if(window.AndroidAuth&&window.AndroidAuth.sharePdf){const encoded=await sinaBlobBase64(blob);window.AndroidAuth.sharePdf(encoded,filename);return}
  const file=new File([blob],filename,{type:'application/pdf'});
  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:title||filename,text:shareText||''});
  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('تم تنزيل ملف PDF — افتحه واختر المشاركة.')}
