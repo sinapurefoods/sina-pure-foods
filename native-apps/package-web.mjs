@@ -25,7 +25,7 @@ for (const job of jobs) {
   const replacement = '<script type="module">\n' + bundled + '\n</script>';
   const packaged = html.replace(matches[0][0], replacement);
   // Desktop apps use a same-origin local API proxy to avoid CORS failures on random localhost ports.
-  const desktopPackaged = packaged.replace(/const\\s+API\\s*=\\s*['\"]https:\\/\\/sina-pure-api-2026\\.sinapurefoods\\.workers\\.dev['\"]\\s*;/, 'const API=location.origin;');
+  const desktopPackaged = packaged.replace(/const\s+API\s*=\s*['"]https:\/\/sina-pure-api-2026\.sinapurefoods\.workers\.dev['"]\s*;/, 'const API=location.origin;');
   if (desktopPackaged === packaged) throw new Error(job.source + ': API endpoint was not found for desktop proxying');
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
