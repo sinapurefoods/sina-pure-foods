@@ -16,14 +16,14 @@ android {
         mainBook {
             dimension 'edition'
             resValue 'string', 'app_name', 'دفتر حساب'
-            buildConfigField 'String', 'APP_ENTRY', '"file:///android_asset/main/index.html"'
+            buildConfigField 'String', 'APP_ENTRY', '"https://appassets.androidplatform.net/assets/main/index.html"'
         }
         dailyLedger {
             dimension 'edition'
             applicationIdSuffix '.daily'
             versionNameSuffix '-daily'
             resValue 'string', 'app_name', 'دفتر اليومية'
-            buildConfigField 'String', 'APP_ENTRY', '"file:///android_asset/daily/index.html"'
+            buildConfigField 'String', 'APP_ENTRY', '"https://appassets.androidplatform.net/assets/daily/index.html"'
         }
     }
     buildFeatures { buildConfig true }
@@ -43,6 +43,7 @@ configurations.configureEach {
 }
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'

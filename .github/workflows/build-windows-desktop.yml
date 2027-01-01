@@ -3,7 +3,7 @@ name: Build local Windows desktop apps
 on:
   workflow_dispatch:
   push:
-    branches: [native-apps-offline-shell]
+    branches: [native-apps-offline-shell, fix/offline-session-auto-backup-navigation-1137]
     paths:
       - 'index.html'
       - 'daily-app/**'
