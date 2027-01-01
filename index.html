@@ -2230,7 +2230,7 @@ async function loadViewerAccounts(){
  host.innerHTML='<small>جارٍ تحميل الحسابات…</small>';
  try{const list=await window.loadViewerAccountsCloud();if(!host.isConnected)return;
   if(!list.length){host.innerHTML='<div class="empty">لا توجد حسابات عرض مرتبطة بهذا الحساب حتى الآن.</div>';return}
-  host.innerHTML=list.map(v=>'<div class="row"><span>👁️ '+esc(v.email)+'</span><button class="btn l" type="button" onclick="revokeViewerAccount(' + esc(v.email) + ')">إلغاء الصلاحية</button></div>').join('');
+  host.innerHTML=list.map(v=>'<div class="row"><span>👁️ '+esc(v.email)+'</span><button class="btn l" type="button" onclick="revokeViewerAccount(decodeURIComponent(' + encodeURIComponent(v.email) + '))">إلغاء الصلاحية</button></div>').join('');
  }catch(e){host.innerHTML='<small style="color:var(--r)">تعذر تحميل الحسابات: '+esc(e.message||e)+'</small>'}
 }
 async function addViewerAccount(){
