@@ -2,6 +2,14 @@ package com.sinapurefoods.daftarhesab;
 
 import android.graphics.Color;
 import android.net.Uri;
+import android.content.Context;
+import android.content.Intent;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.webkit.WebViewClient;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.app.AlertDialog;
 import android.widget.Toast;
 import android.os.Bundle;
@@ -37,6 +45,7 @@ import java.util.concurrent.Executor;
 public class MainActivity extends AppCompatActivity {
     private static final String WEB_CLIENT_ID = "33166435438-t7crtign0dmn35j9mlag3eg6muvon1bb.apps.googleusercontent.com";
     private WebView webView;
+    private WebView printWebView;
     private CredentialManager credentialManager;
     private final Executor mainExecutor = command -> runOnUiThread(command);
 
@@ -57,6 +66,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         webView.addJavascriptInterface(new AndroidAuthBridge(), "AndroidAuth");
+        webView.addJavascriptInterface(new AndroidOutputBridge(), "AndroidOutputBridge");
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
@@ -87,6 +97,65 @@ public class MainActivity extends AppCompatActivity {
                     @Override public void onResult(Void result) {}
                     @Override public void onError(ClearCredentialException e) {}
                 }));
+        }
+    }
+
+    private class AndroidOutputBridge {
+        @JavascriptInterface public void printHtml(String html, String jobName) {
+            runOnUiThread(() -> {
+                try {
+                    if (printWebView != null) { printWebView.destroy(); printWebView = null; }
+                    printWebView = new WebView(MainActivity.this);
+                    printWebView.setBackgroundColor(Color.WHITE);
+                    printWebView.setWebViewClient(new WebViewClient() {
+                        @Override public void onPageFinished(WebView view, String url) {
+                            try {
+                                PrintManager manager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                if (manager == null) throw new IllegalStateException("خدمة الطباعة غير متاحة");
+                                String title = (jobName == null || jobName.trim().isEmpty()) ? "Sina Pure Foods" : jobName.trim();
+                                PrintAttributes attributes = new PrintAttributes.Builder()
+                                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                    .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
+                                    .build();
+                                manager.print(title, printWebView.createPrintDocumentAdapter(title), attributes);
+                            } catch (Exception e) {
+                                Toast.makeText(MainActivity.this, "تعذرت الطباعة: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    });
+                    printWebView.loadDataWithBaseURL("https://appassets.androidplatform.net/", html,
+                        "text/html", "UTF-8", null);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "تعذرت الطباعة: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface public void sharePdf(String dataUrl, String filename) {
+            runOnUiThread(() -> {
+                try {
+                    int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
+                    if (comma < 0) throw new IllegalArgumentException("ملف PDF غير صالح");
+                    byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                    File dir = new File(getCacheDir(), "shared-pdfs");
+                    if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("تعذر تجهيز ملف المشاركة");
+                    String safeName = (filename == null ? "Sina-Pure.pdf" : filename)
+                        .replaceAll("[\\\\/:*?\"<>|]", "_");
+                    if (!safeName.toLowerCase().endsWith(".pdf")) safeName += ".pdf";
+                    File file = new File(dir, safeName);
+                    try (FileOutputStream out = new FileOutputStream(file)) { out.write(bytes); out.flush(); }
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this,
+                        getPackageName() + ".fileprovider", file);
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("application/pdf");
+                    send.putExtra(Intent.EXTRA_STREAM, uri);
+                    send.setClipData(android.content.ClipData.newUri(getContentResolver(), safeName, uri));
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(send, "مشاركة ملف PDF"));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "تعذرت مشاركة PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
         }
     }
 
