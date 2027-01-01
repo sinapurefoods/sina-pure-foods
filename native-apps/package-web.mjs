@@ -8,22 +8,21 @@ const MAIN_ICON_BASE64 = (await fs.readFile(path.join(root, 'native-apps/windows
 const DAILY_ICON_BASE64 = (await fs.readFile(path.join(root, 'native-apps/windows-daily-icon.ico.b64'), 'utf8')).trim();
 
 const jobs = [
-  { source: 'index.html', target: 'android-app/app/src/main/assets/main', desktop: 'desktop/resources/main', name: 'main' },
-  { source: 'daily-app/index.html', target: 'android-app/app/src/main/assets/daily', desktop: 'desktop/resources/daily', name: 'daily' }
+  { source: 'index.html', target: 'android-app/app/src/main/assets/main', desktop: 'resources/main', name: 'main' },
+  { source: 'daily-app/index.html', target: 'android-app/app/src/main/assets/daily', desktop: 'resources/daily', name: 'daily' }
 ];
 
 for (const job of jobs) {
   const html = await fs.readFile(path.join(root, job.source), 'utf8');
-  const matches = [...html.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
+  const matches = [...html.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
   if (matches.length !== 1) throw new Error(`${job.source}: expected exactly one inline module script, found ${matches.length}`);
   const entry = path.join(root, 'native-apps', `.generated-${job.name}.mjs`);
   await fs.writeFile(entry, matches[0][1], 'utf8');
   const result = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'browser', format: 'esm', target: ['chrome120'], minify: false, sourcemap: false });
   await fs.rm(entry, { force: true });
   const bundled = result.outputFiles[0].text;
-  // Keep the bundled module inline: Android WebView loads this page from file://,
-  // where fetching an external ES module can be blocked by local-file origin/CORS rules.
-  const replacement = `<script type="module">\n${bundled}\n</script>`;
+  // Keep the bundled module inline for local Android WebView and desktop loading.
+  const replacement = `<script type="module">\\n${bundled}\\n</script>`;
   const packaged = html.replace(matches[0][0], replacement);
   for (const out of [job.target, job.desktop]) {
     await fs.mkdir(path.join(root, out), { recursive: true });
