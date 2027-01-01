@@ -197,7 +197,7 @@ const DailyFolderBackup = {
 };
 async function chooseDailyBackupFolder(){try{if(!window.showDirectoryPicker)throw Error('المتصفح لا يدعم اختيار مجلد للحفظ التلقائي. استخدم تنزيل النسخة الاحتياطية.');const h=await window.showDirectoryPicker({mode:'readwrite'});await DailyFolderBackup.put(h);await DailyFolderBackup.write(window.__dailyBackupData||book);alert('تم اختيار المجلد. سيُحدّث ملف النسخة تلقائيًا عند الحفظ إذا ظلت صلاحية المجلد متاحة.')}catch(e){if(e.name!=='AbortError')alert(e.message||'تعذر اختيار المجلد.')}}
 
-function cacheBook(){window.__dailyBackupData=book;if(book){DailyFolderBackup.write(book);DailyFolderBackup.saveSnapshot(book,queue).catch(e=>console.warn('Daily IndexedDB backup:',e));localStorage.setItem(CACHE_KEY,JSON.stringify(book))}localStorage.setItem('daily-ledger-queue-v1',JSON.stringify(queue))}
+function cacheBook(){window.__dailyBackupData=book;if(book){DailyFolderBackup.write(book);DailyFolderBackup.saveSnapshot(book,queue).catch(e=>console.error('Daily IndexedDB backup failed:',e));try{localStorage.setItem(CACHE_KEY,JSON.stringify(book))}catch(e){console.warn('Daily localStorage book cache:',e)}}try{localStorage.setItem('daily-ledger-queue-v1',JSON.stringify(queue))}catch(e){console.warn('Daily localStorage queue cache:',e)}}
 function downloadDailyBackup(){if(!book)return alert('افتح دفتر اليومية وحمّل البيانات أولًا.');const payload={format:'SinaPureDailyBackup',version:1,exportedAt:new Date().toISOString(),data:book,queue};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Sina-Pure-Daily-Backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function restoreDailyBackup(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result||''));if(parsed?.format!=='SinaPureDailyBackup'||!parsed.data||typeof parsed.data!=='object')throw Error('هذا ليس ملف نسخة دفتر اليومية');if(!confirm('سيتم استبدال نسخة اليومية الحالية بالملف المختار. هل تريد المتابعة؟'))return;book=hydrateDailySections(parsed.data);queue=Array.isArray(parsed.queue)?parsed.queue:[];cacheBook();renderPeople();render();setPill('📴 نسخة مستعادة على الجهاز');say('saveStatus','تم استرجاع نسخة دفتر اليومية محليًا. اضغط مزامنة عند توفر الإنترنت.')}catch(e){alert('تعذر استعادة النسخة: '+(e.message||'ملف غير صالح'))}};reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file,'utf-8')}
 function addOwnerWithdrawal(data,name,entry){const owners=Array.isArray(data.owners)?data.owners:(data.owners=[]);const owner=owners.find(o=>String(o.name||'').trim().toLowerCase()===String(name||'').trim().toLowerCase());if(!owner)throw Error('اسم المالك غير موجود في قائمة ملاك الشركة. أضف المالك أولًا من قسم ملاك الشركة في الدفتر الرئيسي.');owner.entries=Array.isArray(owner.entries)?owner.entries:[];if(!owner.entries.some(e=>String(e.id)===String(entry.id)))owner.entries.push({id:entry.id,date:entry.date,type:'سحب',amount:Number(entry.amount)||0,note:entry.note||'دفعة من اليومية'});}
@@ -551,12 +551,28 @@ function buildDailyPrintHtml(){
  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة دفتر اليومية</title><style>'+dailyPrintCss()+'</style></head><body>'+pages.map(p=>p.outerHTML).join('')+'</body></html>';
 }
 async function openDailyPrintWindow(){
+ const printHtml=buildDailyPrintHtml();
+ if(window.AndroidOutputBridge&&typeof window.AndroidOutputBridge.printHtml==='function'){
+  window.AndroidOutputBridge.printHtml(printHtml,'دفتر اليومية');
+  return;
+ }
  const win=window.open('','_blank');
  if(!win)throw new Error('اسمح بالنوافذ المنبثقة من المتصفح ثم اضغط طباعة مرة أخرى.');
- win.document.open();win.document.write(buildDailyPrintHtml());win.document.close();
+ win.document.open();win.document.write(printHtml);win.document.close();
  const trigger=()=>{try{win.focus();win.print()}catch(e){console.error('Print dialog:',e)}};
  if(win.document.readyState==='complete')setTimeout(trigger,500);
  else win.addEventListener('load',()=>setTimeout(trigger,500),{once:true});
+}
+function showDailyPdfShareOptions(blob,filename){
+ const box=document.createElement('div');box.id='dailyPdfShareOptions';
+ box.style.cssText='position:fixed;inset:0;z-index:100000;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px';
+ box.innerHTML='<div dir="rtl" style="width:min(100%,360px);background:#102438;border:1px solid #c49a3a;border-radius:18px;padding:20px;color:#f1f7fa;text-align:center"><h3>اختيار طريقة مشاركة PDF</h3><p style="font-size:13px;color:#a9bfca">اختار الطريقة. عند استخدام واتساب أو البريد، احفظ الملف أولًا ثم أرفقه من جهازك.</p><button id="dailyPdfSave" class="btn" style="margin:5px">حفظ PDF</button><button id="dailyPdfWhatsApp" class="btn secondary" style="margin:5px">واتساب</button><button id="dailyPdfEmail" class="btn secondary" style="margin:5px">البريد الإلكتروني</button><button id="dailyPdfCancel" class="btn secondary" style="margin:5px">إلغاء</button></div>';
+ document.body.appendChild(box);
+ const save=()=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)};
+ box.querySelector('#dailyPdfSave').onclick=()=>{save();box.remove();say('saveStatus','تم تجهيز ملف PDF للحفظ.')};
+ box.querySelector('#dailyPdfWhatsApp').onclick=()=>{save();box.remove();window.open('https://web.whatsapp.com/','_blank');say('saveStatus','أرفق ملف PDF الذي تم تنزيله داخل محادثة واتساب.')};
+ box.querySelector('#dailyPdfEmail').onclick=()=>{save();box.remove();window.location.href='mailto:?subject='+encodeURIComponent('تقرير دفتر اليومية');say('saveStatus','أرفق ملف PDF الذي تم تنزيله برسالة البريد.')};
+ box.querySelector('#dailyPdfCancel').onclick=()=>box.remove();
 }
 function showPrintShareChoice(){
  const old=document.getElementById('printShareChoice');if(old)old.remove();
@@ -605,15 +621,18 @@ async function shareDailyPdf(){
   }
   const blob=pdf.output('blob');
   const filename='دفتر-اليومية-'+($('reportDate').value||today())+'.pdf';
-  const file=new File([blob],filename,{type:'application/pdf'});
-  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-   await navigator.share({files:[file],title:'تقرير دفتر اليومية'});
-   say('saveStatus','تم فتح مشاركة ملف PDF.');
+  if(window.AndroidOutputBridge&&typeof window.AndroidOutputBridge.sharePdf==='function'){
+   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error||new Error('تعذر قراءة PDF'));reader.readAsDataURL(blob)});
+   window.AndroidOutputBridge.sharePdf(dataUrl,filename);
+   say('saveStatus','تم فتح خيارات مشاركة PDF.');
   }else{
-   const url=URL.createObjectURL(blob),a=document.createElement('a');
-   a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),60000);
-   say('saveStatus','تم تنزيل ملف PDF. افتحه ثم اختر مشاركة.');
+   const file=new File([blob],filename,{type:'application/pdf'});
+   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+    await navigator.share({files:[file],title:'تقرير دفتر اليومية'});
+    say('saveStatus','تم فتح مشاركة ملف PDF.');
+   }else{
+    showDailyPdfShareOptions(blob,filename);
+   }
   }
  }finally{frame.remove()}
 }
