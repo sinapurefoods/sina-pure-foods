@@ -185,8 +185,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void signOut() {
-            try { credentialManager.clearCredentialState(new androidx.credentials.ClearCredentialStateRequest()); }
-            catch (Exception e) { android.util.Log.w("SinaAuth", "Credential state clear failed", e); }
+            // Firebase sign-out is handled by the web app; Google credentials are requested interactively next time.
         }
     }
 
