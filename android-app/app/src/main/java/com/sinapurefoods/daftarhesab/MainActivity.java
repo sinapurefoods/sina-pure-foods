@@ -1,6 +1,17 @@
 package com.sinapurefoods.daftarhesab;
 
 import android.content.Intent;
+import android.net.Uri;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.util.Base64;
+import androidx.core.content.FileProvider;
+import java.io.FileOutputStream;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -99,6 +110,37 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public void sharePdf(String base64, String filename) {
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                File dir = new File(getCacheDir(), "shared");
+                if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("Cannot create share directory");
+                String safe = (filename == null ? "Sina-Report.pdf" : filename).replaceAll("[^A-Za-z0-9._-]", "_");
+                if (!safe.toLowerCase().endsWith(".pdf")) safe += ".pdf";
+                File file = new File(dir, safe);
+                try (FileOutputStream out = new FileOutputStream(file)) { out.write(bytes); out.flush(); }
+                Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", file);
+                Intent intent = new Intent(Intent.ACTION_SEND);
+                intent.setType("application/pdf");
+                intent.putExtra(Intent.EXTRA_STREAM, uri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> startActivity(Intent.createChooser(intent, "مشاركة ملف PDF")));
+            } catch (Exception e) { android.util.Log.e("SinaShare", "PDF share failed", e); }
+        }
+
+        @JavascriptInterface
+        public void printPdf(String base64, String filename) {
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                runOnUiThread(() -> {
+                    PrintManager manager = (PrintManager) getSystemService(PRINT_SERVICE);
+                    String name = filename == null ? "Sina-Report" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
+                    manager.print(name, new PdfPrintAdapter(bytes), new PrintAttributes.Builder().build());
+                });
+            } catch (Exception e) { android.util.Log.e("SinaPrint", "PDF print failed", e); }
+        }
+
+        @JavascriptInterface
         public void exitApp() { runOnUiThread(() -> finish()); }
 
         @JavascriptInterface
@@ -124,6 +166,26 @@ public class MainActivity extends AppCompatActivity {
             String message = JSONObject.quote("تعذر تسجيل الدخول عبر Google: " + e.getMessage());
             webView.post(() -> webView.evaluateJavascript(
                 "document.getElementById('gateStatus') && (document.getElementById('gateStatus').textContent = " + message + ")", null));
+        }
+    }
+
+    private static final class PdfPrintAdapter extends PrintDocumentAdapter {
+        private final byte[] pdf;
+        PdfPrintAdapter(byte[] pdf) { this.pdf = pdf; }
+        @Override public void onLayout(android.print.PrintAttributes oldAttributes, android.print.PrintAttributes newAttributes,
+                CancellationSignal cancellationSignal, LayoutResultCallback callback, Bundle extras) {
+            if (cancellationSignal.isCanceled()) { callback.onLayoutCancelled(); return; }
+            PrintDocumentInfo info = new PrintDocumentInfo.Builder("Sina-Report.pdf")
+                .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build();
+            callback.onLayoutFinished(info, true);
+        }
+        @Override public void onWrite(PageRange[] pages, ParcelFileDescriptor destination, CancellationSignal cancellationSignal,
+                WriteResultCallback callback) {
+            try (FileOutputStream out = new FileOutputStream(destination.getFileDescriptor())) {
+                if (cancellationSignal.isCanceled()) { callback.onWriteCancelled(); return; }
+                out.write(pdf); out.flush(); callback.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
+            } catch (Exception e) { callback.onWriteFailed(e.getMessage()); }
         }
     }
 
