@@ -6,6 +6,8 @@ const path = require('node:path');
 const edition = process.env.SINA_APP_EDITION === 'daily' ? 'daily' : 'main';
 const root = path.join(__dirname, 'resources', edition);
 const API_ORIGIN = 'https://sina-pure-api-2026.sinapurefoods.workers.dev';
+// Firebase browserLocalPersistence is origin-scoped; keep a stable localhost port per app edition.
+const APP_PORT = edition === 'daily' ? 47832 : 47831;
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.png':'image/png', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.webp':'image/webp', '.jpg':'image/jpeg' };
 
 function startServer() {
@@ -47,7 +49,7 @@ function startServer() {
       });
     });
     server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+    server.listen(APP_PORT, '127.0.0.1', () => resolve({ server, port: APP_PORT }));
   });
 }
 
@@ -55,7 +57,7 @@ app.whenReady().then(async () => {
   const { server, port } = await startServer();
   const win = new BrowserWindow({ width: 1280, height: 850, minWidth: 900, minHeight: 650, autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.on('closed', () => server.close());
-  await win.loadURL(`http://localhost:${port}/index.html`);
+  await win.loadURL(`http://127.0.0.1:${port}/index.html`);
   // Windows-only keyboard navigation layer. Native inputs keep their normal arrow-key behavior.
   await win.webContents.executeJavaScript(`(()=>{
     if(window.__sinaWindowsKeysInstalled)return;window.__sinaWindowsKeysInstalled=true;
