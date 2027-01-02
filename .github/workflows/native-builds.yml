@@ -32,6 +32,10 @@ jobs:
           cache: true
       - name: Generate native Android project
         run: flutter create --platforms=android --org com.sinapurefoods --project-name sina_pure_native .
+      - name: Remove generated demo entrypoint and test
+        run: |
+          rm -f lib/main.dart
+          rm -rf test
       - name: Set independent package identity
         run: python3 tool/configure_android_id.py "${{ matrix.application_id }}"
       - name: Resolve and analyze
@@ -69,6 +73,11 @@ jobs:
           cache: true
       - name: Generate native Windows project
         run: flutter create --platforms=windows --org com.sinapurefoods --project-name sina_pure_native .
+      - name: Remove generated demo entrypoint and test
+        shell: pwsh
+        run: |
+          if (Test-Path "lib/main.dart") { Remove-Item "lib/main.dart" }
+          if (Test-Path "test") { Remove-Item "test" -Recurse -Force }
       - name: Resolve and analyze
         run: |
           flutter pub get
