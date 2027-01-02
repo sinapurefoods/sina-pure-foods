@@ -32,7 +32,9 @@ import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONObject;
@@ -86,6 +88,33 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void handleGoogleCredential(GetCredentialResponse response) {
+        try {
+            Credential credential = response.getCredential();
+            if (credential instanceof CustomCredential &&
+                GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(((CustomCredential) credential).getData());
+                String token = google.getIdToken();
+                if (token == null || token.isEmpty()) throw new IllegalStateException("Google لم يرجع رمز تسجيل الدخول.");
+                String quoted = JSONObject.quote(token);
+                if (webView != null) webView.post(() -> webView.evaluateJavascript(
+                    "window.onNativeGoogleToken && window.onNativeGoogleToken(" + quoted + ")", null));
+            } else {
+                showNativeSignInError("نوع بيانات اعتماد Google غير مدعوم.");
+            }
+        } catch (Exception e) {
+            showNativeSignInError("تعذر قراءة بيانات حساب Google: " + e.getMessage());
+        }
+    }
+
+    private void showNativeSignInError(String error) {
+        String message = JSONObject.quote(error == null ? "تعذر تسجيل الدخول عبر Google." : error);
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(
+                "document.getElementById('gateStatus') && (document.getElementById('gateStatus').textContent = " + message + ")", null);
+        });
+    }
+
     private final class AndroidAuthBridge {
         @JavascriptInterface
         public void signIn() {
@@ -104,22 +133,36 @@ public class MainActivity extends AppCompatActivity {
                         new androidx.credentials.CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                             @Override public void onResult(GetCredentialResponse response) {
                                 try {
-                                    Credential credential = response.getCredential();
-                                    if (credential instanceof CustomCredential &&
-                                        GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
-                                        GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(((CustomCredential) credential).getData());
-                                        String token = google.getIdToken();
-                                        if (token == null || token.isEmpty()) throw new IllegalStateException("Google لم يرجع رمز تسجيل الدخول.");
-                                        String quoted = JSONObject.quote(token);
-                                        webView.post(() -> webView.evaluateJavascript(
-                                            "window.onNativeGoogleToken && window.onNativeGoogleToken(" + quoted + ")", null));
-                                    } else {
-                                        showSignInError("نوع بيانات اعتماد Google غير مدعوم.");
-                                    }
+                                    handleGoogleCredential(response);
                                 } catch (Exception e) { showSignInError("تعذر قراءة بيانات حساب Google: " + e.getMessage()); }
                             }
                             @Override public void onError(GetCredentialException e) {
-                                showSignInError("تعذر تسجيل الدخول عبر Google: " + e.getMessage());
+                                if (e instanceof NoCredentialException) {
+                                    // Some devices suppress the Credential Manager bottom sheet.
+                                    // Retry with Google's explicit Sign in with Google button flow.
+                                    try {
+                                        GetSignInWithGoogleOption buttonOption =
+                                            new GetSignInWithGoogleOption.Builder(getString(R.string.default_web_client_id))
+                                                .build();
+                                        GetCredentialRequest fallbackRequest = new GetCredentialRequest.Builder()
+                                            .addCredentialOption(buttonOption)
+                                            .build();
+                                        credentialManager.getCredentialAsync(
+                                            MainActivity.this, fallbackRequest, new CancellationSignal(), getMainExecutor(),
+                                            new androidx.credentials.CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                                                @Override public void onResult(GetCredentialResponse fallbackResponse) {
+                                                    handleGoogleCredential(fallbackResponse);
+                                                }
+                                                @Override public void onError(GetCredentialException fallbackError) {
+                                                    showSignInError("Google: لا توجد بيانات اعتماد متاحة. تأكد من وجود حساب Google على الجهاز وتفعيل خدمات Google، ثم حاول مرة أخرى. (" + fallbackError.getMessage() + ")");
+                                                }
+                                            });
+                                    } catch (Exception fallbackStartError) {
+                                        showSignInError("تعذر فتح اختيار حساب Google: " + fallbackStartError.getMessage());
+                                    }
+                                } else {
+                                    showSignInError("تعذر تسجيل الدخول عبر Google: " + e.getMessage());
+                                }
                             }
                         });
                 } catch (Exception e) { showSignInError("تعذر بدء تسجيل الدخول عبر Google: " + e.getMessage()); }
