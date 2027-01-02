@@ -43,11 +43,12 @@ public class MainActivity extends AppCompatActivity {
         signInLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
-                if (result.getResultCode() != RESULT_OK || result.getData() == null) {
-                    sendNativeError("لم يكتمل اختيار حساب Google.");
-                    return;
-                }
                 try {
+                    if (result.getData() == null) {
+                        sendNativeError("لم تُرجع نافذة Google بيانات الحساب (نتيجة النشاط: "
+                            + result.getResultCode() + "). أغلق نافذة الاختيار وأعد المحاولة، وإذا تكرر الخطأ أرسل هذه الرسالة.");
+                        return;
+                    }
                     GoogleSignInAccount account = GoogleSignIn
                         .getSignedInAccountFromIntent(result.getData())
                         .getResult(ApiException.class);
