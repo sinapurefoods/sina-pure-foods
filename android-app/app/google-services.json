@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "33166435438-8jckjoodnev9a2fd2chcglr85n9pupur.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sinapurefoods.daftarhesab",
+            "certificate_hash": "3f9a1c3cdced56f66cce93290268ac4cf8e9a314"
+          }
+        },
+        {
           "client_id": "33166435438-cuk97uso1es49orr2rhf3u69p2i65sq0.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -72,6 +80,14 @@
           "android_info": {
             "package_name": "com.sinapurefoods.daftarhesab.daily",
             "certificate_hash": "97ab2433fe93f81c3c77bd7660f8eeb804073de6"
+          }
+        },
+        {
+          "client_id": "33166435438-jfavf6htqonc1221ev5c4vfarbko1hbe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sinapurefoods.daftarhesab.daily",
+            "certificate_hash": "3f9a1c3cdced56f66cce93290268ac4cf8e9a314"
           }
         },
         {
