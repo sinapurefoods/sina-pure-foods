@@ -80,7 +80,6 @@ jobs:
         run: |
           $dir = "build/windows/x64/runner/Release"
           Rename-Item "$dir/sina_pure_native.exe" "${{ matrix.executable }}.exe"
-          Rename-Item "$dir/sina_pure_native.data" "${{ matrix.executable }}.data"
           Compress-Archive -Path "$dir/*" -DestinationPath "${{ matrix.artifact }}.zip"
       - uses: actions/upload-artifact@v4
         with:
