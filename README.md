@@ -1,23 +1,32 @@
 # Sina Pure Foods — Native Rebuild
 
-This branch is a clean implementation workspace for the standalone Android and Windows applications.
+A clean Flutter foundation for four standalone deliverables:
 
-## Product scope
-- **دفتر الحساب** — standalone Android and Windows applications.
-- **دفتر اليومية** — standalone Android and Windows applications.
-- No browser-based/PWA user interface and no GitHub Pages runtime dependency.
-- Reuse the existing Firebase Google Authentication identity and the existing production data services only after their contracts and access rules are verified.
-- Preserve existing business data; this rebuild must not migrate, overwrite, or delete production records.
+- دفتر الحساب — Android and Windows
+- دفتر اليومية — Android and Windows
 
-## Architecture principles
-- Native application shells: Android and Windows desktop.
-- Shared, tested business rules and data contracts where practical.
-- Offline-first local storage with explicit, reliable synchronization.
-- Google sign-in through supported native authentication flows; no embedded Chrome login workaround.
-- Separate app identities and icons for دفتر الحساب and دفتر اليومية.
+## User-facing goals
+- Launch directly from the Android app icon or Windows Start/Desktop shortcut.
+- No hosted website, PWA, GitHub Pages, or Chrome-based app shell.
+- Retain the existing Firebase identity, authorized owner accounts, viewer permissions, and production data service.
+- Work offline locally and synchronize safely when connectivity returns.
 
-## Reference
-The original `main` branch is reference-only for workflows, labels, calculations, and existing service configuration. Do not copy its browser/PWA implementation into this branch.
+## Source entry points
+- `lib/main_accounts.dart`
+- `lib/main_daily.dart`
 
-## Initial status
-Clean rebuild workspace created. No application code or production configuration has been copied yet.
+## Run locally
+Install Flutter stable, then:
+
+```sh
+flutter pub get
+flutter run -d windows -t lib/main_accounts.dart
+flutter run -d <android-device-id> -t lib/main_accounts.dart
+flutter run -d windows -t lib/main_daily.dart
+flutter run -d <android-device-id> -t lib/main_daily.dart
+```
+
+## Important status
+This is the initial UI foundation only. It is not yet connected to Firebase, the production API, or the live database. Do not use it for real accounting until authentication, persistence, sync, calculations, and recovery tests are complete.
+
+See `docs/architecture.md` and `docs/reference-map.md`.
