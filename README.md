@@ -29,4 +29,4 @@ flutter run -d <android-device-id> -t lib/main_daily.dart
 ## Important status
 This is the initial UI foundation only. It is not yet connected to Firebase, the production API, or the live database. Do not use it for real accounting until authentication, persistence, sync, calculations, and recovery tests are complete.
 
-See `docs/architecture.md` and `docs/reference-map.md`.
+See `docs/architecture.md`, `docs/reference-map.md`, `docs/api-contract.md`, `docs/native-google-auth.md`, and `docs/app-identities.md`.
