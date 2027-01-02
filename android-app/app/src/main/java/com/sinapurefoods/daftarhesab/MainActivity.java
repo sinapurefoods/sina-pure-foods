@@ -111,7 +111,7 @@ public class MainActivity extends AppCompatActivity {
         String message = JSONObject.quote(error == null ? "تعذر تسجيل الدخول عبر Google." : error);
         runOnUiThread(() -> {
             if (webView != null) webView.evaluateJavascript(
-                "document.getElementById('gateStatus') && (document.getElementById('gateStatus').textContent = " + message + ")", null);
+                "window.onNativeGoogleError && window.onNativeGoogleError(" + message + ")", null);
         });
     }
 
@@ -173,7 +173,7 @@ public class MainActivity extends AppCompatActivity {
             String message = JSONObject.quote(error == null ? "تعذر تسجيل الدخول عبر Google." : error);
             runOnUiThread(() -> {
                 if (webView != null) webView.evaluateJavascript(
-                    "document.getElementById('gateStatus') && (document.getElementById('gateStatus').textContent = " + message + ")", null);
+                    "window.onNativeGoogleError && window.onNativeGoogleError(" + message + ")", null);
             });
         }
 
