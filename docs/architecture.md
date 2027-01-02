@@ -22,9 +22,9 @@ Each target will have its own Android application ID, Windows executable name, d
 The web implementation currently uses Firebase Google sign-in popup/redirect flows. Those browser flows are not to be reused in the native shell. Android and Windows require platform-appropriate OAuth/native credential handling and explicit validation against the existing Firebase project. Do not claim Windows sign-in is complete until it has been tested on a real Windows device.
 
 ## Data transport
-The current web source identifies the production API as:
+The production source identifies Cloudflare D1 as the only cloud data store and uses:
 `https://sina-pure-api-2026.sinapurefoods.workers.dev`.
-Before implementing writes, inspect and document the exact API routes, request bodies, response shapes, and conflict semantics from the existing source/worker contract. Do not guess endpoints.
+The client contract currently confirmed from the source is documented in [api-contract.md](api-contract.md): `GET/PUT /api/account` and viewer management at `/api/viewers`. The live Worker still needs verification for errors, limits, and conflict handling before production sync is enabled.
 
 ## Build outputs
 - Android accounts APK
