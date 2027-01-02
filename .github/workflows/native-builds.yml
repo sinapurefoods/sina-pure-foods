@@ -1,0 +1,89 @@
+name: Native app builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-rebuild-clean]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android - ${{ matrix.product }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: accounts
+            application_id: com.sinapurefoods.daftarhesab
+            target: lib/main_accounts.dart
+            artifact: sina-daftarhesab-android
+          - product: daily
+            application_id: com.sinapurefoods.daftaralyawmia
+            target: lib/main_daily.dart
+            artifact: sina-daftaralyawmia-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate native Android project
+        run: flutter create --platforms=android --org com.sinapurefoods --project-name sina_pure_native .
+      - name: Set independent package identity
+        run: python3 tool/configure_android_id.py "${{ matrix.application_id }}"
+      - name: Resolve and analyze
+        run: |
+          flutter pub get
+          flutter analyze
+      - name: Build APK
+        run: flutter build apk --release --target "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows - ${{ matrix.product }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: accounts
+            target: lib/main_accounts.dart
+            executable: DaftarHesab
+            artifact: sina-daftarhesab-windows
+          - product: daily
+            target: lib/main_daily.dart
+            executable: DaftarAlyawmia
+            artifact: sina-daftaralyawmia-windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate native Windows project
+        run: flutter create --platforms=windows --org com.sinapurefoods --project-name sina_pure_native .
+      - name: Resolve and analyze
+        run: |
+          flutter pub get
+          flutter analyze
+      - name: Build Windows release
+        run: flutter build windows --release --target "${{ matrix.target }}"
+      - name: Name standalone executable
+        shell: pwsh
+        run: |
+          $dir = "build/windows/x64/runner/Release"
+          Rename-Item "$dir/sina_pure_native.exe" "${{ matrix.executable }}.exe"
+          Rename-Item "$dir/sina_pure_native.data" "${{ matrix.executable }}.data"
+          Compress-Archive -Path "$dir/*" -DestinationPath "${{ matrix.artifact }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip
+          if-no-files-found: error
