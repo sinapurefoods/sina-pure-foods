@@ -28,6 +28,7 @@ for folder, size in {
     icon = source.resize((size, size), Image.Resampling.LANCZOS)
     icon.save(target / "ic_launcher.png", format="PNG")
     icon.save(target / "ic_launcher_round.png", format="PNG")
+    icon.save(target / "ic_launcher_foreground.png", format="PNG")
 
 # Windows executable icon resource.
 resource = Path("windows/runner/resources")
@@ -37,4 +38,20 @@ source.save(
     format="ICO",
     sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
 )
-print(f"Installed distinct {kind} icons for Android and Windows")
+# Give the installed apps clear, different launcher labels.
+manifest = Path("android/app/src/main/AndroidManifest.xml")
+if manifest.exists():
+    text = manifest.read_text(encoding="utf-8")
+    label = "دفتر اليومية" if kind == "daily" else "دفتر الحساب"
+    text = text.replace('android:label="sina_pure_native"', f'android:label="{label}"')
+    manifest.write_text(text, encoding="utf-8")
+
+# Keep Windows file metadata and executable branding distinct too.
+runner_rc = Path("windows/runner/Runner.rc")
+if runner_rc.exists():
+    text = runner_rc.read_text(encoding="utf-8")
+    label = "Daftar Alyawmia" if kind == "daily" else "Daftar Hesab"
+    text = text.replace("sina_pure_native", label)
+    runner_rc.write_text(text, encoding="utf-8")
+
+print(f"Installed distinct {kind} icons and app labels for Android and Windows")
