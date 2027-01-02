@@ -6,6 +6,7 @@ on:
       - main
       - native-app-packaging
       - android-fixes-2027-01
+      - fresh-start-android-working-login-2027-01
     paths:
       - 'android-app/**'
       - '.github/workflows/build-daftarhesab-apk.yml'
