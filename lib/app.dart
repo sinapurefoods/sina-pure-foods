@@ -67,6 +67,7 @@ class _AppGate extends StatefulWidget {
 class _AppGateState extends State<_AppGate> {
   bool _starting = true;
   bool _signingIn = false;
+  late final GoogleSignIn _googleSignIn = GoogleSignIn(serverClientId: _FirebaseConfig.webClientId);
   String? _error;
 
   @override
@@ -89,9 +90,6 @@ class _AppGateState extends State<_AppGate> {
           storageBucket: _FirebaseConfig.storageBucket,
         ),
       );
-      await GoogleSignIn.instance.initialize(
-        serverClientId: _FirebaseConfig.webClientId,
-      );
     } catch (e) {
       _error = 'تعذر تهيئة التطبيق: $e';
     }
@@ -104,14 +102,14 @@ class _AppGateState extends State<_AppGate> {
       _error = null;
     });
     try {
-      final google = await GoogleSignIn.instance.authenticate();
-      final auth = google.authentication;
-      final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
-      await FirebaseAuth.instance.signInWithCredential(credential);
-    } on GoogleSignInException catch (e) {
-      _error = e.code == GoogleSignInExceptionCode.canceled
-          ? 'تم إلغاء اختيار الحساب.'
-          : 'تعذر تسجيل الدخول عبر Google: ${e.description ?? e.code.name}';
+      final google = await _googleSignIn.signIn();
+      if (google == null) {
+        _error = 'تم إلغاء اختيار الحساب.';
+      } else {
+        final auth = await google.authentication;
+        final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
+        await FirebaseAuth.instance.signInWithCredential(credential);
+      }
     } on FirebaseAuthException catch (e) {
       _error = 'تعذر إكمال تسجيل الدخول: ${e.message ?? e.code}';
     } catch (e) {
@@ -220,18 +218,17 @@ class _BookHomeState extends State<_BookHome> {
     if (user == null) throw Exception('انتهت جلسة الدخول.');
     Future<http.Response> send(bool forceRefresh) async {
       final token = await user.getIdToken(forceRefresh);
-      return http.Request(method, Uri.parse('$_api$path'))
-        ..headers.addAll({
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        })
-        ..body = body == null ? '' : jsonEncode(body);
+      final request = http.Request(method, Uri.parse('$_api$path'));
+      request.headers.addAll({
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      });
+      if (body != null) request.body = jsonEncode(body);
+      return http.Response.fromStream(await request.send());
     }
-    final request = await send(false);
-    var response = await http.Response.fromStream(await request.send());
+    var response = await send(false);
     if (response.statusCode == 401) {
-      final retry = await send(true);
-      response = await http.Response.fromStream(await retry.send());
+      response = await send(true);
     }
     Map<String, dynamic> decoded = {};
     try {
@@ -316,7 +313,7 @@ class _BookHomeState extends State<_BookHome> {
 
   Future<void> _signOut() async {
     await FirebaseAuth.instance.signOut();
-    await GoogleSignIn.instance.signOut();
+    await GoogleSignIn(serverClientId: _FirebaseConfig.webClientId).signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => _AppGate(mode: widget.mode)),
